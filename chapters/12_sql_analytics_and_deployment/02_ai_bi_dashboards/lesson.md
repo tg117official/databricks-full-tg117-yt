@@ -4,7 +4,7 @@
 
 ## A manager wants to see sales, not SQL
 
-The sales manager asks for total revenue, the daily trend, and sales by category every morning. A query result of 1,000 lines does not answer that at a glance. How do you give them a page that always matches the Gold tables?
+The sales manager asks for total revenue, the daily trend, and sales by category every morning. A query result of 1,000 lines does not answer that at a glance. How do you give them a page that is built on the Gold tables and can be refreshed?
 
 | Question | Answer needed as |
 |---|---|
@@ -20,6 +20,8 @@ An **AI/BI dashboard** has **datasets**, which are SQL queries, and **visualizat
 flowchart LR
     G["Gold tables"] --> D["Datasets"] --> V["Counter, line, bar"] --> P["Published dashboard"]
 ```
+
+A dashboard shows the result of its last query run. It is not live: refresh it, or set a schedule. The Gold table has 1,000 lines, and the dashboard's dataset keeps the 902 that are not cancelled.
 
 ## What you need
 

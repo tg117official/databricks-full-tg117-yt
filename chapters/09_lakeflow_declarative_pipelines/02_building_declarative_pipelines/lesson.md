@@ -23,6 +23,10 @@ flowchart LR
     F["JSON files"] --> B["bronze_orders: streaming table"] --> V["typed_orders: temporary view"] --> S["silver_orders: streaming table"] --> G["gold_city_sales: materialized view"]
 ```
 
+A normal **view** is saved in the catalog and runs its query each time you read it. A materialized view stores its result and updates it on a pipeline run, processing only the changes when it can.
+
+A normal run processes what is new. A **full refresh** rebuilds from the source, so the source files must still be there.
+
 ## What you need
 
 - A Databricks Free Edition workspace.

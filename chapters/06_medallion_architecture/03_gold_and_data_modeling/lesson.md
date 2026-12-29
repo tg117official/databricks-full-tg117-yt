@@ -29,6 +29,15 @@ flowchart LR
 | Gold `sales` | One order line with customer and product details | One place for joins and the revenue rule |
 | Gold `daily_sales` | One day | Fast answer for trends and dashboards |
 
+| Term | Meaning |
+|---|---|
+| **Fact** | A table of events, such as order lines |
+| **Dimension** | A table that describes them, such as customers |
+| **Star schema** | A fact table joined to its dimensions |
+| **One big table (OBT)** | Fact and dimension columns already joined |
+
+This lesson builds an OBT, `sales`, and a summary, `daily_sales`. It doesn't build a star schema. `sales` has 1,000 lines. Revenue counts 902 of them, because the other 98 are cancelled.
+
 ## What you need
 
 - A Databricks Free Edition workspace.

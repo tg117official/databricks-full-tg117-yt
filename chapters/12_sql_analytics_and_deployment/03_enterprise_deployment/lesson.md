@@ -29,6 +29,8 @@ flowchart LR
 | **CI/CD** | Runs checks and deployments automatically |
 | **Service principal** | A non-human identity that deploys and runs production work |
 
+**CI** (continuous integration) checks a change. **CD** (continuous deployment) puts it into an environment. The bundle file describes resources; the notebooks hold the logic.
+
 ## Separate the environments
 
 A common Unity Catalog layout uses one catalog for each environment, with the same schema names.
@@ -43,7 +45,7 @@ Larger organizations also use a separate workspace for production.
 
 ## A bundle for the EcomSphere job
 
-This file is an outline: it shows the shape of a bundle for the daily job. It needs your workspace address and a service principal before it can deploy.
+This file is an outline: it shows the shape of a bundle for the daily job. It is incomplete and won't deploy as it is: it needs your workspace address and a service principal, it has no Test target, and it lists only two of the tasks.
 
 **Cell 01 · databricks.yml outline**
 

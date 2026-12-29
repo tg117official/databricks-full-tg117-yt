@@ -27,6 +27,8 @@ flowchart LR
 | **Magic command** | A first line such as `%sql` that changes what a cell does |
 | `display` | Shows a result as a table that you can sort and chart |
 
+A **notebook** is a document made of **cells**. It has one default language, and a cell can use another. Variables and temporary views live in your **session**, which ends when you detach or the compute stops.
+
 ## What you need
 
 - A Databricks Free Edition workspace.

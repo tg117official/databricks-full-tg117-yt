@@ -23,6 +23,18 @@ EcomSphere keeps data on the disks of a 10-machine cluster. The nightly job need
 
 **Separation of compute and storage** means data lives in cloud storage, and compute starts, reads it, writes it, and stops. Storage keeps costing a little; compute costs only while it runs.
 
+## Who does what
+
+| Name | What it is | What it is not |
+|---|---|---|
+| **Databricks** | The platform you work in | Not the same thing as Spark |
+| **Spark** and **Photon** | Engines that process data. Photon is Databricks' faster engine for much SQL and DataFrame work | Not where data is stored |
+| **Delta Lake** | The table format, with a transaction log | Not a database server |
+| **Cloud storage** | Where the files physically are | Not the disks of your compute |
+| **Unity Catalog** | Names, permissions, and lineage for data | Not the data itself |
+
+A **workspace** is the web environment where a team works. Compute machines also have disks, but those are temporary and go away with the machine. Keep data you care about in cloud storage.
+
 ## Architecture
 
 ```mermaid

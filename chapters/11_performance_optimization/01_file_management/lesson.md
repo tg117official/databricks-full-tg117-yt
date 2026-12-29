@@ -26,6 +26,8 @@ flowchart LR
 | **Auto compaction** | Right after a write, when small files pile up |
 | **Predictive optimization** | Databricks runs maintenance on managed tables for you |
 
+The file count for each write depends on the data and the compute. `OPTIMIZE` leaves the old files in storage until `VACUUM` removes them.
+
 ## What you need
 
 - A Databricks Free Edition workspace.

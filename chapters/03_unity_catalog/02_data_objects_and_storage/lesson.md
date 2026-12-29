@@ -8,17 +8,21 @@ An engineer drops an `orders` table and expects to reload it from the original C
 
 | Object dropped | Data removed |
 |---|---|
-| Managed table | The table and its files |
+| Managed table | The table, and later its files. You can undo the drop for a limited time |
 | External table | The table only; files stay |
 | View | The saved query only; no data |
 
 ## The big picture
 
-A **table** holds rows. A **view** holds a query. A **volume** holds files. **Managed** means Unity Catalog owns the storage; **external** means you point at storage that you own.
+A **table** holds rows. A **view** holds a query. A **volume** holds files.
+
+A volume is for files that aren't tables yet, or never will be: CSV, JSON, Parquet, documents, and images. You reach a file by its path, `/Volumes/catalog/schema/volume/file`, and Unity Catalog controls who can read or write it.
+
+**Managed** means Unity Catalog chooses the storage location and removes the data when you drop the object. **External** means you choose the location, and dropping the object leaves the files.
 
 ```mermaid
 flowchart LR
-    F["CSV in a volume"] --> T["Table"] --> V["View"]
+    F["CSV in a volume"] -->|"load"| T["Table"] -->|"saved query"| V["View"]
 ```
 
 | Object | Holds | Read it with |
@@ -133,7 +137,7 @@ DROP TABLE workspace.tg117_0302.orders;
 SELECT * FROM workspace.tg117_0302.pune_orders;
 ```
 
-**Expected:** an error that the table is not found. The view still exists, but its source does not.
+**Expected:** an error that the view depends on something that does not exist (`UC_DEPENDENCY_DOES_NOT_EXIST`). The view still exists, but its source does not.
 
 3. Run **Cell 08**. It reads the file.
 
@@ -146,7 +150,7 @@ print(spark.read.option("header", True).csv(path).count())
 **Expected:** 3. The file is in the volume, not in the table. The row `O4` was only in the table.
 
 > [!TIP]
-> A dropped managed table can be recovered for 7 days with `UNDROP TABLE workspace.tg117_0302.orders;`.
+> `DROP TABLE` doesn't delete a managed table's files at once. By default you can recover the table for 7 days with `UNDROP TABLE workspace.tg117_0302.orders;`.
 
 <details>
 <summary><b>Restart the lab</b></summary>

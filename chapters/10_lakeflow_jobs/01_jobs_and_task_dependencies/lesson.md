@@ -28,6 +28,8 @@ flowchart LR
 | **Run** | One execution of the job |
 | **Depends on** | The tasks that must finish first |
 
+A job has tasks; each time it runs is a **run**, and a retried task has more than one **attempt**. Tasks that could run in parallel may not start at exactly the same moment.
+
 ## What you need
 
 - A Databricks Free Edition workspace. It allows up to 5 tasks running at the same time.
@@ -50,11 +52,11 @@ A job runs notebooks that are saved in the workspace.
 
 **Expected:** five notebooks in `ecomsphere_job`.
 
-### Step 2 — Approach 1: one task that runs everything
+### Step 2 — Approach 1: start with a single Bronze task
 
 **Work in** · Jobs screen
 
-A single task hides where a failure happened. You start there to see it, then split it.
+You start with one task that loads Bronze. The other three steps still need a person, so you add them next.
 
 1. In the left sidebar, click **Jobs & Pipelines**.
 2. Click **Create**, then **Job**.
@@ -94,6 +96,9 @@ Each new task names what it depends on. Predict which two tasks can start at the
 5. Add a task named `check_revenue` with path `ecomsphere_job/11_check_revenue`, depending on `gold`.
 
 **Expected:** a graph like the diagram above.
+
+> [!NOTE]
+> Both checks run after `gold`. A failed check reports bad data, but Gold is already written. To stop bad data from being published, a check must run before `gold`, with `gold` depending on it.
 
 ### Step 4 — Run and read the run
 

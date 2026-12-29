@@ -31,6 +31,12 @@ flowchart LR
 
 **Lakeflow Connect** is Databricks' set of built-in connectors for databases and business applications. It is configured rather than coded.
 
+A **batch** load brings in what is there at one time. An **incremental** load brings in only what is new since the last load. A **direct** load reads the source into a table. A **staged** load saves the raw files first, so you can reload without asking the source again.
+
+A source system, such as a database, is not the same as a file format, such as CSV or JSON.
+
+When you turn a list of items into rows, the grain changes: one row per order becomes one row per order line.
+
 ## What you need
 
 - A Databricks Free Edition workspace.

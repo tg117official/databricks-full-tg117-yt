@@ -33,6 +33,17 @@ flowchart LR
 
 You build one source at a time, then check that every Bronze row is accounted for.
 
+| Check | Question |
+|---|---|
+| Completeness | Is a required value missing? |
+| Type | Is the date a real date, and the number a number? |
+| Standard form | Are spaces and letter case the same everywhere? |
+| Duplicates | Is this a repeat or an older version of a row? |
+| References | Does the customer and product exist? |
+| Business rules | Is the quantity above zero? |
+
+A repeat or an older version is removed. A row that breaks a rule goes to quarantine.
+
 ## What you need
 
 - A Databricks Free Edition workspace.

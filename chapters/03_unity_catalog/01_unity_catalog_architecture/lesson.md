@@ -22,6 +22,8 @@ flowchart TD
     C1 --> S2["Schema: testing"]
     S1 --> T1["Table: orders"]
     S2 --> T2["Table: orders"]
+    S1 --> V1["Views"]
+    S1 --> F1["Volumes: files"]
 ```
 
 | Level | What it is | EcomSphere use |
@@ -29,7 +31,11 @@ flowchart TD
 | **Metastore** | The top container of metadata for a region | One, set up for you |
 | **Catalog** | A group of schemas | An environment or business area |
 | **Schema** | A group of tables, views, and volumes | A team or a layer such as Bronze |
-| **Table** | The data | `orders` |
+| **Table**, **view**, **volume** | Rows, a saved query, or files. All three sit side by side in a schema | `orders`, a report view, a landing folder |
+
+**Unity Catalog** holds the **metadata**: names, columns, permissions, and lineage. The data itself is in files in cloud storage.
+
+A volume has a path form of the same three levels: `/Volumes/catalog/schema/volume/file`.
 
 ## What you need
 

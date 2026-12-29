@@ -28,6 +28,8 @@ flowchart LR
 
 The column that orders the events, here `seq`, matters as much as the values.
 
+CDC reads the source's changes. A watermark query reads the current rows, so it can't see a delete. This lesson assumes that each event holds the complete row, not only the changed columns.
+
 ## What you need
 
 - A Databricks Free Edition workspace.

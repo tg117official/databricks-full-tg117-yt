@@ -30,6 +30,13 @@ flowchart LR
 | `orders` (target) | The latest state of one order | Reports read it |
 | `updates` (source) | One change received today | Input to the merge |
 
+| Term | Meaning |
+|---|---|
+| **Matched** | A source row whose key exists in the target: update or delete it |
+| **Not matched** | A source row with a new key: insert it |
+
+`MERGE` is not idempotent by itself. Your key and conditions make it so: the source needs one row for each key, and an update should apply only when the change is newer.
+
 ## What you need
 
 - A Databricks Free Edition workspace.

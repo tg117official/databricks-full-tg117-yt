@@ -26,6 +26,10 @@ flowchart LR
 | `customers` | One customer | Adds the city |
 | City report | One city | Output |
 
+Before a join, check two things: what one row stands for, and whether the key is unique on the other side. A repeated key multiplies rows.
+
+A left join keeps unmatched orders, but it doesn't make them correct. The business decides whether they count, or wait until the customer is known.
+
 ## What you need
 
 - A Databricks Free Edition workspace.

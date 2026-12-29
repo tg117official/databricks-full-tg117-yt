@@ -29,6 +29,11 @@ flowchart LR
     C --> N["New row: Mumbai, current"]
 ```
 
+The **natural key**, such as `customer_id`, identifies the customer. A **surrogate key** identifies one version of that customer. The business decides the type: use Type 2 when old reports must keep the old value.
+
+> [!NOTE]
+> This lesson builds Type 2 with two statements. If the second fails, a customer can be left without a current row. Run both again, or use AUTO CDC (Chapter 09) in a pipeline.
+
 ## What you need
 
 - A Databricks Free Edition workspace.

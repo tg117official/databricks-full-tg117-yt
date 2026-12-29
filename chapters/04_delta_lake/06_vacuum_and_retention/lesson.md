@@ -95,6 +95,11 @@ VACUUM workspace.tg117_0406.orders DRY RUN;
 > [!CAUTION]
 > Files removed by `VACUUM` can't be recovered. Run a dry run first, and keep the retention at least as long as your longest job and your recovery need.
 
+<details>
+<summary><b>Optional: see what a short retention costs</b></summary>
+
+Run this only on this lab table. The files it removes can't be recovered.
+
 ### Step 3 — See what a short retention costs
 
 **Work in** · Notebook · **Cells 05–07**
@@ -141,6 +146,8 @@ SELECT SUM(amount) AS total FROM workspace.tg117_0406.orders VERSION AS OF 0;
 |---|---|---|
 | Current rows | 1 | 1 |
 | Read version 0 data | Total 6000 | Error |
+
+</details>
 
 <details>
 <summary><b>Restart the lab</b></summary>

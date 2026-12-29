@@ -30,6 +30,8 @@ flowchart LR
 | Wrong type in a value | Fix the value; keep enforcement |
 | A column must change type or go away for good | `overwriteSchema`, as a planned rebuild |
 
+Two schemas can differ: the one you read the batch with, and the one the target table has. Some type changes are safe, such as a small whole number into a larger one. A value such as `'free'` can't become a number.
+
 ## What you need
 
 - A Databricks Free Edition workspace.

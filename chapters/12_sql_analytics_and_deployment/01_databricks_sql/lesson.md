@@ -21,6 +21,13 @@ flowchart LR
     W["SQL warehouse"] --- V
 ```
 
+| Layer | What it is |
+|---|---|
+| **Table** | Data in cloud storage |
+| **SQL warehouse** | Compute that runs queries: serverless, pro, or classic |
+| **Query** | The SQL you write in the editor |
+| **Dashboard** (12.02) | Visuals built on queries |
+
 ## What you need
 
 - A Databricks Free Edition workspace. It has one small SQL warehouse.

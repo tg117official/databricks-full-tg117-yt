@@ -22,6 +22,8 @@ flowchart LR
 
 **Photon** is Databricks' faster query engine. It is used by serverless compute and SQL warehouses.
 
+The **optimizer** chooses a plan, and **adaptive query execution** can change it while the query runs. Plan and operator names differ between versions.
+
 ## What you need
 
 - A Databricks Free Edition workspace.

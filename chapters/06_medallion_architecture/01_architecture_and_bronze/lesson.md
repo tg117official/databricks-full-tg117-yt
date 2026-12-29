@@ -31,6 +31,16 @@ flowchart LR
 | **Notebook** | A page of code cells. You run all the code here. |
 | **Volume** | A governed folder for files in Unity Catalog. You upload the CSV files here. |
 
+**The project.** EcomSphere sells products online. Its team wants trusted daily revenue by city and category.
+
+```mermaid
+flowchart LR
+    C["customers: one row per customer"] -->|customer_id| O["orders: one row per order line"]
+    P["products: one row per product"] -->|product_id| O
+```
+
+One order can have several **order lines**, one for each product in it. Bronze keeps every value as text, so a bad value is stored as it arrived instead of being lost.
+
 ## What you need
 
 - A Databricks Free Edition workspace.

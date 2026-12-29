@@ -26,6 +26,8 @@ flowchart LR
 | New column | Records it, then stops the stream once; the next run loads it |
 | Value of the wrong type | Puts it in `_rescued_data` |
 
+The checkpoint doesn't remove duplicate records. If the source sends the same order in two files, both are loaded. The rescued column keeps a bad value, but someone still has to fix it.
+
 ## What you need
 
 - A Databricks Free Edition workspace.

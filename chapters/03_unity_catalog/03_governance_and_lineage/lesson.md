@@ -27,12 +27,26 @@ To read a table or view, a principal needs all three:
 | `USE SCHEMA` | The schema |
 | `SELECT` | The table or view, or a parent of it |
 
+```mermaid
+flowchart LR
+    P["Who: user, group, service principal"] --> G["Privilege"] --> O["On: catalog, schema, table, view, volume"]
+```
+
+| Privilege | Allows |
+|---|---|
+| `SELECT` | Read a table or view |
+| `MODIFY` | Change a table's data |
+| `READ VOLUME`, `WRITE VOLUME` | Read or write files in a volume |
+| `MANAGE` | Manage grants and the object itself |
+
+A privilege granted on a catalog or schema is inherited by what is inside it. Give each group the least it needs.
+
 ## What you need
 
 - A Databricks Free Edition workspace.
 - A new notebook. **Cell 01** creates the data. For a cell marked SQL, switch the cell language to **SQL**.
 
-The grants below go to the built-in group `account users`, which means everyone in the account. In your own workspace that is you.
+The grants below go to the built-in group `account users`, which means everyone in the account. Use your own practice workspace: on a shared one, this gives everyone access. In real work you grant to a specific group.
 
 ---
 
@@ -98,6 +112,8 @@ SHOW GRANTS ON TABLE workspace.tg117_0303.orders;
 ```
 
 **Expected:** the view lists `account users` with `SELECT`. The table shows no `SELECT` for that group.
+
+This shows which grants exist. It doesn't prove that another user is blocked, because you own both objects. To prove that, sign in as a user who has only these grants.
 
 3. Run **Cell 05**. It takes the access away again.
 

@@ -31,6 +31,16 @@ flowchart LR
 
 You write both formats, look at the files, and then use the same features on a table.
 
+Each log entry lists the data files it **adds** and the files it **removes**:
+
+| Version | Log entry says | Current files |
+|---|---|---|
+| 0 | Add file A | A |
+| 1 | Add file B | A, B |
+| 2 | Remove A, add C | B, C |
+
+A removed file stays in storage for a while, so older versions can still be read. This log is not the same as a streaming **checkpoint**, which records how far a stream has read (Chapter 08).
+
 ## What you need
 
 - A Databricks Free Edition workspace.

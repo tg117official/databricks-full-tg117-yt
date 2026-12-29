@@ -28,6 +28,9 @@ flowchart LR
 
 You make the mistake on purpose, find the last good version, check it, and restore it.
 
+> [!NOTE]
+> `RESTORE` puts the whole table back, so it also undoes good changes made after that version. To bring back a few rows, read them from the old version and insert them. History is limited by retention, so it isn't a backup.
+
 ## What you need
 
 - A Databricks Free Edition workspace.

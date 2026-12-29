@@ -29,6 +29,13 @@ flowchart LR
 | **Jobs & Pipelines** | Schedule work |
 | **SQL Editor** | Run SQL queries |
 
+| Level | What it is |
+|---|---|
+| **Account** | Your organization's top level: users, billing, and workspaces |
+| **Workspace** | Where a team organizes its work |
+| **Metastore** | Unity Catalog's record of catalogs and tables, shared by workspaces in a region |
+| **Compute** and **storage** | The machines that run work and the place data is kept. Neither is inside your notebook |
+
 ## What you need
 
 - An email address, or a Google or Microsoft account, to sign up.

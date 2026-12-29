@@ -31,6 +31,10 @@ flowchart LR
 
 You add, update, and delete rows, then give the table a rule and try to break it.
 
+**CRUD** is create, read, update, and delete: in SQL, `INSERT`, `SELECT`, `UPDATE`, and `DELETE`.
+
+In Delta, `NOT NULL` and `CHECK` constraints are enforced. Primary and foreign keys in Unity Catalog are information only: they don't block bad rows.
+
 ## What you need
 
 - A Databricks Free Edition workspace.

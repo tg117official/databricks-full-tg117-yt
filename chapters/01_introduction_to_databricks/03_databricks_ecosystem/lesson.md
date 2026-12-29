@@ -8,8 +8,8 @@ A new engineer hears notebooks, Unity Catalog, Lakeflow, Databricks SQL, and Gen
 
 | Stage | Rows or result |
 |---|---:|
-| Raw rows in three files | 1,187 |
-| Trusted rows after cleaning | 1,150 |
+| Raw rows in the three files: customers, products, and order lines together | 1,187 |
+| Trusted rows after cleaning, all three together | 1,150 |
 | Published revenue | 6,109,390.00 |
 
 ## The big picture
@@ -32,6 +32,26 @@ flowchart LR
 | **Databricks SQL** and **AI/BI dashboards** | Query and show results | Chapter 12 |
 | **AI features** such as Genie, assistants, and model tools | Ask in plain language, get coding help, build AI applications | Overview here |
 
+## One path through the platform
+
+| Term | Meaning |
+|---|---|
+| **Volume** | A governed folder for files |
+| **Bronze, Silver, Gold** | Data as received, then cleaned, then ready to report |
+| **Compute** | The machines that run your code and queries |
+| **SQL warehouse** | Compute made for SQL queries and dashboards |
+| **Job** | Steps that run in order, on a schedule or on demand |
+
+```mermaid
+flowchart TD
+    F["Files in a volume"] -->|"Lakeflow Connect or Auto Loader"| B["Bronze tables"]
+    B -->|"Spark and Photon"| S["Silver tables"]
+    S --> G["Gold tables"]
+    G -->|"SQL warehouse"| D["Databricks SQL and dashboard"]
+```
+
+Delta Lake stores the tables, Unity Catalog governs them and the files, and Lakeflow Jobs runs the steps in order.
+
 ## What a data engineer does
 
 - Ingest data from sources.
@@ -42,7 +62,7 @@ flowchart LR
 
 ## Walkthrough of the finished pipeline
 
-You will build this in Chapter 06. Here you only look at where each part appears.
+You build this in Chapters 06, 10, and 12. You don't need it now: this is a preview of where each part appears.
 
 | Look at | In the workspace | What it shows |
 |---|---|---|

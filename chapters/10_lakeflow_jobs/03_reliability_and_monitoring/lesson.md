@@ -30,6 +30,8 @@ flowchart LR
 
 A retry helps with a passing problem, such as a lost connection. It does not help with a wrong value or a code error.
 
+A **repair** continues the same run. A **new run** starts from the first task.
+
 ## What you need
 
 - A Databricks Free Edition workspace.
@@ -75,6 +77,8 @@ Silver has 1,000 lines. You ask for 2,000, as if a source file arrived half empt
 **Work in** · Run page
 
 In a real incident you would fix the source file. Here the wrong part is the limit.
+
+If the data itself were wrong, you would fix it and rerun from `bronze`, because a repair keeps the earlier tasks' results.
 
 1. On the failed run, click **Repair run**.
 2. Set `min_order_lines` to `1000` in the repair dialog.

@@ -26,6 +26,8 @@ flowchart LR
 | `orders` | One loaded order | Output |
 | `watermark` | One table being loaded | Remembers where to continue |
 
+The simple watermark works when `updated_at` only increases and one run happens at a time. It misses rows saved late with an older time, and rows that were deleted.
+
 ## What you need
 
 - A Databricks Free Edition workspace.

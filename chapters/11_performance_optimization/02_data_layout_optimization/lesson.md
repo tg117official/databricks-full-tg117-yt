@@ -30,6 +30,8 @@ flowchart LR
 
 **Cardinality** is the number of different values in a column.
 
+Use either Z-ordering or liquid clustering on a table, not both. After you change clustering keys, existing files are rearranged only when they are optimized again. On a table as small as this lab's, expect little difference in speed.
+
 ## What you need
 
 - A Databricks Free Edition workspace.

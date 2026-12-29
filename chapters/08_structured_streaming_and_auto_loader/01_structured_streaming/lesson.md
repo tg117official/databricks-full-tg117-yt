@@ -27,6 +27,13 @@ flowchart LR
 | Ends | When the data is read | Depends on the trigger |
 | Remembers progress | No | Yes, in the checkpoint |
 
+| Term | Meaning |
+|---|---|
+| **Source** and **sink** | Where the stream reads from and writes to |
+| **Trigger** | When the stream processes the waiting data |
+| **Stateless** | Each row is handled alone, such as a filter |
+| **Stateful** | Earlier rows are remembered, such as a running total |
+
 ## What you need
 
 - A Databricks Free Edition workspace.

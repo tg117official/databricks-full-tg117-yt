@@ -21,6 +21,12 @@ flowchart LR
     I -->|true| N["report_quarantine"]
 ```
 
+| Value | Set on | Read in a notebook with |
+|---|---|---|
+| Job parameter | The whole job | A widget |
+| Task parameter | One task | A widget |
+| Task value | A running task | A later task reads it |
+
 ## What you need
 
 - A Databricks Free Edition workspace.

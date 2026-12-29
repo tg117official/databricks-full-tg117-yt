@@ -29,6 +29,13 @@ flowchart LR
 
 CDC describes changes coming **from a source**. CDF is changes coming **out of a Delta table**.
 
+| | Shows |
+|---|---|
+| Table history | Which operations ran on the table |
+| Change Data Feed | Which rows each operation changed |
+
+The feed records changes only from the version where you turn it on.
+
 ## What you need
 
 - A Databricks Free Edition workspace.
@@ -115,6 +122,9 @@ FROM table_changes('workspace.tg117_0703.orders', 2);
 
 **Expected:** 2100. The old total was 6000 and the new total is 8100.
 
+<details>
+<summary><b>Optional: process changes with a stream (Chapter 08 explains streaming)</b></summary>
+
 ### Step 3 — Process changes once with a stream
 
 **Work in** · Notebook · **Cells 06–08**
@@ -160,6 +170,8 @@ read_changes()
 ```
 
 **Expected:** 7. No change was read twice.
+
+</details>
 
 <details>
 <summary><b>Restart the lab</b></summary>

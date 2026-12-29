@@ -27,6 +27,8 @@ flowchart LR
     A --- C["Checkpoint"]
 ```
 
+Auto Loader handles one job, reading new files. Cleaning and publishing are still your code.
+
 ## What you need
 
 - A Databricks Free Edition workspace.

@@ -27,6 +27,8 @@ flowchart LR
 | `errorifexists` (default) | The write fails if the table exists |
 | `ignore` | Nothing is written if the table exists |
 
+`overwrite` is safe to rerun only when each run holds the complete data set. When a run holds only new or changed rows, use `append` with a check for repeats, or `MERGE`.
+
 ## What you need
 
 - A Databricks Free Edition workspace.

@@ -32,6 +32,8 @@ flowchart LR
 
 The **event log** is the pipeline's record of its runs, including these counts.
 
+Dropping a row is not quarantine. The pipeline counts dropped rows but doesn't save them. This lab shows warn and drop; fail is described, not run.
+
 ## What you need
 
 - A Databricks Free Edition workspace.

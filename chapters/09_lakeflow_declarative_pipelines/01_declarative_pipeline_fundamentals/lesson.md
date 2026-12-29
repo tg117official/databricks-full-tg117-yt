@@ -24,9 +24,16 @@ flowchart LR
 |---|---|---|
 | You write | Reads, transforms, writes | A function that returns each table |
 | Order | The order you run cells | Worked out from what each table reads |
-| Rerun and retry | You handle it | The pipeline handles it |
+| Rerun and retry | You handle it | The pipeline handles much of it |
 
 The older name **Delta Live Tables (DLT)** still appears in articles and code. New code imports `pyspark.pipelines`.
+
+| Who | Manages |
+|---|---|
+| A **Lakeflow pipeline** | The datasets and the order between them |
+| A **Lakeflow job** (Chapter 10) | Broad tasks, such as run this pipeline, then this notebook |
+
+A pipeline runs on its own compute. It retries many failures, but it can't fix bad code or bad data.
 
 ## What you need
 

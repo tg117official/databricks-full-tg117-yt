@@ -26,6 +26,44 @@ flowchart TD
 
 The **Databricks Runtime** is the software on that compute: Apache Spark, Delta Lake, libraries, and Databricks improvements, released as versions.
 
+## Choose the compute
+
+Start from the work you have.
+
+| Work | Compute to use | Who starts it |
+|---|---|---|
+| Developing in a notebook | **Serverless**, or a classic **all-purpose** cluster when you need custom settings or libraries | You |
+| Scheduled data loads | **Serverless** jobs, or a classic **job** cluster that ends with the run | The job |
+| A declarative data pipeline (Chapter 09) | **Serverless** or classic **pipeline** compute | The pipeline |
+| SQL queries, dashboards, BI tools | A **SQL warehouse**: serverless, pro, or classic | You or a query |
+
+Two choices are separate. The **kind of work** is in the table above. **Who manages the machines** is the other: with **serverless**, the machines run in Databricks' cloud account and start quickly; with **classic**, they run in your cloud account and you choose them.
+
+```mermaid
+flowchart LR
+    CP["Control plane: workspace, notebooks, job scheduler"] --> S["Serverless compute in Databricks' account"]
+    CP --> C["Classic compute in your cloud account"]
+    S --> D["Data in cloud storage"]
+    C --> D
+```
+
+<details>
+<summary><b>Settings you choose on classic compute</b></summary>
+
+| Setting | What it decides |
+|---|---|
+| Single node or multi node | Whether there are separate workers |
+| Fixed size or autoscaling | Whether the number of workers changes with the load |
+| Runtime version | Which Spark and library versions you get. A long-term support (LTS) release changes less often |
+| Access mode | **Standard** can be shared by users with isolation; **Dedicated** belongs to one user or group |
+| Auto-termination | How long it may sit idle before it stops |
+
+Databricks bills use in **DBUs**, a unit of processing. On classic compute your cloud provider also bills the machines.
+
+</details>
+
+A common cost rule: don't run a scheduled job on an all-purpose cluster that stays on all day.
+
 ## What you need
 
 - A Databricks Free Edition workspace.
@@ -103,27 +141,6 @@ print(spark.version)
 
 **Expected:** a version number. Serverless is updated by Databricks, so the number changes over time.
 
-## Choose the compute
-
-| Compute | Started by | Best for | You manage |
-|---|---|---|---|
-| Serverless notebooks and jobs | Databricks, on demand | Most notebooks and jobs | Very little |
-| Classic **all-purpose** cluster | You | Interactive work that needs custom settings or libraries | Size, runtime, auto-termination |
-| Classic **job** cluster | A job run, and ended with it | Scheduled jobs on classic compute | Size and runtime |
-| SQL warehouse | You or a query | SQL, dashboards, BI tools | Size and auto-stop |
-
-With **serverless** compute, the machines run in Databricks' cloud account and start quickly. With **classic** compute, the machines run in your cloud account and you choose their type and number.
-
-```mermaid
-flowchart LR
-    CP["Control plane: workspace, notebooks, job scheduler"] --> S["Serverless compute in Databricks' account"]
-    CP --> C["Classic compute in your cloud account"]
-    S --> D["Data in cloud storage"]
-    C --> D
-```
-
-A common cost rule: don't run a scheduled job on an all-purpose cluster that stays on all day. Use job or serverless compute, which stops when the work ends.
-
 ## Go deeper
 
 <details>
@@ -138,7 +155,7 @@ Classic compute also gives you the **Spark UI**, with jobs, stages, and tasks. S
 <details>
 <summary><b>Jobs, stages, and tasks</b></summary>
 
-One action starts a Spark **job**. The job is split into **stages** at each shuffle, and each stage into one task per partition.
+An action usually starts one or more Spark **jobs**. The job is split into **stages** at each shuffle, and each stage into one task per partition.
 
 </details>
 
