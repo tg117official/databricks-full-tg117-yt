@@ -1,0 +1,106 @@
+customer_id,first_name,last_name,email,city,country,updated_at
+C001,Meera,Khan,  MEERA.KHAN1@EXAMPLE.COM ,Mumbai,India,2026-11-01 07:38:17
+C002,Vikram,Khan,  VIKRAM.KHAN2@EXAMPLE.COM ,Pune,India,2026-11-01 14:48:21
+C003,Diya,Singh,  DIYA.SINGH3@EXAMPLE.COM ,Pune,India,2026-11-01 12:03:09
+C004,Sara,Nair,  SARA.NAIR4@EXAMPLE.COM ,Hyderabad,India,2026-11-01 01:09:36
+C005,Kabir,Das,  KABIR.DAS5@EXAMPLE.COM ,Chennai,India,2026-11-01 02:26:25
+C006,Kabir,Mehta,  KABIR.MEHTA6@EXAMPLE.COM ,Chennai,India,2026-11-01 23:21:38
+C007,Vikram,Mehta,  VIKRAM.MEHTA7@EXAMPLE.COM ,Bengaluru,India,2026-11-01 05:49:10
+C008,Vikram,Khan,  VIKRAM.KHAN8@EXAMPLE.COM ,Pune,India,2026-11-01 23:09:55
+C009,Kabir,Nair,kabir.nair9@example.com,Hyderabad,INDIA ,2026-11-01 20:02:19
+C010,Anika,Mehta,anika.mehta10@example.com,Mumbai,INDIA ,2026-11-01 06:17:15
+C011,Sara,Iyer,sara.iyer11@example.com,Pune,INDIA ,2026-11-01 02:53:34
+C012,Nisha,Bose,nisha.bose12@example.com,Bengaluru,INDIA ,2026-11-01 01:35:42
+C013,Meera,Das,meera.das13@example.com,Delhi,india,2026-11-01 14:52:40
+C014,Rohan,Das,rohan.das14@example.com,Delhi,INDIA ,2026-11-01 13:40:09
+C015,Ishaan,Das,ishaan.das15@example.com,Mumbai,India,2026-11-01 05:22:55
+C016,Sara,Sharma,sara.sharma16@example.com,Delhi,India,2026-11-01 10:24:09
+C017,Ishaan,Sharma,ishaan.sharma17@example.com,Pune,India,2026-11-01 16:44:00
+C018,Sara,Sharma,sara.sharma18@example.com,Delhi,India,2026-11-01 16:04:47
+C019,Aarav,Mehta,aarav.mehta19@example.com,Hyderabad,India,2026-11-01 06:44:54
+C020,Aarav,Nair,aarav.nair20@example.com,Pune,India,2026-11-01 16:13:14
+C021,Nisha,Reddy,nisha.reddy21@example.com,Pune,India,2026-11-01 19:33:34
+C022,Vikram,Sharma,vikram.sharma22@example.com,Bengaluru,India,2026-11-01 10:42:12
+C023,Meera,Bose,meera.bose23@example.com,Chennai,India,2026-11-01 10:23:26
+C024,Diya,Nair,diya.nair24@example.com,Hyderabad,India,2026-11-01 09:51:24
+C025,Sara,Sharma,sara.sharma25@example.com,Hyderabad,India,2026-11-01 07:13:49
+C026,Rohan,Bose,rohan.bose26@example.com,Hyderabad,India,2026-11-01 16:21:46
+C027,Meera,Nair,meera.nair27@example.com,Bengaluru,India,2026-11-01 20:35:22
+C028,Nisha,Singh,nisha.singh28@example.com,Delhi,India,2026-11-01 14:36:42
+C029,Sara,Sharma,sara.sharma29@example.com,Delhi,India,2026-11-01 22:56:01
+C030,Anika,Bose,anika.bose30@example.com,Delhi,India,2026-11-01 08:10:28
+C031,Ishaan,Das,ishaan.das31@example.com,Pune,India,2026-11-01 08:49:24
+C032,Diya,Reddy,diya.reddy32@example.com,Bengaluru,India,2026-11-01 20:38:34
+C033,Diya,Iyer,diya.iyer33@example.com,Delhi,India,2026-11-01 17:33:09
+C034,Nisha,Singh,nisha.singh34@example.com,Chennai,India,2026-11-01 21:52:49
+C035,Rohan,Sharma,rohan.sharma35@example.com,Delhi,India,2026-11-01 22:22:44
+C036,Sara,Nair,sara.nair36@example.com,Delhi,India,2026-11-01 19:11:20
+C037,Diya,Iyer,diya.iyer37@example.com,Mumbai,India,2026-11-01 14:46:43
+C038,Aarav,Mehta,aarav.mehta38@example.com,Pune,India,2026-11-01 05:22:38
+C039,Aarav,Patel,aarav.patel39@example.com,Hyderabad,India,2026-11-01 05:42:05
+C040,Vikram,Das,vikram.das40@example.com,Chennai,India,2026-11-01 14:13:52
+C041,Nisha,Singh,nisha.singh41@example.com,Hyderabad,India,2026-11-01 00:19:52
+C042,Meera,Nair,meera.nair42@example.com,Delhi,India,2026-11-01 05:04:46
+C043,Meera,Patel,meera.patel43@example.com,Pune,India,2026-11-01 12:32:05
+C044,Nisha,Iyer,nisha.iyer44@example.com,Delhi,India,2026-11-01 20:16:59
+C045,Kabir,Mehta,kabir.mehta45@example.com,Hyderabad,India,2026-11-01 10:50:50
+C046,Meera,Bose,meera.bose46@example.com,Hyderabad,India,2026-11-01 17:26:55
+C047,Rohan,Bose,rohan.bose47@example.com,Mumbai,India,2026-11-01 18:40:47
+C048,Anika,Iyer,anika.iyer48@example.com,Chennai,India,2026-11-01 22:11:59
+C049,Aarav,Sharma,aarav.sharma49@example.com,Delhi,India,2026-11-01 17:11:07
+C050,Nisha,Iyer,nisha.iyer50@example.com,Chennai,India,2026-11-01 09:33:38
+C051,Aarav,Nair,aarav.nair51@example.com,Chennai,India,2026-11-01 20:43:35
+C052,Sara,Reddy,sara.reddy52@example.com,Bengaluru,India,2026-11-01 22:03:25
+C053,Nisha,Sharma,nisha.sharma53@example.com,Pune,India,2026-11-01 13:35:41
+C054,Aarav,Patel,aarav.patel54@example.com,Pune,India,2026-11-01 17:03:09
+C055,Vikram,Sharma,vikram.sharma55@example.com,Pune,India,2026-11-01 00:40:13
+C056,Ishaan,Patel,ishaan.patel56@example.com,Chennai,India,2026-11-01 22:38:30
+C057,Diya,Bose,diya.bose57@example.com,Hyderabad,India,2026-11-01 02:32:17
+C058,Rohan,Das,rohan.das58@example.com,Hyderabad,India,2026-11-01 23:48:57
+C059,Aarav,Reddy,aarav.reddy59@example.com,Bengaluru,India,2026-11-01 02:42:02
+C060,Vikram,Das,vikram.das60@example.com,Bengaluru,India,2026-11-01 05:10:43
+C061,Ishaan,Reddy,ishaan.reddy61@example.com,Pune,India,2026-11-01 06:16:13
+C062,Meera,Reddy,meera.reddy62@example.com,Delhi,India,2026-11-01 18:47:47
+C063,Meera,Nair,meera.nair63@example.com,Hyderabad,India,2026-11-01 03:20:16
+C064,Aarav,Nair,aarav.nair64@example.com,Hyderabad,India,2026-11-01 10:28:35
+C065,Diya,Patel,diya.patel65@example.com,Bengaluru,India,2026-11-01 10:48:59
+C066,Diya,Khan,diya.khan66@example.com,Pune,India,2026-11-01 20:04:13
+C067,Ishaan,Bose,ishaan.bose67@example.com,Delhi,India,2026-11-01 15:02:18
+C068,Sara,Sharma,sara.sharma68@example.com,Mumbai,India,2026-11-01 19:55:47
+C069,Kabir,Nair,kabir.nair69@example.com,Delhi,India,2026-11-01 19:34:59
+C070,Nisha,Das,nisha.das70@example.com,Mumbai,India,2026-11-01 03:50:21
+C071,Rohan,Iyer,rohan.iyer71@example.com,Mumbai,India,2026-11-01 21:50:31
+C072,Rohan,Iyer,rohan.iyer72@example.com,Pune,India,2026-11-01 00:30:26
+C073,Vikram,Reddy,vikram.reddy73@example.com,Mumbai,India,2026-11-01 19:31:34
+C074,Sara,Nair,sara.nair74@example.com,Pune,India,2026-11-01 12:18:48
+C075,Rohan,Das,rohan.das75@example.com,Delhi,India,2026-11-01 16:25:06
+C076,Rohan,Singh,rohan.singh76@example.com,Delhi,India,2026-11-01 19:54:53
+C077,Meera,Singh,meera.singh77@example.com,Bengaluru,India,2026-11-01 17:01:12
+C078,Meera,Khan,meera.khan78@example.com,Bengaluru,India,2026-11-01 13:59:19
+C079,Diya,Singh,diya.singh79@example.com,Hyderabad,India,2026-11-01 06:42:38
+C080,Anika,Sharma,anika.sharma80@example.com,Mumbai,India,2026-11-01 14:34:33
+C081,Nisha,Khan,nisha.khan81@example.com,Chennai,India,2026-11-01 00:04:52
+C082,Anika,Patel,anika.patel82@example.com,Bengaluru,India,2026-11-01 06:50:49
+C083,Vikram,Patel,vikram.patel83@example.com,Mumbai,India,2026-11-01 00:08:10
+C084,Diya,Sharma,diya.sharma84@example.com,Hyderabad,India,2026-11-01 03:36:10
+C085,Kabir,Das,kabir.das85@example.com,Pune,India,2026-11-01 23:35:27
+C086,Ishaan,Singh,ishaan.singh86@example.com,Mumbai,India,2026-11-01 09:38:24
+C087,Vikram,Patel,vikram.patel87@example.com,Pune,India,2026-11-01 16:19:42
+C088,Kabir,Singh,kabir.singh88@example.com,Bengaluru,India,2026-11-01 23:18:50
+C089,Kabir,Das,kabir.das89@example.com,Pune,India,2026-11-01 15:53:40
+C090,Anika,Patel,anika.patel90@example.com,Pune,India,2026-11-01 11:59:05
+C091,Kabir,Khan,kabir.khan91@example.com,Chennai,India,2026-11-01 00:05:28
+C092,Sara,Mehta,sara.mehta92@example.com,Delhi,India,2026-11-01 08:14:17
+C093,Diya,Patel,diya.patel93@example.com,Bengaluru,India,2026-11-01 03:09:45
+C094,Ishaan,Bose,ishaan.bose94@example.com,Bengaluru,India,2026-11-01 00:50:32
+C095,Meera,Singh,meera.singh95@example.com,Chennai,India,2026-11-01 19:26:48
+C096,Kabir,Singh,kabir.singh96@example.com,Hyderabad,India,2026-11-01 04:59:56
+C097,Diya,Das,diya.das97@example.com,Pune,India,2026-11-01 14:12:38
+C098,Kabir,Patel,kabir.patel98@example.com,Bengaluru,India,2026-11-01 09:42:50
+C099,Vikram,Reddy,vikram.reddy99@example.com,Hyderabad,India,2026-11-01 04:55:28
+C100,Sara,Bose,sara.bose100@example.com,Mumbai,India,2026-11-01 20:35:58
+C021,Nisha,Reddy,nisha.reddy21@example.com,Kochi,India,2026-10-01 09:00:00
+C041,Nisha,Singh,nisha.singh41@example.com,Kochi,India,2026-10-01 09:00:00
+C061,Ishaan,Reddy,ishaan.reddy61@example.com,Kochi,India,2026-10-01 09:00:00
+,Test,Record,test.record@example.com,Pune,India,2026-11-01 03:19:41
+C901,Test,Record,test.record.example.com,Pune,India,2026-11-01 03:19:41
