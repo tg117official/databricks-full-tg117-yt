@@ -2,9 +2,9 @@
 
 **Free Edition**
 
-## Can you undo a delete and keep the last update?
+## Which version should you recover after a delete?
 
-An engineer meant to remove one cancelled order. A `DELETE` without a `WHERE` clause removed all **5 orders worth 15,000**. The recovery also needs to keep the latest shipping status for `O1`.
+A Delta table had five rows. One row changed, then a `DELETE` without a `WHERE` clause removed all five. You need the version just after the update, when the total was **15,000**.
 
 ## Find the last good Delta version
 
@@ -190,18 +190,21 @@ WHERE order_id NOT IN (SELECT order_id FROM workspace.tg117_0403.orders);
 
 </details>
 
-## Check your understanding
+## Review
+
+<details>
+<summary><b>Check your understanding</b></summary>
 
 1. Why read an old version before restoring it?
 2. Does `RESTORE` delete the history of the mistake?
 3. What limits how far back you can travel?
 
-## FAQ
+</details>
 
 <details>
 <summary><b>Is the log kept for the same time as the data files?</b></summary>
 
-No. The history log is kept for 30 days by default and data files for 7 days. Chapter 04.06 explains both settings.
+No. The history log is kept for 30 days by default and data files for 7 days.
 
 </details>
 
@@ -212,4 +215,4 @@ No. The history log is kept for 30 days by default and data files for 7 days. Ch
 
 ---
 
-**Next** · [04.04 — Schema management](../04_schema_management/lesson.md)
+[Course map](../../../README.md) · **Next** · [04.04 — Schema management](../04_schema_management/lesson.md)

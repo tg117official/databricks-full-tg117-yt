@@ -1,64 +1,48 @@
 # 01.02 — Understanding Databricks
 
-**Concept**
+## What does Databricks manage for you?
 
-## Why keep ten machines running for a two-hour job?
+You have Python code in one place, a SQL query in another and a folder of data. Who runs the code? How do both tools find the same table? What happens to that table when the work finishes?
 
-EcomSphere processes orders for two hours each night. If the only copy of the data lives on the cluster’s temporary disks, shutting down the cluster risks losing it.
-
-**Storage** keeps the files. **Compute** runs the code. Databricks lets you stop the compute and keep the tables in cloud storage.
-
-## Follow one nightly load
+**Databricks** brings code, compute, data access and scheduling into a shared platform. A **workspace** is the web application where you use these tools.
 
 ```mermaid
 flowchart TD
-    W["Workspace · start the load"] --> S["Spark · total the orders"]
-    F["Order files"] --> S
-    S --> T["Daily sales · Delta table"]
-    U["Unity Catalog"] -. "Controls access" .-> F
-    U -. "Tracks lineage" .-> T
+    U["Workspace · write code or SQL"] --> C["Control plane · coordinate the request"]
+    C --> N["Notebook compute · run Spark code"]
+    C --> W["SQL warehouse · run queries"]
+    N --> T["Cloud storage · files and Delta tables"]
+    W --> T
 ```
-
-| Component | Job | What happens after the load? |
-|---|---|---|
-| **Apache Spark** | Splits processing across machines | Compute can stop |
-| **Delta Lake** | Records table changes in a transaction log | Data files and the log stay in cloud storage |
-| **Unity Catalog** | Manages names, permissions and lineage, the links between inputs and outputs | Other authorized teams can find and read the table |
-
-**Photon** can speed up supported SQL and DataFrame operations. Two teams can use different compute to query the same saved result.
 
 ## Where does the work happen?
 
-| Plane | What happens there | Who manages it? |
+| Part | What it does | Example |
 |---|---|---|
-| **Control plane** | You open the workspace in a browser or connect from an IDE. Services manage notebooks and schedule jobs. | Databricks |
-| **Compute plane** | Machines run the notebook code or a query from a reporting tool. | Databricks for serverless, your team configures classic compute in your cloud account |
+| Control plane | Hosts the web application and coordinates work | You open a notebook and submit a command |
+| Compute plane | Supplies processing power and memory | Spark reads rows, groups them and writes a result |
+| Storage | Keeps persistent data | A Delta table is still there after compute stops |
 
-Databricks runs on AWS, Azure and Google Cloud. Microsoft offers **Azure Databricks** as a first-party service.
+**Unity Catalog** gives the table a name and enforces access rules. A notebook and a SQL warehouse can use the same table name even though they run on different compute.
 
-## Two hours of work in both cases
+## What survives a restart?
 
-| Choice | Machines | Hours running per day | Machine-hours |
-|---|---:|---:|---:|
-| Always on | 10 | 24 | **240** |
-| Stop after the job | 10 | 2 | **20** |
+Imagine a notebook processes files for two hours each day. Compute and storage have separate lifetimes.
 
-The job still takes **2 hours**. Machine-hours add up the time across all ten machines. This example illustrates usage. Storage charges continue, and actual prices depend on the cloud, machine type and compute option.
+```mermaid
+flowchart LR
+    A["Start compute"] --> B["Save a table"]
+    B --> C["Stop compute"]
+    C --> D["New session<br/>Read the table"]
+```
 
-## Check your understanding
+| Item | After you start a fresh session |
+|---|---|
+| Saved notebook | Open it again in Workspace |
+| Python variable in memory | Run the defining cell again |
+| Table saved in persistent storage | Query it by name, with permission |
 
-1. What does Spark do, and what does Delta Lake do?
-2. Why can two teams read one table with separate compute?
-3. Which plane runs your notebook's code?
-
-## FAQ
-
-<details>
-<summary><b>Is Databricks the same as Apache Spark?</b></summary>
-
-No. Spark is an open-source engine. Databricks runs an improved Spark and adds storage, governance, orchestration, SQL, and development tools around it.
-
-</details>
+In **Free Edition**, Databricks manages the serverless compute. With classic compute, administrators can also choose machine types and configure clusters. Both approaches separate running code from keeping data.
 
 ## References
 
@@ -67,4 +51,4 @@ No. Spark is an open-source engine. Databricks runs an improved Spark and adds s
 
 ---
 
-**Next** · [01.03 — Databricks ecosystem](../03_databricks_ecosystem/lesson.md)
+[Course map](../../../README.md) · **Next** · [01.03 — Databricks ecosystem and workspace tour](../03_databricks_ecosystem/lesson.md)

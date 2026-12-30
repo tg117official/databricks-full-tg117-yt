@@ -2,9 +2,9 @@
 
 **Free Edition**
 
-## Five cities, five copies of a notebook?
+## How can one notebook accept different inputs?
 
-EcomSphere keeps one copy per city. A bug means five edits. A **parameter** lets you change the city while keeping one copy of the code.
+If the city is written directly into your code, each change means another edit. A **parameter** lets the same code run for any city you select.
 
 A **notebook** is a document made of runnable **cells**. A **widget** is the box at the top where you enter a parameter by hand. In a scheduled run, a job can supply the value to the notebook task.
 
@@ -170,13 +170,16 @@ Put `%pip` cells at the top of a notebook, because installing can restart Python
 
 </details>
 
-## Check your understanding
+## Review
+
+<details>
+<summary><b>Check your understanding</b></summary>
 
 1. Why can SQL read `orders_view`?
 2. What does a widget value's type look like in Python?
 3. Why use a parameter marker in SQL?
 
-## FAQ
+</details>
 
 <details>
 <summary><b>Is a temporary view a table?</b></summary>
@@ -193,4 +196,4 @@ No. It stores a query, not data, and it disappears when your session ends.
 
 ---
 
-**Next** · [03.01 — Unity Catalog architecture](../../03_unity_catalog/01_unity_catalog_architecture/lesson.md)
+[Course map](../../../README.md) · **Next** · [03.01 — Unity Catalog architecture](../../03_unity_catalog/01_unity_catalog_architecture/lesson.md)

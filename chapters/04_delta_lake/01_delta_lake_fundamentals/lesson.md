@@ -2,9 +2,9 @@
 
 **Free Edition**
 
-## Four order lines became eight. Which write did it?
+## How do you find the write that doubled a row count?
 
-A job writes the same four lines twice. Both a plain Parquet folder and a Delta table now return **8** rows. How can you find the second write and read the original **4**?
+Write the same four rows twice. A Parquet folder and a Delta table both return **8** rows. The difference becomes clear when you look for a record of each write.
 
 **Parquet** stores data by column. **Delta Lake** keeps the data in Parquet files and adds a **transaction log**. Each committed change creates a numbered table version.
 
@@ -38,7 +38,7 @@ You’ll inspect the folders first, then check the history of a managed table.
 
 ## Exercise
 
-### Step 1 — Approach 1 · Write plain Parquet
+### Step 1 — Write plain Parquet
 
 **Work in** · Notebook · **Cells 01–03**
 
@@ -84,7 +84,7 @@ show_files(f"{root}/parquet")
 
 **Expected:** two data files ending in `.parquet`, plus marker files. A reader takes every data file it finds. Nothing says which one is the accident.
 
-### Step 2 — Approach 2 · Write Delta and read the log
+### Step 2 — Write Delta and read the log
 
 **Work in** · Notebook · **Cells 04–07**
 
@@ -203,13 +203,16 @@ Data files are written first. They count only when the log entry that names them
 
 </details>
 
-## Check your understanding
+## Review
+
+<details>
+<summary><b>Check your understanding</b></summary>
 
 1. What does `_delta_log` record?
 2. Why did the Parquet read return 8?
 3. Which option reads an earlier version of a Delta folder?
 
-## FAQ
+</details>
 
 <details>
 <summary><b>Is Delta a different file format from Parquet?</b></summary>
@@ -233,4 +236,4 @@ No. This lab uses a volume only so that you can look at the files. Use Unity Cat
 
 ---
 
-**Next** · [04.02 — ACID and CRUD operations](../02_acid_and_crud/lesson.md)
+[Course map](../../../README.md) · **Next** · [04.02 — ACID and CRUD operations](../02_acid_and_crud/lesson.md)

@@ -2,9 +2,9 @@
 
 **Free Edition**
 
-## Why did a retry leave seven rows for four orders?
+## What happens when the same batch runs twice?
 
-EcomSphere has three orders. Today’s batch changes one order and adds another. A blind append adds both rows every time.
+Start with three keys. A batch changes one key and adds a new one. An append adds both rows on every run, so the row count goes from **3 to 5 to 7**. Only four keys should remain.
 
 ![Append stores O2 three times and O4 twice. The guarded MERGE keeps one row for each of four order IDs.](assets/retry-rows.svg)
 
@@ -31,7 +31,7 @@ A match can also trigger a delete. Here we keep one change per key and update on
 
 ## Exercise
 
-### Step 1 — Approach 1 · Append the batch
+### Step 1 — Append the batch
 
 **Work in** · Notebook · **Cells 01–02**
 
@@ -78,7 +78,7 @@ FROM workspace.tg117_0405.orders_appended;
 
 **Expected:** 7 rows for 4 orders. `O2` now appears three times with two different statuses.
 
-### Step 2 — Approach 2 · Merge on the key
+### Step 2 — Merge on the key
 
 **Work in** · Notebook · **Cells 03–05**
 
@@ -199,17 +199,20 @@ Without `s.updated_at > t.updated_at`, an old file that is replayed would overwr
 <details>
 <summary><b>Deletes and new columns in MERGE</b></summary>
 
-A merge can also delete: `WHEN MATCHED AND s.op = 'delete' THEN DELETE`. To let a merge add new source columns to the target, write `MERGE WITH SCHEMA EVOLUTION INTO`. Chapter 07 applies deletes.
+A merge can also delete: `WHEN MATCHED AND s.op = 'delete' THEN DELETE`. To let a merge add new source columns to the target, write `MERGE WITH SCHEMA EVOLUTION INTO`.
 
 </details>
 
-## Check your understanding
+## Review
+
+<details>
+<summary><b>Check your understanding</b></summary>
 
 1. Why did the second merge change nothing?
 2. What goes wrong if two source rows share a key?
 3. Does `MERGE` remove duplicates that are already in the target?
 
-## FAQ
+</details>
 
 <details>
 <summary><b>Is every MERGE idempotent?</b></summary>
@@ -225,4 +228,4 @@ No. A merge that adds to a value, such as `SET t.total = t.total + s.amount`, gi
 
 ---
 
-**Next** · [04.06 — VACUUM and retention](../06_vacuum_and_retention/lesson.md)
+[Course map](../../../README.md) · **Next** · [04.06 — VACUUM and retention](../06_vacuum_and_retention/lesson.md)

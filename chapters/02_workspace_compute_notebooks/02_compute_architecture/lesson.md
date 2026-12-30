@@ -2,11 +2,11 @@
 
 **Free Edition**
 
-## How does Spark add up ten million rows?
+## What runs a Spark command?
 
-A Python loop on one machine can add each amount in turn. **Apache Spark** divides the rows into **partitions** so several tasks can work at the same time.
+**Compute** supplies memory and processing power. When you ask Apache Spark to add up ten million values, it splits the rows into groups called **partitions**. Different tasks can work on different partitions at the same time.
 
-Each order is worth 10. The five categories get equal shares. What should each category total?
+In this example each value represents an order worth 10. Five categories get equal shares. What should each category total?
 
 ```mermaid
 flowchart TD
@@ -119,7 +119,7 @@ print(spark.version)
 
 On a paid workspace, open **Compute** → **Create compute** to see runtime, node type and worker settings. Set auto-termination to limit idle charges.
 
-Classic compute also gives you the **Spark UI**, with jobs, stages, and tasks. Serverless compute does not; use the query profile instead, shown in Chapter 11.
+On classic compute, open the **Spark UI** to inspect jobs, stages and tasks. On serverless compute, use the query profile.
 
 </details>
 
@@ -130,13 +130,16 @@ An action usually starts one or more Spark **jobs**. The job is split into **sta
 
 </details>
 
-## Check your understanding
+## Review
+
+<details>
+<summary><b>Check your understanding</b></summary>
 
 1. What does the driver do, and what do executors do?
 2. Why did Cell 01 finish at once?
 3. Which compute would you use for a nightly job?
 
-## FAQ
+</details>
 
 <details>
 <summary><b>Does serverless mean there are no servers?</b></summary>
@@ -153,4 +156,4 @@ No. Servers exist, but Databricks starts, sizes, and stops them for you.
 
 ---
 
-**Next** · [02.03 — Working with notebooks](../03_working_with_notebooks/lesson.md)
+[Course map](../../../README.md) · **Next** · [02.03 — Working with notebooks](../03_working_with_notebooks/lesson.md)

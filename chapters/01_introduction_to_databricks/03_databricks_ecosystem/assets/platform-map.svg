@@ -1,48 +1,16 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="880" height="408" viewBox="0 0 880 408" role="img" aria-labelledby="title desc">
-<title id="title">EcomSphere on Databricks</title><desc id="desc">A volume feeds Bronze, Silver and Gold. Lakeflow Jobs runs the work. Unity Catalog governs files and tables. A SQL warehouse serves the dashboard.</desc>
-<rect width="880" height="408" rx="16" fill="#f5f8fc"/>
-<g font-family="Arial, sans-serif">
-<rect x="24" y="20" width="832" height="60" rx="10" fill="#123247"/>
-<text x="440" y="58" font-size="22" fill="#ffffff" font-weight="700" text-anchor="middle">Lakeflow Jobs   ·   runs the Bronze, Silver and Gold notebooks</text>
-<path d="M304 80L304 113" stroke="#59748a" stroke-width="3"/>
-<path d="M298 104l6 10 6 -10Z" fill="#59748a"/>
-<path d="M526 80L526 113" stroke="#59748a" stroke-width="3"/>
-<path d="M520 104l6 10 6 -10Z" fill="#59748a"/>
-<path d="M748 80L748 113" stroke="#59748a" stroke-width="3"/>
-<path d="M742 104l6 10 6 -10Z" fill="#59748a"/>
-<rect x="24" y="114" width="156" height="94" rx="10" fill="#e1ebf4"/>
-<text x="102.0" y="157.0" font-size="22" fill="#213f55" font-weight="700" text-anchor="middle">Volume</text>
-<text x="102.0" y="184.0" font-size="19" fill="#213f55" font-weight="400" text-anchor="middle">3 CSV files</text>
-<rect x="208" y="114" width="192" height="94" rx="10" fill="#fae7c7"/>
-<text x="304.0" y="157.0" font-size="22" fill="#93441b" font-weight="700" text-anchor="middle">Bronze</text>
-<text x="304.0" y="184.0" font-size="19" fill="#93441b" font-weight="400" text-anchor="middle">Raw lines</text>
-<rect x="428" y="114" width="192" height="94" rx="10" fill="#e1ebf4"/>
-<text x="524.0" y="157.0" font-size="22" fill="#213f55" font-weight="700" text-anchor="middle">Silver</text>
-<text x="524.0" y="184.0" font-size="19" fill="#213f55" font-weight="400" text-anchor="middle">Valid lines</text>
-<rect x="648" y="114" width="208" height="94" rx="10" fill="#d1f1ec"/>
-<text x="752.0" y="157.0" font-size="22" fill="#006e77" font-weight="700" text-anchor="middle">Gold</text>
-<text x="752.0" y="184.0" font-size="19" fill="#006e77" font-weight="400" text-anchor="middle">Sales by line</text>
-<path d="M182 161L206 161" stroke="#59748a" stroke-width="3"/>
-<path d="M197 155l10 6 -10 6Z" fill="#59748a"/>
-<path d="M402 161L426 161" stroke="#59748a" stroke-width="3"/>
-<path d="M417 155l10 6 -10 6Z" fill="#59748a"/>
-<path d="M622 161L646 161" stroke="#59748a" stroke-width="3"/>
-<path d="M637 155l10 6 -10 6Z" fill="#59748a"/>
-<text x="101" y="239" font-size="19" fill="#213f55" font-weight="400" text-anchor="middle">Source</text>
-<text x="304" y="239" font-size="19" fill="#213f55" font-weight="400" text-anchor="middle">COPY INTO</text>
-<text x="524" y="239" font-size="19" fill="#213f55" font-weight="400" text-anchor="middle">Spark checks</text>
-<text x="752" y="239" font-size="19" fill="#213f55" font-weight="400" text-anchor="middle">Revenue rule</text>
-<rect x="24" y="263" width="832" height="59" rx="10" fill="#006e77"/>
-<text x="440" y="300" font-size="22" fill="#ffffff" font-weight="700" text-anchor="middle">Unity Catalog   ·   governs the files and all three layers</text>
-<text x="29" y="377" font-size="21" fill="#213f55" font-weight="700" text-anchor="start">From Gold</text>
-<path d="M156 370L193 370" stroke="#59748a" stroke-width="3"/>
-<path d="M184 364l10 6 -10 6Z" fill="#59748a"/>
-<text x="304" y="377" font-size="21" fill="#213f55" font-weight="700" text-anchor="middle">SQL warehouse</text>
-<path d="M405 370L437 370" stroke="#59748a" stroke-width="3"/>
-<path d="M428 364l10 6 -10 6Z" fill="#59748a"/>
-<text x="555" y="377" font-size="21" fill="#213f55" font-weight="700" text-anchor="middle">AI/BI dashboard</text>
-<path d="M664 370L699 370" stroke="#59748a" stroke-width="3"/>
-<path d="M690 364l10 6 -10 6Z" fill="#59748a"/>
-<text x="777" y="377" font-size="24" fill="#006e77" font-weight="700" text-anchor="middle">6,109,390</text>
-</g>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="354" viewBox="0 0 880 354" role="img" aria-labelledby="t d">
+<title id="t">Choose a workspace tool</title><desc id="d">Six places to explore in the sidebar.</desc>
+<rect width="880" height="354" fill="#f5f8fc" rx="18"/>
+<g font-family="Arial, sans-serif" fill="#123247"><text x="24" y="40" font-size="25" font-weight="bold">Choose a workspace tool</text><rect x="20" y="56" width="416" height="74" fill="#d1f1ec" rx="11"/>
+<text x="36" y="85" font-size="22" font-weight="bold">Workspace</text>
+<text x="36" y="112" font-size="19">Find notebooks and code</text><rect x="444" y="56" width="416" height="74" fill="#e1ebf4" rx="11"/>
+<text x="460" y="85" font-size="22" font-weight="bold">Catalog</text>
+<text x="460" y="112" font-size="19">Browse tables, views and files</text><rect x="20" y="138" width="416" height="74" fill="#d1f1ec" rx="11"/>
+<text x="36" y="167" font-size="22" font-weight="bold">Compute</text>
+<text x="36" y="194" font-size="19">See what runs your code</text><rect x="444" y="138" width="416" height="74" fill="#e1ebf4" rx="11"/>
+<text x="460" y="167" font-size="22" font-weight="bold">Jobs &amp; Pipelines</text>
+<text x="460" y="194" font-size="19">Schedule tasks or refresh datasets</text><rect x="20" y="220" width="416" height="74" fill="#d1f1ec" rx="11"/>
+<text x="36" y="249" font-size="22" font-weight="bold">SQL Editor</text>
+<text x="36" y="276" font-size="19">Write a query and inspect rows</text><rect x="444" y="220" width="416" height="74" fill="#e1ebf4" rx="11"/>
+<text x="460" y="249" font-size="22" font-weight="bold">Dashboards</text>
+<text x="460" y="276" font-size="19">Build and share charts</text><text x="24" y="335" font-size="19" fill="#006e77">Unity Catalog manages access to the data these tools use.</text></g></svg>

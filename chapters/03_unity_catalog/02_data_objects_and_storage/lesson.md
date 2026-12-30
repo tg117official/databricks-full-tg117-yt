@@ -2,9 +2,9 @@
 
 **Free Edition**
 
-## If you drop the orders table, can you reload it?
+## When should you use a table, a view or a volume?
 
-EcomSphere loads three orders from a CSV, then adds `O4` directly to the table. Which orders could you recover from the CSV alone?
+A CSV file and a table created from it are separate objects. Load three rows from the file and insert `O4` into the table. Which object has four rows now?
 
 **Unity Catalog** gives you two choices. First, decide whether you need rows or files. Then decide who manages their storage.
 
@@ -173,18 +173,21 @@ Use managed objects by default. Use external ones when other tools must reach th
 
 </details>
 
-## Check your understanding
+## Review
+
+<details>
+<summary><b>Check your understanding</b></summary>
 
 1. What does a view store?
 2. After `DROP TABLE` on an external table, what happens to the files?
 3. When would you use a volume instead of a table?
 
-## FAQ
+</details>
 
 <details>
 <summary><b>What is a materialized view?</b></summary>
 
-It stores the result of its query and refreshes it, unlike a normal view. Chapter 09 builds one.
+It stores the result of its query and refreshes it, unlike a normal view.
 
 </details>
 
@@ -197,4 +200,4 @@ It stores the result of its query and refreshes it, unlike a normal view. Chapte
 
 ---
 
-**Next** · [03.03 — Governance and lineage](../03_governance_and_lineage/lesson.md)
+[Course map](../../../README.md) · **Next** · [03.03 — Governance and lineage](../03_governance_and_lineage/lesson.md)

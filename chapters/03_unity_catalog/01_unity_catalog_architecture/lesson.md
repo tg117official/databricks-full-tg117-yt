@@ -2,9 +2,9 @@
 
 **Free Edition**
 
-## Which `orders` table did the report read?
+## Can two tables have the same name?
 
-Sales has **4** real orders. Testing has **2** test orders. Both teams use the short name `orders` in the same schema, so the second load replaces the first.
+Yes, if they are in different schemas. In one schema a second write in overwrite mode can replace the first table. Try it with two small sets of rows called `orders`, one with **4** rows and one with **2**.
 
 **Unity Catalog** organizes and secures data. Give each team its own schema, then use the full name `catalog.schema.table`.
 
@@ -30,7 +30,7 @@ The **metastore** keeps metadata for a region, including names, columns, permiss
 
 Cloud storage holds the actual data. A **volume** gives files a governed path such as `/Volumes/catalog/schema/volume/file`.
 
-In the next lab, the file path is `/Volumes/workspace/tg117_0302/landing/orders.csv`.
+**Look in Catalog Explorer** · Open **Catalog**, expand `workspace` and choose a schema. The tables listed inside it share the first two parts of their full names.
 
 ## What you need
 
@@ -39,7 +39,7 @@ In the next lab, the file path is `/Volumes/workspace/tg117_0302/landing/orders.
 
 ## Exercise
 
-### Step 1 — Approach 1 · Use whatever schema is current
+### Step 1 — Use whatever schema is current
 
 **Work in** · Notebook · **Cells 01–02**
 
@@ -68,7 +68,7 @@ SELECT COUNT(*) AS rows FROM orders;
 
 **Expected:** 2. The test load replaced the sales data, with no warning.
 
-### Step 2 — Approach 2 · Give each team its own place
+### Step 2 — Give each team its own place
 
 **Work in** · Notebook · **Cells 03–05**
 
@@ -147,19 +147,22 @@ DROP SCHEMA IF EXISTS workspace.tg117_0301 CASCADE;
 | Layout | Example | Good for |
 |---|---|---|
 | By environment | `dev.sales.orders`, `prod.sales.orders` | The same code in each environment with a different catalog |
-| By business area | `sales.silver.orders` | Separate ownership for each area |
+| By business area | `sales.shared.orders` | Separate ownership for each area |
 
 Many teams combine both, such as `sales_prod`.
 
 </details>
 
-## Check your understanding
+## Review
+
+<details>
+<summary><b>Check your understanding</b></summary>
 
 1. What are the three parts of a table name?
 2. Why did the report read 2 rows in Step 1?
 3. Where do you find a table's columns without writing SQL?
 
-## FAQ
+</details>
 
 <details>
 <summary><b>What is the hive_metastore catalog?</b></summary>
@@ -175,4 +178,4 @@ It is the older, workspace-level table catalog that some existing workspaces sti
 
 ---
 
-**Next** · [03.02 — Data objects and storage](../02_data_objects_and_storage/lesson.md)
+[Course map](../../../README.md) · **Next** · [03.02 — Data objects and storage](../02_data_objects_and_storage/lesson.md)

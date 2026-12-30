@@ -2,9 +2,9 @@
 
 **Free Edition**
 
-## Why do two orders become three rows?
+## Why can two JSON records become three rows?
 
-EcomSphere receives customers from a database, products in CSV, app orders in JSON and historical data in Parquet. **Ingestion** brings that data into Databricks.
+**Ingestion** brings data from a source into Databricks. A CSV usually has one record per line. A JSON record can contain a list. Expanding that list changes the number of rows.
 
 The source tells you where to connect. The format tells Spark how to read what arrives.
 
@@ -68,7 +68,7 @@ dbutils.fs.put(f"{root}/orders.json",
 > [!TIP]
 > To upload your own file, click **New**, then **Add or upload data**, then **Upload files to a volume**.
 
-### Step 2 — Approach 1 · Read with no options
+### Step 2 — Read with no options
 
 **Work in** · Notebook · **Cell 02**
 
@@ -83,7 +83,7 @@ display(raw)
 
 **Expected:** 4 rows with columns `_c0`, `_c1`, `_c2`. The header line became data.
 
-### Step 3 — Approach 2 · Tell the reader what the file is
+### Step 3 — Tell the reader what the file is
 
 **Work in** · Notebook · **Cells 03–05**
 
@@ -195,13 +195,16 @@ Free Edition limits outbound internet access to trusted domains, and does not su
 
 </details>
 
-## Check your understanding
+## Review
+
+<details>
+<summary><b>Check your understanding</b></summary>
 
 1. Why did the header become a row in Step 2?
 2. How many rows does `explode` give for an order with 3 items?
 3. Which source would you bring in with Lakeflow Connect?
 
-## FAQ
+</details>
 
 <details>
 <summary><b>My JSON file is one large array. Why does the read fail?</b></summary>
@@ -218,4 +221,4 @@ The reader expects one object on each line. Add `.option("multiLine", True)` for
 
 ---
 
-**Next** · [05.02 — Spark read and write](../02_spark_read_and_write/lesson.md)
+[Course map](../../../README.md) · **Next** · [05.02 — Spark read and write](../02_spark_read_and_write/lesson.md)

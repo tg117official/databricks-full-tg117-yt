@@ -2,9 +2,9 @@
 
 **Free Edition**
 
-## Deleted rows still take up storage
+## Why can deleted data still use storage?
 
-You delete 2 of 3 orders, yet the old data file stays in storage. Without cleanup, every update and delete leaves files behind and the bill grows. How do you remove old files without breaking the history that you still need?
+Delete two of three rows from a Delta table. A normal query sees only one row. Older versions can still need the original files. **VACUUM** removes unreferenced files after the retention period.
 
 | After deleting 2 of 3 orders | Count |
 |---|---:|
@@ -174,13 +174,16 @@ spark.sql("DROP SCHEMA IF EXISTS workspace.tg117_0406 CASCADE")
 
 </details>
 
-## Check your understanding
+## Review
+
+<details>
+<summary><b>Check your understanding</b></summary>
 
 1. Why did the first dry run list nothing?
 2. What do you lose when `VACUUM` removes a file?
 3. Which setting controls how long obsolete data files are kept?
 
-## FAQ
+</details>
 
 <details>
 <summary><b>Does VACUUM delete the table history?</b></summary>
@@ -197,4 +200,4 @@ No. It removes data files. History entries are removed on their own schedule, af
 
 ---
 
-**Next** · [05.01 — Data sources and ingestion](../../05_data_ingestion_and_transformation/01_data_sources_and_ingestion/lesson.md)
+[Course map](../../../README.md) · **Next** · [05.01 — Data sources and ingestion](../../05_data_ingestion_and_transformation/01_data_sources_and_ingestion/lesson.md)

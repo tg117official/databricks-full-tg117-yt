@@ -2,9 +2,9 @@
 
 **Free Edition**
 
-## Can a teammate run your sales calculation?
+## Where can you save and run code?
 
-A script on one laptop depends on that laptop. A **Databricks workspace** gives your team a web application where you can share notebooks and run them with the right permissions.
+A **Databricks workspace** gives you a place to save notebooks and run them in a browser. You can close the page and find the same notebook again in your workspace folder.
 
 Your first check is small. Can the notebook add **1,500 + 500 + 9,000** and return **11,000**?
 
@@ -144,13 +144,16 @@ Free Edition provides one workspace and one metastore without an account console
 
 </details>
 
-## Check your understanding
+## Review
+
+<details>
+<summary><b>Check your understanding</b></summary>
 
 1. What runs the code in your notebook?
 2. Why put code in a Git folder?
 3. Name one thing you do in **Catalog**.
 
-## FAQ
+</details>
 
 <details>
 <summary><b>Is Free Edition the same as a paid trial?</b></summary>
@@ -167,4 +170,4 @@ No. A trial gives paid features for a limited time. Free Edition has no time lim
 
 ---
 
-**Next** · [02.02 — Compute architecture](../02_compute_architecture/lesson.md)
+[Course map](../../../README.md) · **Next** · [02.02 — Compute architecture](../02_compute_architecture/lesson.md)

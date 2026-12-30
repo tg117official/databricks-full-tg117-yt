@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="272" viewBox="0 0 880 272" role="img" aria-labelledby="t d">
+<title id="t">One job, two attempts and a repair</title><desc id="d">The count is reused during repair.</desc>
+<rect width="880" height="272" fill="#f5f8fc" rx="18"/>
+<g font-family="Arial, sans-serif" fill="#123247"><text x="24" y="40" font-size="25" font-weight="bold">One job, two attempts and a repair</text><rect x="20" y="56" width="416" height="74" fill="#d1f1ec" rx="11"/>
+<text x="36" y="85" font-size="22" font-weight="bold">1   Count succeeds</text>
+<text x="36" y="112" font-size="19">Three items found</text><rect x="444" y="56" width="416" height="74" fill="#e1ebf4" rx="11"/>
+<text x="460" y="85" font-size="22" font-weight="bold">2   Validate fails</text>
+<text x="460" y="112" font-size="19">Three is below the minimum of four</text><rect x="20" y="138" width="416" height="74" fill="#d1f1ec" rx="11"/>
+<text x="36" y="167" font-size="22" font-weight="bold">3   Automatic retry fails</text>
+<text x="36" y="194" font-size="19">Same input, same minimum</text><rect x="444" y="138" width="416" height="74" fill="#e1ebf4" rx="11"/>
+<text x="460" y="167" font-size="22" font-weight="bold">4   Repair succeeds</text>
+<text x="460" y="194" font-size="19">Correct the minimum to three</text><text x="24" y="253" font-size="19" fill="#006e77">Run history shows both failed attempts and the successful repair.</text></g></svg>

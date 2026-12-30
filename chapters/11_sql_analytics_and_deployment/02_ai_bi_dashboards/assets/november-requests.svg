@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="250" viewBox="0 0 880 250" role="img" aria-labelledby="t d">
+<title id="t">Requests in November</title><desc id="d">Daily totals rise from 30 to 70. Search has 90 requests and Files has 60.</desc>
+<rect width="880" height="250" rx="18" fill="#f5f8fc"/>
+<g font-family="Arial, sans-serif" fill="#123247" font-size="20">
+<rect x="16" y="16" width="192" height="218" rx="14" fill="#d1f1ec"/>
+<g font-weight="bold"><text x="40" y="54">All requests</text><text x="246" y="54">Requests by day</text><text x="565" y="54">Requests by service</text></g>
+<text x="38" y="154" font-size="76" font-weight="bold" fill="#006e77">150</text>
+<path d="M242 186H515M538 32V218" stroke="#b3cad4" stroke-width="2"/>
+<path d="M273 146 L380 119 L487 92" fill="none" stroke="#006e77" stroke-width="5"/>
+<g fill="#006e77"><circle cx="273" cy="146" r="6"/><circle cx="380" cy="119" r="6"/><circle cx="487" cy="92" r="6"/>
+<rect x="644" y="87" width="162" height="30" rx="4"/><rect x="644" y="152" width="108" height="30" rx="4" fill="#4376a4"/></g>
+<g text-anchor="middle"><text x="273" y="129">30</text><text x="380" y="102">50</text><text x="487" y="75">70</text>
+<text x="273" y="213">Nov 1</text><text x="380" y="213">Nov 2</text><text x="487" y="213">Nov 3</text></g>
+<text x="565" y="109">Search</text><text x="565" y="174">Files</text>
+<text x="819" y="109">90</text><text x="765" y="174">60</text></g></svg>

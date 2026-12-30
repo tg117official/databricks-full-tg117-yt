@@ -1,120 +1,116 @@
 # Databricks Data Engineering Full Course — TG117
 
-Build a sales dashboard for **EcomSphere**, an online shop. Can you explain how **1,030 incoming order lines** become **902 lines that count towards revenue**?
+Learn one Databricks component at a time. Pick a topic below to see what it does, where to find it and how to check its behavior.
 
-[Start with the first lesson](chapters/01_introduction_to_databricks/01_evolution_of_data_platforms/lesson.md) · [Open the project](projects/ecomsphere/README.md) · [Get the CSV files](projects/ecomsphere/datasets/)
+**Start anywhere in Chapters 01–11.** Each lab supplies its own sample data. A concept lesson needs no account. For hands-on work, use a Databricks Free Edition workspace and a basic understanding of Python, SQL and PySpark.
 
-## Before you start
+[Start with the platform](chapters/01_introduction_to_databricks/01_evolution_of_data_platforms/lesson.md) · [Set up Free Edition](chapters/02_workspace_compute_notebooks/01_workspace_setup/lesson.md) · [Open the final project](projects/cedarcart/README.md)
 
-You’ll need Python, SQL and basic PySpark. Chapter 02 walks you through Databricks Free Edition. Paid features and design examples are marked in the lessons.
+## How to use a lesson
 
-1. Open a lesson below and read **What you need** before starting a lab.
-2. Follow **Work in** to choose a notebook, the SQL editor, a pipeline source file or a job screen. In a notebook, switch SQL cells to **SQL**.
-3. Run the numbered cells in order. Compare each result with **Expected**. Some cells deliberately fail so you can see how to recover.
-
-> [!IMPORTANT]
-> Keep the Chapter 06 files and tables for Chapters 10 and 12. Keep the job from 10.01 for 10.02 and 10.03. Open **Restart the lab** only when you want to reset the practice data.
+- **Concept** explains an idea with a diagram or comparison. **UI tour** shows where to look in the workspace.
+- **POC** means proof of concept. Follow **Work in** to choose the right tool. In a notebook, select SQL for SQL blocks. Run the cells in order and compare the outputs with **Expected**.
+- Use the exact object names shown, including numeric suffixes. These are practice names. Use a personal workspace and check the names before running cleanup.
+- Chapter 12 is the one connected exercise. Start with its three CSV files and keep the project tables through the final dashboard.
 
 ## Course map
 
-### 01 · Databricks and the lakehouse
+### 01 · Introduction to Databricks
 
-Follow an order from file to report. You’ll use **Spark, Delta Lake and Unity Catalog**.
+Understand what Databricks provides and where to find its tools.
 
-- [01.01 — Evolution of data platforms](chapters/01_introduction_to_databricks/01_evolution_of_data_platforms/lesson.md)
-- [01.02 — Understanding Databricks](chapters/01_introduction_to_databricks/02_understanding_databricks/lesson.md)
-- [01.03 — Databricks ecosystem](chapters/01_introduction_to_databricks/03_databricks_ecosystem/lesson.md)
+- [01.01 — Evolution of data platforms](chapters/01_introduction_to_databricks/01_evolution_of_data_platforms/lesson.md) · Concept
+- [01.02 — Understanding Databricks](chapters/01_introduction_to_databricks/02_understanding_databricks/lesson.md) · Concept
+- [01.03 — Databricks ecosystem and workspace tour](chapters/01_introduction_to_databricks/03_databricks_ecosystem/lesson.md) · UI tour
 
-### 02 · Workspace and compute
+### 02 · Workspace, compute and notebooks
 
-Run a notebook for different cities. You’ll use **Workspace, serverless compute and widgets**.
+Choose compute and run Python and SQL in one notebook.
 
-- [02.01 — Workspace setup](chapters/02_workspace_compute_notebooks/01_workspace_setup/lesson.md)
-- [02.02 — Compute architecture](chapters/02_workspace_compute_notebooks/02_compute_architecture/lesson.md)
-- [02.03 — Working with notebooks](chapters/02_workspace_compute_notebooks/03_working_with_notebooks/lesson.md)
+- [02.01 — Workspace setup](chapters/02_workspace_compute_notebooks/01_workspace_setup/lesson.md) · Tour + POC
+- [02.02 — Compute architecture](chapters/02_workspace_compute_notebooks/02_compute_architecture/lesson.md) · Tour + POC
+- [02.03 — Working with notebooks](chapters/02_workspace_compute_notebooks/03_working_with_notebooks/lesson.md) · POC
 
 ### 03 · Unity Catalog
 
-Find the right table and control access. You’ll use **Catalog Explorer, volumes, views and lineage**.
+Organize data, check access and trace dependencies.
 
-- [03.01 — Unity Catalog architecture](chapters/03_unity_catalog/01_unity_catalog_architecture/lesson.md)
-- [03.02 — Data objects and storage](chapters/03_unity_catalog/02_data_objects_and_storage/lesson.md)
-- [03.03 — Governance and lineage](chapters/03_unity_catalog/03_governance_and_lineage/lesson.md)
+- [03.01 — Unity Catalog architecture](chapters/03_unity_catalog/01_unity_catalog_architecture/lesson.md) · Tour + POC
+- [03.02 — Data objects and storage](chapters/03_unity_catalog/02_data_objects_and_storage/lesson.md) · Tour + POC
+- [03.03 — Governance and lineage](chapters/03_unity_catalog/03_governance_and_lineage/lesson.md) · Tour + POC
 
 ### 04 · Delta Lake
 
-Trace a write, recover a table and retry safely. You’ll use **History, time travel, MERGE and VACUUM**.
+Inspect table versions, protect writes and handle retries.
 
-- [04.01 — Delta Lake fundamentals](chapters/04_delta_lake/01_delta_lake_fundamentals/lesson.md)
-- [04.02 — ACID and CRUD operations](chapters/04_delta_lake/02_acid_and_crud/lesson.md)
-- [04.03 — History and time travel](chapters/04_delta_lake/03_history_and_time_travel/lesson.md)
-- [04.04 — Schema management](chapters/04_delta_lake/04_schema_management/lesson.md)
-- [04.05 — MERGE and idempotency](chapters/04_delta_lake/05_merge_and_idempotency/lesson.md)
-- [04.06 — VACUUM and retention](chapters/04_delta_lake/06_vacuum_and_retention/lesson.md)
+- [04.01 — Delta Lake fundamentals](chapters/04_delta_lake/01_delta_lake_fundamentals/lesson.md) · POC
+- [04.02 — ACID and CRUD operations](chapters/04_delta_lake/02_acid_and_crud/lesson.md) · POC
+- [04.03 — History and time travel](chapters/04_delta_lake/03_history_and_time_travel/lesson.md) · POC
+- [04.04 — Schema management](chapters/04_delta_lake/04_schema_management/lesson.md) · POC
+- [04.05 — MERGE and idempotency](chapters/04_delta_lake/05_merge_and_idempotency/lesson.md) · POC
+- [04.06 — VACUUM and retention](chapters/04_delta_lake/06_vacuum_and_retention/lesson.md) · POC
 
-### 05 · Ingestion and transformation
+### 05 · Data ingestion and transformation
 
-Read files and find a missing sale. You’ll use **Spark DataFrames and joins**.
+Read files with Spark and check how transformations change rows.
 
-- [05.01 — Data sources and ingestion](chapters/05_data_ingestion_and_transformation/01_data_sources_and_ingestion/lesson.md)
-- [05.02 — Spark read and write](chapters/05_data_ingestion_and_transformation/02_spark_read_and_write/lesson.md)
-- [05.03 — Data transformation](chapters/05_data_ingestion_and_transformation/03_data_transformation/lesson.md)
+- [05.01 — Data sources and ingestion](chapters/05_data_ingestion_and_transformation/01_data_sources_and_ingestion/lesson.md) · POC
+- [05.02 — Spark read and write](chapters/05_data_ingestion_and_transformation/02_spark_read_and_write/lesson.md) · POC
+- [05.03 — Data transformation](chapters/05_data_ingestion_and_transformation/03_data_transformation/lesson.md) · POC
 
-### 06 · Build EcomSphere
+### 06 · Incremental processing and CDC
 
-Turn three CSVs into daily sales. You’ll use **COPY INTO and Bronze, Silver and Gold Delta tables**.
+Select changes, apply events and preserve history.
 
-- [06.01 — Architecture and Bronze layer](chapters/06_medallion_architecture/01_architecture_and_bronze/lesson.md)
-- [06.02 — Silver layer and data quality](chapters/06_medallion_architecture/02_silver_and_data_quality/lesson.md)
-- [06.03 — Gold layer and data modeling](chapters/06_medallion_architecture/03_gold_and_data_modeling/lesson.md)
+- [06.01 — Incremental loading](chapters/06_incremental_processing_and_cdc/01_incremental_loading/lesson.md) · POC
+- [06.02 — Change Data Capture](chapters/06_incremental_processing_and_cdc/02_change_data_capture/lesson.md) · POC
+- [06.03 — Change Data Feed](chapters/06_incremental_processing_and_cdc/03_change_data_feed/lesson.md) · POC
+- [06.04 — Slowly Changing Dimensions](chapters/06_incremental_processing_and_cdc/04_slowly_changing_dimensions/lesson.md) · POC
 
-### 07 · Incremental processing
+### 07 · Structured Streaming and Auto Loader
 
-Apply changes and keep customer history. You’ll use **Watermarks, MERGE and Change Data Feed**.
+Process new rows and files, then restart safely.
 
-- [07.01 — Incremental loading](chapters/07_incremental_processing_and_cdc/01_incremental_loading/lesson.md)
-- [07.02 — Change Data Capture](chapters/07_incremental_processing_and_cdc/02_change_data_capture/lesson.md)
-- [07.03 — Change Data Feed](chapters/07_incremental_processing_and_cdc/03_change_data_feed/lesson.md)
-- [07.04 — Slowly Changing Dimensions](chapters/07_incremental_processing_and_cdc/04_slowly_changing_dimensions/lesson.md)
+- [07.01 — Structured Streaming fundamentals](chapters/07_structured_streaming_and_auto_loader/01_structured_streaming/lesson.md) · POC
+- [07.02 — Auto Loader](chapters/07_structured_streaming_and_auto_loader/02_auto_loader/lesson.md) · POC
+- [07.03 — Streaming reliability](chapters/07_structured_streaming_and_auto_loader/03_streaming_reliability/lesson.md) · POC
 
-### 08 · Streaming
+### 08 · Lakeflow Spark Declarative Pipelines
 
-Load new orders and recover after a schema change. You’ll use **Structured Streaming and Auto Loader**.
+Define datasets and inspect their dependencies and quality rules.
 
-- [08.01 — Structured Streaming fundamentals](chapters/08_structured_streaming_and_auto_loader/01_structured_streaming/lesson.md)
-- [08.02 — Auto Loader](chapters/08_structured_streaming_and_auto_loader/02_auto_loader/lesson.md)
-- [08.03 — Streaming reliability](chapters/08_structured_streaming_and_auto_loader/03_streaming_reliability/lesson.md)
+- [08.01 — Declarative pipeline fundamentals](chapters/08_lakeflow_declarative_pipelines/01_declarative_pipeline_fundamentals/lesson.md) · Tour + POC
+- [08.02 — Building declarative pipelines](chapters/08_lakeflow_declarative_pipelines/02_building_declarative_pipelines/lesson.md) · Tour + POC
+- [08.03 — Data quality and monitoring](chapters/08_lakeflow_declarative_pipelines/03_data_quality_and_monitoring/lesson.md) · Tour + POC
 
-### 09 · Declarative pipelines
+### 09 · Lakeflow Jobs and orchestration
 
-Define tables and track failed rules. You’ll use **Lakeflow Spark Declarative Pipelines**.
+Connect tasks, pass values and repair a failed run.
 
-- [09.01 — Declarative pipeline fundamentals](chapters/09_lakeflow_declarative_pipelines/01_declarative_pipeline_fundamentals/lesson.md)
-- [09.02 — Building declarative pipelines](chapters/09_lakeflow_declarative_pipelines/02_building_declarative_pipelines/lesson.md)
-- [09.03 — Data quality and monitoring](chapters/09_lakeflow_declarative_pipelines/03_data_quality_and_monitoring/lesson.md)
+- [09.01 — Jobs and task dependencies](chapters/09_lakeflow_jobs/01_jobs_and_task_dependencies/lesson.md) · Tour + POC
+- [09.02 — Parameterization and scheduling](chapters/09_lakeflow_jobs/02_parameterization_and_scheduling/lesson.md) · Tour + POC
+- [09.03 — Reliability and operational monitoring](chapters/09_lakeflow_jobs/03_reliability_and_monitoring/lesson.md) · Tour + POC
 
-### 10 · Jobs
+### 10 · Performance optimization
 
-Schedule the project and repair a failed check. You’ll use **Lakeflow Jobs**.
+Compare file layouts and check query execution.
 
-- [10.01 — Jobs and task dependencies](chapters/10_lakeflow_jobs/01_jobs_and_task_dependencies/lesson.md)
-- [10.02 — Parameterization and scheduling](chapters/10_lakeflow_jobs/02_parameterization_and_scheduling/lesson.md)
-- [10.03 — Reliability and operational monitoring](chapters/10_lakeflow_jobs/03_reliability_and_monitoring/lesson.md)
+- [10.01 — File management](chapters/10_performance_optimization/01_file_management/lesson.md) · POC
+- [10.02 — Data layout optimization](chapters/10_performance_optimization/02_data_layout_optimization/lesson.md) · POC
+- [10.03 — Compute and query optimization](chapters/10_performance_optimization/03_compute_and_query_optimization/lesson.md) · Tour + POC
 
-### 11 · Performance
+### 11 · Databricks SQL, dashboards and deployment
 
-Inspect files, query plans and actual execution. You’ll use **OPTIMIZE, liquid clustering and query profiles**.
+Query data, build an interactive dashboard and plan a deployment.
 
-- [11.01 — File management](chapters/11_performance_optimization/01_file_management/lesson.md)
-- [11.02 — Data layout optimization](chapters/11_performance_optimization/02_data_layout_optimization/lesson.md)
-- [11.03 — Compute and query optimization](chapters/11_performance_optimization/03_compute_and_query_optimization/lesson.md)
+- [11.01 — Databricks SQL](chapters/11_sql_analytics_and_deployment/01_databricks_sql/lesson.md) · Tour + POC
+- [11.02 — AI/BI dashboards](chapters/11_sql_analytics_and_deployment/02_ai_bi_dashboards/lesson.md) · Tour + POC
+- [11.03 — Enterprise deployment overview](chapters/11_sql_analytics_and_deployment/03_enterprise_deployment/lesson.md) · Concept
 
-### 12 · Analytics and deployment
+### 12 · CedarCart · Medallion architecture project
 
-Share sales results and plan a production change. Use **Databricks SQL and AI/BI dashboards**. Explore deployment with **bundles** as a design example.
+Load three CSV files, validate the rows, publish sales totals and automate the pipeline.
 
-- [12.01 — Databricks SQL](chapters/12_sql_analytics_and_deployment/01_databricks_sql/lesson.md)
-- [12.02 — AI/BI dashboards](chapters/12_sql_analytics_and_deployment/02_ai_bi_dashboards/lesson.md)
-- [12.03 — Enterprise deployment overview](chapters/12_sql_analytics_and_deployment/03_enterprise_deployment/lesson.md)
-
-Quizzes are added as the course is released.
+- [12.01 — CedarCart setup and Bronze ingestion](chapters/12_medallion_architecture/01_architecture_and_bronze/lesson.md) · Project
+- [12.02 — Silver tables and data quality](chapters/12_medallion_architecture/02_silver_and_data_quality/lesson.md) · Project
+- [12.03 — Gold, orchestration and reporting](chapters/12_medallion_architecture/03_gold_and_data_modeling/lesson.md) · Project

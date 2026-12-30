@@ -2,9 +2,9 @@
 
 **Free Edition**
 
-## Where did 700 in sales go?
+## Which rows disappear during a join?
 
-EcomSphere has **4,400** in sales after removing cancelled orders. The city report shows **3,700**. Which line did the join lose?
+Before a join, the filtered rows add up to **4,400**. After the join, the total is **3,700**. Track the keys on both sides to find the missing 700.
 
 A Spark **transformation** produces a new DataFrame. Here you turn text into numbers, fill a missing quantity, calculate amounts and filter out cancelled orders. Then you join each order to a customer to find its city.
 
@@ -28,7 +28,7 @@ The customer key must be unique. Two matches for one order would count the sale 
 
 **Work in** · Notebook · **Cells 01–03**
 
-The app sends every value as text. There are 5 orders, and `O3` is cancelled. One quantity is missing, and EcomSphere treats a missing quantity as 1.
+The app sends every value as text. There are 5 orders, and `O3` is cancelled. One quantity is missing, and the example treats a missing quantity as 1.
 
 1. Run **Cell 01 · Create orders and customers**
 
@@ -70,7 +70,7 @@ print(valid.count(), valid.agg(F.sum("amount")).first()[0])
 
 **Expected:** `4 4400`.
 
-### Step 2 — Approach 1 · Inner join
+### Step 2 — Inner join
 
 **Work in** · Notebook · **Cell 04**
 
@@ -93,7 +93,7 @@ print(report.agg(F.sum("revenue")).first()[0])
 | `O1` | `C1` | Yes | Yes |
 | `O5` | `C9` | No | No |
 
-### Step 3 — Approach 2 · Keep every order
+### Step 3 — Keep every order
 
 **Work in** · Notebook · **Cells 05–06**
 
@@ -157,17 +157,20 @@ GROUP BY 1;
 <details>
 <summary><b>Window functions</b></summary>
 
-A group returns one row for each key. A **window** keeps every row and adds a value computed over related rows, such as each order's rank within its city. Chapter 06 uses one to keep the newest version of a customer.
+A group returns one row for each key. A **window** keeps every row and adds a value computed over related rows, such as each order's rank within its city.
 
 </details>
 
-## Check your understanding
+## Review
+
+<details>
+<summary><b>Check your understanding</b></summary>
 
 1. Why was the inner-join total 700 short?
 2. What does `coalesce` do in Cell 02?
 3. Which join finds rows that have no match?
 
-## FAQ
+</details>
 
 <details>
 <summary><b>Why is amount NULL in some of my rows?</b></summary>
@@ -183,4 +186,4 @@ Arithmetic with `NULL` gives `NULL`. Fill or filter missing values before you ca
 
 ---
 
-**Next** · [06.01 — Architecture and Bronze layer](../../06_medallion_architecture/01_architecture_and_bronze/lesson.md)
+[Course map](../../../README.md) · **Next** · [06.01 — Incremental loading](../../06_incremental_processing_and_cdc/01_incremental_loading/lesson.md)

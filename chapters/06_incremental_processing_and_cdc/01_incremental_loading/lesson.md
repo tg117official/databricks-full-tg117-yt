@@ -1,0 +1,204 @@
+# 06.01 — Incremental loading
+
+**Free Edition**
+
+## How do you select only new and changed rows?
+
+A source starts with three rows. One changes and another arrives. A full load reads all four rows. An **incremental load** can select just the two changes using an update timestamp.
+
+The **high-water mark** is the largest `updated_at` saved after a successful load. It tells you which source rows to select. Delta `MERGE` decides whether to update or insert each one.
+
+| Run | Source rows | Rows selected | Target rows | Saved watermark |
+|---|---:|---|---:|---|
+| 1 Dec | 3 | O1, O2, O3 | 3 | 1 Dec 11:00 |
+| 2 Dec | 4 | O2, O4 | **4** | 2 Dec 10:00 |
+| Retry | 4 | None | **4** | 2 Dec 10:00 |
+
+## When is it safe to move the watermark?
+
+```mermaid
+flowchart TD
+    R["After 1 Dec 11:00 · O2 and O4"] --> M{"MERGE succeeds?"}
+    M -->|Yes| S["Save 2 Dec 10:00"]
+    M -->|No| K["Keep 1 Dec 11:00"]
+```
+
+The `watermark` table keeps one position per source table. This simple design assumes one run at a time and increasing timestamps. A late row with an old time or a deleted row can escape the filter.
+
+## What you need
+
+- A Databricks Free Edition workspace.
+- A new notebook. **Cell 01** creates the data. For a cell marked SQL, switch the cell language to **SQL**.
+
+## Exercise
+
+### Step 1 — Create the source and the target
+
+**Work in** · Notebook · **Cell 01**
+
+The source on 1 December has 3 orders. The target is empty, and the watermark starts far in the past so that the first run takes everything.
+
+1. Run **Cell 01 · Create the tables**
+
+```sql
+CREATE SCHEMA IF NOT EXISTS workspace.tg117_0701;
+
+CREATE OR REPLACE TABLE workspace.tg117_0701.source_orders AS
+SELECT * FROM VALUES
+  ('O1', 1000, TIMESTAMP'2026-12-01 09:00:00'),
+  ('O2', 2000, TIMESTAMP'2026-12-01 10:00:00'),
+  ('O3', 3000, TIMESTAMP'2026-12-01 11:00:00')
+AS t(order_id, amount, updated_at);
+
+CREATE OR REPLACE TABLE workspace.tg117_0701.orders (order_id STRING, amount INT, updated_at TIMESTAMP);
+
+CREATE OR REPLACE TABLE workspace.tg117_0701.watermark AS
+SELECT 'orders' AS table_name, TIMESTAMP'1900-01-01 00:00:00' AS last_value;
+```
+
+### Step 2 — Load the first batch
+
+**Work in** · Notebook · **Cells 02–04**
+
+A run has three parts: read rows after the watermark, merge them, then move the watermark. You write the run once as a function.
+
+1. Run **Cell 02 · Define the incremental load**
+
+```python
+from pyspark.sql import functions as F
+
+def load_orders():
+    spark.sql("""
+        CREATE OR REPLACE TABLE workspace.tg117_0701.batch AS
+        SELECT * FROM workspace.tg117_0701.source_orders
+        WHERE updated_at > (SELECT last_value FROM workspace.tg117_0701.watermark WHERE table_name = 'orders')
+    """)
+    batch = spark.table("workspace.tg117_0701.batch")
+    rows = batch.count()
+    spark.sql("""
+        MERGE INTO workspace.tg117_0701.orders t
+        USING workspace.tg117_0701.batch s ON t.order_id = s.order_id
+        WHEN MATCHED THEN UPDATE SET *
+        WHEN NOT MATCHED THEN INSERT *
+    """)
+    if rows:
+        high = batch.agg(F.max("updated_at").cast("string")).first()[0]
+        spark.sql(f"UPDATE workspace.tg117_0701.watermark SET last_value = TIMESTAMP'{high}' WHERE table_name = 'orders'")
+    print("rows read:", rows, "| target rows:", spark.table("workspace.tg117_0701.orders").count())
+```
+
+The function saves the batch as a table first, so the merge and the new watermark use exactly the same rows even if the source changes during the run.
+
+2. Run **Cell 03**. This is the 1 December load.
+
+**Cell 03 · Run the load**
+
+```python
+load_orders()
+```
+
+**Expected:** `rows read: 3 | target rows: 3`.
+
+3. Run **Cell 04 · Show the watermark**
+
+```sql
+SELECT * FROM workspace.tg117_0701.watermark;
+```
+
+**Expected:** `last_value` is 1 December, 11:00.
+
+### Step 3 — Load only the new rows
+
+**Work in** · Notebook · **Cells 05–07**
+
+On 2 December, `O2` changes to 2,500 and `O4` arrives. How many rows will the load read, and how many will it add?
+
+1. Run **Cell 05 · Change the source**
+
+```sql
+UPDATE workspace.tg117_0701.source_orders
+SET amount = 2500, updated_at = TIMESTAMP'2026-12-02 09:00:00' WHERE order_id = 'O2';
+
+INSERT INTO workspace.tg117_0701.source_orders VALUES ('O4', 4000, TIMESTAMP'2026-12-02 10:00:00');
+```
+
+2. Run **Cell 06**. This is the 2 December load.
+
+**Cell 06 · Run the load again**
+
+```python
+load_orders()
+```
+
+**Expected:** `rows read: 2 | target rows: 4`.
+
+| Order | Before | After |
+|---|---|---|
+| `O2` | 2000 | 2500 |
+| `O4` | Not present | 4000 |
+
+3. Run **Cell 07 · Run with nothing new**
+
+```python
+load_orders()
+```
+
+**Expected:** `rows read: 0 | target rows: 4`.
+
+The watermark moves only after the merge succeeds. If a run fails in between, the next run reads the same rows again, and the merge makes that safe.
+
+<details>
+<summary><b>Restart the lab</b></summary>
+
+Run **Cell 01** again. To remove everything, run this cell.
+
+**Cell 08 · Drop the lab schema**
+
+```python
+spark.sql("DROP SCHEMA IF EXISTS workspace.tg117_0701 CASCADE")
+```
+
+</details>
+
+## Go deeper
+
+<details>
+<summary><b>Late rows and an overlap window</b></summary>
+
+A row can be saved in the source after the run, but carry an older `updated_at`. A strict `>` never reads it. Many pipelines subtract an **overlap window**, such as 10 minutes, from the watermark, read some rows twice, and let `MERGE` remove the effect.
+
+</details>
+
+<details>
+<summary><b>What a watermark cannot see</b></summary>
+
+A deleted row has no new `updated_at`, because the row is gone. Use soft-delete flags or change data capture, shown in the next topic.
+
+</details>
+
+## Review
+
+<details>
+<summary><b>Check your understanding</b></summary>
+
+1. What does the watermark hold?
+2. Why does the watermark move after the merge, not before?
+3. Which kind of change does this method miss?
+
+</details>
+
+<details>
+<summary><b>Is this the same as the watermark in streaming?</b></summary>
+
+No. A streaming watermark says how late an event may arrive before Spark stops waiting.
+
+</details>
+
+## References
+
+- [Upsert with MERGE](https://docs.databricks.com/aws/en/delta/merge)
+- [Incremental processing with streaming tables](https://docs.databricks.com/aws/en/ldp/streaming-tables)
+
+---
+
+[Course map](../../../README.md) · **Next** · [06.02 — Change Data Capture](../02_change_data_capture/lesson.md)

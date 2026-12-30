@@ -1,83 +1,45 @@
 # 01.01 — Evolution of data platforms
 
-**Concept**
+## Why do teams use both files and tables?
 
-## Why do two reports disagree?
+A device sends a JSON file every minute. You want to keep each original file. You also want to ask a simple SQL question such as “What was the highest temperature today?”
 
-**Databricks** is a cloud platform where teams bring data together, process it and control who can use it for reports and AI.
-
-EcomSphere is an online shop. A customer returns an order worth **700**. The team updates the sales file, but the report still shows yesterday’s total.
-
-| Where you look | Before the return | After the return |
-|---|---:|---:|
-| File in the data lake | 4,900 | **4,200** |
-| Report in the warehouse | 4,900 | **4,900** |
-
-Both teams did the arithmetic correctly. They read different copies. How can they use the same corrected sales data?
-
-## Why teams used two systems
-
-The shop’s order database handles individual transactions. This is **online transaction processing (OLTP)**. A sales report has a different job. It reads many orders to answer one question.
-
-| Design | What it holds | What the team needs to watch |
-|---|---|---|
-| **Data warehouse** | Tables shaped for fast SQL reports | Preparing every new kind of raw data takes work |
-| **Data lake** | Low-cost storage for files of many kinds | Plain files alone cannot protect a whole table during a write |
-| **Lakehouse** | Files with a reliable table layer | Teams still need shared rules and permissions |
-
-Warehouses work well for **structured** rows like orders. A lake also holds **semi-structured** JSON events and **unstructured** product photos. Modern warehouses can handle more formats too.
-
-To use both systems, teams often copy cleaned data into a warehouse. Each copy needs access rules. If the copy job fails, the report falls behind.
-
-## Follow the 700 return
+These two needs helped shape three ways of managing data.
 
 ```mermaid
 flowchart TD
-    A["Return of 700"] --> B["Lake file · 4,200"]
-    B -. "Copy delayed" .-> C["Warehouse · 4,900"]
-    A --> D["Shared Delta table · 4,200"]
-    D --> E["SQL report · 4,200"]
-    D --> F["Analysis · 4,200"]
+    D["Incoming data"] --> W["Warehouse · prepare tables for SQL"]
+    D --> L["Lake · keep files in many formats"]
+    L --> H["Lakehouse · manage tables on lake storage"]
+    W -. "Table features" .-> H
 ```
 
-With two copies, the team must rerun the copy and check both totals. With a shared table, both teams can read the corrected **4,200** on their next query.
+| Approach | What it makes easy | What needs care |
+|---|---|---|
+| Traditional warehouse | Query well-defined tables with SQL | Decide how to fit new fields into those tables |
+| Data lake | Store JSON, CSV, Parquet and images in cloud storage | A folder alone cannot tell readers which files belong to one completed update |
+| Lakehouse | Keep files and use reliable tables on the same storage | Choose table definitions, access rules and how to handle bad input |
 
-## What makes the shared table reliable?
+## What happens halfway through a write?
 
-**Delta Lake** adds table rules and a history of changes to files in cloud storage.
+Suppose a table has two files. A writer needs to replace both. A reader starts after the first replacement file arrives.
 
-| Risk with plain files | What Delta Lake adds |
-|---|---|
-| A job stops halfway or two writes clash | Transactions publish complete changes and detect conflicts |
-| A file has an unexpected column or type | Schema checks catch incompatible writes |
-| One order needs a correction | Update, delete and merge operations handle the file changes |
-| A report changed unexpectedly | Table history helps you trace a change and recover earlier data while it is available |
+```mermaid
+flowchart LR
+    A["Version 1<br/>Files A and B"] --> B["Write C and D<br/>Readers still see A and B"]
+    B --> C["Commit version 2<br/>New reads see C and D"]
+```
 
-A **catalog** manages access and tracks where data came from. Teams can still make copies when needed.
+With **Delta Lake**, the writer records the new file list in a transaction log when the whole change is ready. Readers use a committed version. A reader who starts halfway through sees the old pair together.
 
-In this course, you’ll turn customer, product and order files into a sales dashboard. First, see how the tables stay available when the machines doing the work stop.
+## Which tool does what in Databricks?
 
-## Check your understanding
+- **Cloud storage** holds the original files and the files behind the table.
+- **Delta Lake** tracks the table versions.
+- **Spark** can process the JSON. **Databricks SQL** can query the resulting table.
+- **Unity Catalog** controls who can read the table.
 
-1. Which limit of plain files did transactions fix?
-2. Why did teams keep both a lake and a warehouse?
-3. What does the table layer add to file storage?
-
-## FAQ
-
-<details>
-<summary><b>Has the warehouse disappeared?</b></summary>
-
-No. Warehousing work, such as modeling and fast SQL, still matters. A lakehouse does that work on lake storage.
-
-</details>
-
-<details>
-<summary><b>Is the lakehouse a product?</b></summary>
-
-It is a design. Databricks is one platform that implements it, and others offer their own.
-
-</details>
+A lakehouse is an architecture. Databricks is a platform you can use to build one. You can still keep the original JSON for a future question.
 
 ## References
 
@@ -86,4 +48,4 @@ It is a design. Databricks is one platform that implements it, and others offer 
 
 ---
 
-**Next** · [01.02 — Understanding Databricks](../02_understanding_databricks/lesson.md)
+[Course map](../../../README.md) · **Next** · [01.02 — Understanding Databricks](../02_understanding_databricks/lesson.md)

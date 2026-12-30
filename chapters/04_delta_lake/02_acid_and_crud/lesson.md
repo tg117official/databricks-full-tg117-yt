@@ -2,14 +2,14 @@
 
 **Free Edition**
 
-## One bad line in a batch of three
+## Can a table reject a whole batch?
 
-A batch has three lines. One headset has a quantity of **0**. How can you stop the entire batch before the bad line reaches a sales report?
+One row in a batch of three has a quantity of **0**. A **Delta Lake constraint** can require every quantity to be positive. Predict how many rows the table will accept when one fails.
 
 | Batch of 3 lines, 1 bad | Rows added | Bad rows in the table |
 |---|---:|---:|
 | Table without rules | 3 | 1 |
-| What EcomSphere wants | 0 | 0 |
+| With a positive quantity rule | 0 | 0 |
 
 ## How Delta Lake protects a write
 
@@ -112,7 +112,7 @@ DESCRIBE HISTORY workspace.tg117_0402.orders;
 
 **Expected:** an entry for the table creation, one `WRITE`, one `UPDATE`, and one `DELETE`.
 
-### Step 2 — Approach 1 · Rely on the writer to send good data
+### Step 2 — Rely on the writer to send good data
 
 **Work in** · Notebook · **Cells 06–07**
 
@@ -140,7 +140,7 @@ FROM workspace.tg117_0402.orders;
 DELETE FROM workspace.tg117_0402.orders WHERE order_id IN ('O4', 'O5', 'O6');
 ```
 
-### Step 3 — Approach 2 · Let the table enforce the rule
+### Step 3 — Let the table enforce the rule
 
 **Work in** · Notebook · **Cells 08–10**
 
@@ -181,7 +181,7 @@ SELECT COUNT(*) AS rows FROM workspace.tg117_0402.orders;
 | Without the constraint | 3 | No |
 | With the constraint | 0 | Yes |
 
-A constraint stops bad data but also stops the good rows in the same batch. The Silver layer in Chapter 06 takes the other choice and moves bad rows aside.
+A constraint stops bad data but also stops the good rows in the same batch. To keep valid rows, filter the batch first and save rejected rows separately.
 
 <details>
 <summary><b>Restart the lab</b></summary>
@@ -214,13 +214,16 @@ In this exercise, each statement commits separately. If the second fails, the fi
 
 </details>
 
-## Check your understanding
+## Review
+
+<details>
+<summary><b>Check your understanding</b></summary>
 
 1. Why did the good lines in Cell 09 not get saved?
 2. Which guarantee stops a reader from seeing half an update?
 3. What is the difference between `NOT NULL` and `CHECK`?
 
-## FAQ
+</details>
 
 <details>
 <summary><b>Do primary keys stop duplicate rows?</b></summary>
@@ -237,4 +240,4 @@ No. On Databricks, primary and foreign keys describe the data but are not enforc
 
 ---
 
-**Next** · [04.03 — History and time travel](../03_history_and_time_travel/lesson.md)
+[Course map](../../../README.md) · **Next** · [04.03 — History and time travel](../03_history_and_time_travel/lesson.md)

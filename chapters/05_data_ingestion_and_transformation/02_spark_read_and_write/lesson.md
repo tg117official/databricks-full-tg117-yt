@@ -2,9 +2,9 @@
 
 **Free Edition**
 
-## Can one bad price change a whole column?
+## How can a single value change a column type?
 
-Spark reads three prices on Monday. On Tuesday, `P3` arrives with the price `unknown`. If Spark treats every price as text, `1500` sorts before `500`.
+Spark reads three prices. A new file includes `unknown` in the price column. If Spark reads prices as text, `1500` sorts before `500`. How can you keep the type predictable?
 
 ## Read the file with a predictable type
 
@@ -43,7 +43,7 @@ Use a full overwrite only when you have the complete replacement. For changes, c
 
 ## Exercise
 
-### Step 1 — Approach 1 · Let Spark infer the schema
+### Step 1 — Let Spark infer the schema
 
 **Work in** · Notebook · **Cells 01–02**
 
@@ -70,7 +70,7 @@ for day in ["monday", "tuesday"]:
 
 **Expected:** `price` is `int` for Monday and `string` for Tuesday. The type depends on the data.
 
-### Step 2 — Approach 2 · Declare the schema
+### Step 2 — Declare the schema
 
 **Work in** · Notebook · **Cells 03–05**
 
@@ -199,13 +199,16 @@ An overwrite of a Delta table creates a new version. You can still read the prev
 
 </details>
 
-## Check your understanding
+## Review
+
+<details>
+<summary><b>Check your understanding</b></summary>
 
 1. Why is inference risky in a daily job?
 2. Which read mode stops the job on bad input?
 3. Which write mode gives the same count when the job is retried?
 
-## FAQ
+</details>
 
 <details>
 <summary><b>Does spark.read load the file at once?</b></summary>
@@ -221,4 +224,4 @@ Not the full data. Spark reads it when an action such as `count`, `display`, or 
 
 ---
 
-**Next** · [05.03 — Data transformation](../03_data_transformation/lesson.md)
+[Course map](../../../README.md) · **Next** · [05.03 — Data transformation](../03_data_transformation/lesson.md)

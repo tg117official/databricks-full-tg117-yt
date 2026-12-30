@@ -2,9 +2,9 @@
 
 **Free Edition**
 
-## Tuesday’s orders have a new column
+## What happens when a new column arrives?
 
-Monday’s Delta table has four columns. Tuesday brings two orders and a fifth column, `coupon`. Should the table accept it automatically?
+A Delta table has four columns. The next two rows have a fifth column called `coupon`. Can a write change the table definition on its own?
 
 A **schema** lists column names and types. A change in the incoming fields is **schema drift**. The schema used to read the batch can differ from the table schema.
 
@@ -31,7 +31,7 @@ flowchart TD
 
 ## Exercise
 
-### Step 1 — Approach 1 · Append whatever arrives
+### Step 1 — Append whatever arrives
 
 **Work in** · Notebook · **Cells 01–03**
 
@@ -70,7 +70,7 @@ SELECT COUNT(*) AS rows FROM workspace.tg117_0404.orders;
 
 **Expected:** 2. Enforcement kept the table as it was.
 
-### Step 2 — Approach 2 · Allow the new column
+### Step 2 — Allow the new column
 
 **Work in** · Notebook · **Cells 04–05**
 
@@ -186,17 +186,20 @@ Older readers may not be able to read a table with column mapping.
 <details>
 <summary><b>Drift in file ingestion</b></summary>
 
-When files are the source, Auto Loader can detect new columns and keep values that don't fit in a separate column. Chapter 08 shows both.
+When files are the source, Auto Loader can detect new columns and keep values that don't fit in a separate column.
 
 </details>
 
-## Check your understanding
+## Review
+
+<details>
+<summary><b>Check your understanding</b></summary>
 
 1. What did enforcement protect in Step 1?
 2. When is `mergeSchema` the wrong tool?
 3. How does `overwriteSchema` differ from `mergeSchema`?
 
-## FAQ
+</details>
 
 <details>
 <summary><b>Does a missing column also fail the write?</b></summary>
@@ -213,4 +216,4 @@ No. If a batch has fewer columns, Delta saves `NULL` in the missing ones, unless
 
 ---
 
-**Next** · [04.05 — MERGE and idempotency](../05_merge_and_idempotency/lesson.md)
+[Course map](../../../README.md) · **Next** · [04.05 — MERGE and idempotency](../05_merge_and_idempotency/lesson.md)

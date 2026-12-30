@@ -2,9 +2,9 @@
 
 **Free Edition**
 
-## How can analysts see sales without seeing emails?
+## How can you share only selected columns?
 
-EcomSphere has three orders with customer emails. Analysts only need city totals. **Unity Catalog** lets you grant access to a view that leaves out the emails.
+A table contains three rows with email addresses. A **view** can show only city totals. With **Unity Catalog**, you can give someone permission to query that view while restricting access to the source table.
 
 | City | Orders | Revenue visible to analysts |
 |---|---:|---:|
@@ -177,13 +177,16 @@ Search at the top of the workspace finds tables by name and comment, and only sh
 
 </details>
 
-## Check your understanding
+## Review
+
+<details>
+<summary><b>Check your understanding</b></summary>
 
 1. Which three privileges does a reader need?
 2. Why did the analysts not need `SELECT` on `orders`?
 3. What does lineage help you decide before changing a column?
 
-## FAQ
+</details>
 
 <details>
 <summary><b>Do grants on a schema apply to new tables?</b></summary>
@@ -200,4 +203,4 @@ An inheritable privilege such as `SELECT` applies to existing and future tables 
 
 ---
 
-**Next** · [04.01 — Delta Lake fundamentals](../../04_delta_lake/01_delta_lake_fundamentals/lesson.md)
+[Course map](../../../README.md) · **Next** · [04.01 — Delta Lake fundamentals](../../04_delta_lake/01_delta_lake_fundamentals/lesson.md)
