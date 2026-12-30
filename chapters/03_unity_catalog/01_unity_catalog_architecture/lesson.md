@@ -2,51 +2,44 @@
 
 **Free Edition**
 
-## Two tables named orders
+## Which `orders` table did the report read?
 
-The sales team and the testing team both create a table called `orders`, and a report reads the wrong one: 2 test rows instead of 4 real ones. How do you name data so that each table is unambiguous and can be governed?
+Sales has **4** real orders. Testing has **2** test orders. Both teams use the short name `orders` in the same schema, so the second load replaces the first.
 
-| Table the report should read | Rows | Table it read | Rows |
-|---|---:|---|---:|
-| Sales orders | 4 | Test orders | 2 |
-
-## The big picture
-
-**Unity Catalog** is the Databricks layer that organizes and secures data. Every table has a **three-level name**: `catalog.schema.table`.
+**Unity Catalog** organizes and secures data. Give each team its own schema, then use the full name `catalog.schema.table`.
 
 ```mermaid
 flowchart TD
-    M["Metastore"] --> C1["Catalog: tg117_dev"]
-    M --> C2["Catalog: workspace"]
-    C1 --> S1["Schema: sales"]
-    C1 --> S2["Schema: testing"]
-    S1 --> T1["Table: orders"]
-    S2 --> T2["Table: orders"]
-    S1 --> V1["Views"]
-    S1 --> F1["Volumes: files"]
+    M["Metastore"] --> C["Catalog · tg117_dev"]
+    M --> W["Catalog · workspace"]
+    C --> S["Schema · sales"]
+    C --> T["Schema · testing"]
+    S --> A["orders · 4 rows"]
+    T --> B["orders · 2 rows"]
 ```
 
-| Level | What it is | EcomSphere use |
-|---|---|---|
-| **Metastore** | The top container of metadata for a region | One, set up for you |
-| **Catalog** | A group of schemas | An environment or business area |
-| **Schema** | A group of tables, views, and volumes | A team or a layer such as Bronze |
-| **Table**, **view**, **volume** | Rows, a saved query, or files. All three sit side by side in a schema | `orders`, a report view, a landing folder |
+| Name in the report | Rows | What it points to |
+|---|---:|---|
+| `orders` | 2 after the overwrite | Whatever is in the current schema |
+| `tg117_dev.sales.orders` | **4** | Sales only |
+| `tg117_dev.testing.orders` | **2** | Test data only |
 
-**Unity Catalog** holds the **metadata**: names, columns, permissions, and lineage. The data itself is in files in cloud storage.
+## Names and files
 
-A volume has a path form of the same three levels: `/Volumes/catalog/schema/volume/file`.
+The **metastore** keeps metadata for a region, including names, columns, permissions and lineage. A **catalog** groups schemas by environment or business area. A **schema** groups tables, views and volumes.
+
+Cloud storage holds the actual data. A **volume** gives files a governed path such as `/Volumes/catalog/schema/volume/file`.
+
+In the next lab, the file path is `/Volumes/workspace/tg117_0302/landing/orders.csv`.
 
 ## What you need
 
 - A Databricks Free Edition workspace, where you can create catalogs.
 - A new notebook. For a cell marked SQL, switch the cell language to **SQL**.
 
----
-
 ## Exercise
 
-### Step 1 — Approach 1: use whatever schema is current
+### Step 1 — Approach 1 · Use whatever schema is current
 
 **Work in** · Notebook · **Cells 01–02**
 
@@ -67,9 +60,7 @@ CREATE OR REPLACE TABLE orders AS
 SELECT * FROM VALUES ('TEST1', 1), ('TEST2', 2) AS t(order_id, amount);
 ```
 
-2. Run **Cell 02**. It counts the table a report would read.
-
-**Cell 02 · Count the short name**
+2. Run **Cell 02 · Count the short name**
 
 ```sql
 SELECT COUNT(*) AS rows FROM orders;
@@ -77,15 +68,13 @@ SELECT COUNT(*) AS rows FROM orders;
 
 **Expected:** 2. The test load replaced the sales data, with no warning.
 
-### Step 2 — Approach 2: give each team its own place
+### Step 2 — Approach 2 · Give each team its own place
 
 **Work in** · Notebook · **Cells 03–05**
 
 You create a catalog for development with one schema for each team, and always write full names.
 
-1. Run **Cell 03**. It creates the catalog and schemas.
-
-**Cell 03 · Create the catalog and schemas**
+1. Run **Cell 03 · Create the catalog and schemas**
 
 ```sql
 CREATE CATALOG IF NOT EXISTS tg117_dev;
@@ -93,9 +82,7 @@ CREATE SCHEMA IF NOT EXISTS tg117_dev.sales COMMENT 'Real sales data';
 CREATE SCHEMA IF NOT EXISTS tg117_dev.testing COMMENT 'Throwaway test data';
 ```
 
-2. Run **Cell 04**. It creates both tables under full names.
-
-**Cell 04 · Create both orders tables**
+2. Run **Cell 04 · Create both orders tables**
 
 ```sql
 CREATE OR REPLACE TABLE tg117_dev.sales.orders AS
@@ -105,9 +92,7 @@ CREATE OR REPLACE TABLE tg117_dev.testing.orders AS
 SELECT * FROM VALUES ('TEST1', 1), ('TEST2', 2) AS t(order_id, amount);
 ```
 
-3. Run **Cell 05**. It counts both.
-
-**Cell 05 · Count both tables**
+3. Run **Cell 05 · Count both tables**
 
 ```sql
 SELECT 'sales' AS schema_name, COUNT(*) AS rows FROM tg117_dev.sales.orders
@@ -129,9 +114,7 @@ SELECT 'testing', COUNT(*) FROM tg117_dev.testing.orders;
 
 **Expected:** two columns, `order_id` and `amount`, and 4 rows.
 
-4. Run **Cell 06** in the notebook. It lists schemas and tables with SQL.
-
-**Cell 06 · List schemas and tables**
+4. In the notebook, run **Cell 06 · List schemas and tables**
 
 ```sql
 SELECT table_schema, table_name, table_type
@@ -189,3 +172,7 @@ It is the older, workspace-level table catalog that some existing workspaces sti
 
 - [What is Unity Catalog?](https://docs.databricks.com/aws/en/data-governance/unity-catalog/)
 - [Information schema](https://docs.databricks.com/aws/en/sql/language-manual/sql-ref-information-schema)
+
+---
+
+**Next** · [03.02 — Data objects and storage](../02_data_objects_and_storage/lesson.md)

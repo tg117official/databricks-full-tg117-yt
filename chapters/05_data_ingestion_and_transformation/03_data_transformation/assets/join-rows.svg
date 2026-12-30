@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="310" viewBox="0 0 880 310" role="img" aria-labelledby="title desc">
+<title id="title">Which join keeps order O5?</title><desc id="desc">O4 matches a customer with no city. O5 has no customer match. The left join keeps O5 and accounts for the missing 700.</desc>
+<rect width="880" height="310" rx="16" fill="#f5f8fc"/>
+<g font-family="Arial, sans-serif">
+<text x="29" y="39" font-size="20" fill="#213f55" font-weight="700" text-anchor="start">Order</text>
+<text x="200" y="39" font-size="20" fill="#213f55" font-weight="700" text-anchor="middle">Customer</text>
+<text x="385" y="39" font-size="20" fill="#213f55" font-weight="700" text-anchor="middle">City</text>
+<text x="580" y="39" font-size="20" fill="#213f55" font-weight="700" text-anchor="middle">Inner join</text>
+<text x="773" y="39" font-size="20" fill="#213f55" font-weight="700" text-anchor="middle">Left join</text>
+<rect x="18" y="55" width="844" height="43" rx="6" fill="#ffffff"/>
+<text x="55" y="84" font-size="20" fill="#213f55" font-weight="400" text-anchor="middle">O1</text>
+<text x="200" y="84" font-size="20" fill="#213f55" font-weight="400" text-anchor="middle">C1</text>
+<text x="385" y="84" font-size="20" fill="#213f55" font-weight="400" text-anchor="middle">Pune</text>
+<text x="580" y="84" font-size="20" fill="#213f55" font-weight="400" text-anchor="middle">1,000</text>
+<text x="773" y="84" font-size="20" fill="#213f55" font-weight="400" text-anchor="middle">1,000</text>
+<rect x="18" y="103" width="844" height="43" rx="6" fill="#ffffff"/>
+<text x="55" y="132" font-size="20" fill="#213f55" font-weight="400" text-anchor="middle">O2</text>
+<text x="200" y="132" font-size="20" fill="#213f55" font-weight="400" text-anchor="middle">C2</text>
+<text x="385" y="132" font-size="20" fill="#213f55" font-weight="400" text-anchor="middle">Delhi</text>
+<text x="580" y="132" font-size="20" fill="#213f55" font-weight="400" text-anchor="middle">1,500</text>
+<text x="773" y="132" font-size="20" fill="#213f55" font-weight="400" text-anchor="middle">1,500</text>
+<rect x="18" y="151" width="844" height="43" rx="6" fill="#ffffff"/>
+<text x="55" y="180" font-size="20" fill="#213f55" font-weight="400" text-anchor="middle">O4</text>
+<text x="200" y="180" font-size="20" fill="#213f55" font-weight="400" text-anchor="middle">C3</text>
+<text x="385" y="180" font-size="20" fill="#213f55" font-weight="400" text-anchor="middle">Missing city</text>
+<text x="580" y="180" font-size="20" fill="#213f55" font-weight="400" text-anchor="middle">1,200</text>
+<text x="773" y="180" font-size="20" fill="#213f55" font-weight="400" text-anchor="middle">1,200</text>
+<rect x="18" y="199" width="844" height="43" rx="6" fill="#fae7c7"/>
+<text x="55" y="228" font-size="20" fill="#93441b" font-weight="700" text-anchor="middle">O5</text>
+<text x="200" y="228" font-size="20" fill="#93441b" font-weight="700" text-anchor="middle">C9</text>
+<text x="385" y="228" font-size="20" fill="#93441b" font-weight="700" text-anchor="middle">No match</text>
+<text x="580" y="228" font-size="20" fill="#93441b" font-weight="700" text-anchor="middle">Dropped</text>
+<text x="773" y="228" font-size="20" fill="#93441b" font-weight="700" text-anchor="middle">700</text>
+<text x="30" y="284" font-size="20" fill="#213f55" font-weight="700" text-anchor="start">After excluding cancelled order O3</text>
+<text x="580" y="284" font-size="23" fill="#123247" font-weight="700" text-anchor="middle">3,700</text>
+<text x="773" y="284" font-size="23" fill="#006e77" font-weight="700" text-anchor="middle">4,400</text>
+</g>
+</svg>

@@ -2,41 +2,31 @@
 
 **Free Edition**
 
-## Two reports, two revenue numbers
+## Should all 1,000 valid lines count as sales?
 
-One analyst reports revenue of 6,800,990.00 and another reports 6,109,390.00 from the same Silver data. The gap of 691,600.00 is the value of cancelled orders: one query counted them and one did not. How do you publish one revenue figure that matches Silver?
+Two analysts query the same Silver table. Their totals differ by **691,600.00**. All the lines passed the quality checks, but **98** belong to cancelled orders.
 
-| Report | Rule it used | Revenue |
-|---|---|---:|
-| First analyst | Every order line | 6,800,990.00 |
-| Second analyst | Cancelled lines left out | 6,109,390.00 |
+| Which lines? | Count | Value at the order price |
+|---|---:|---:|
+| All valid lines | 1,000 | 6,800,990.00 |
+| Cancelled | 98 | 691,600.00 |
+| **Included in revenue** | **902** | **6,109,390.00** |
 
-## The big picture
+**Gold** applies the business rule once. Every cancelled line stays in the detail table with zero revenue.
 
-**Gold** holds tables shaped for business questions, with each business rule applied once. You build a detail table and a summary on top of it. The **grain** of a table says what one row stands for.
+## Choose a model for the report
 
-```mermaid
-flowchart LR
-    O["Silver orders"] --> S["Gold sales"]
-    C["Silver customers"] --> S
-    P["Silver products"] --> S
-    S --> D["Gold daily_sales"]
-```
+A **fact** records an event such as an order line. A **dimension** describes it, such as the customer or product. The **grain** tells you what one row represents.
 
-| Data | One row represents | Why it exists |
+![A star joins the sales fact to customer, product and date dimensions. The project joins Silver data into sales and summarizes 902 included lines over 30 days.](assets/sales-models.svg)
+
+| Design choice | Star schema | One big table (OBT) |
 |---|---|---|
-| Silver `orders` | One valid order line | Trusted input |
-| Gold `sales` | One order line with customer and product details | One place for joins and the revenue rule |
-| Gold `daily_sales` | One day | Fast answer for trends and dashboards |
+| When to join | In the report query | Once when you build `sales` |
+| If a city needs correcting | Update one dimension row | Update or rebuild affected sales rows |
+| Useful for | Teams that share dimensions | A report that needs one simple source |
 
-| Term | Meaning |
-|---|---|
-| **Fact** | A table of events, such as order lines |
-| **Dimension** | A table that describes them, such as customers |
-| **Star schema** | A fact table joined to its dimensions |
-| **One big table (OBT)** | Fact and dimension columns already joined |
-
-This lesson builds an OBT, `sales`, and a summary, `daily_sales`. It doesn't build a star schema. `sales` has 1,000 lines. Revenue counts 902 of them, because the other 98 are cancelled.
+Some teams use a star to build wide tables. Here you build only the **OBT** and its daily summary as Delta tables. Each row in `sales` is one order line. Each row in `daily_sales` is one day.
 
 ## What you need
 
@@ -44,21 +34,24 @@ This lesson builds an OBT, `sales`, and a summary, `daily_sales`. It doesn't bui
 - The Silver tables from [06.02](../02_silver_and_data_quality/lesson.md): 100 customers, 50 products, and 1,000 order lines. Run 06.01 and 06.02 first.
 - A new notebook. For a cell marked SQL below, switch the cell language to **SQL**.
 
----
-
 ## Exercise
 
-### Step 1 — Approach 1: let each report join Silver
+### Step 1 — Approach 1 · Let each report join Silver
 
 **Work in** · Notebook · **Cells 01–02**
 
-Revenue for one line is `quantity * unit_price`. Order `O00001` has three lines: 1 × 3340.00, 3 × 2630.00, and 4 × 1120.00. Its revenue is 3340.00 + 7890.00 + 4480.00 = 15710.00.
+Revenue for each included line is `quantity * unit_price`. Follow order `O00001`.
+
+| Line | Quantity × unit price | Revenue |
+|---|---:|---:|
+| 1 | 1 × 3,340.00 | 3,340.00 |
+| 2 | 3 × 2,630.00 | 7,890.00 |
+| 3 | 4 × 1,120.00 | 4,480.00 |
+| **Order total** | | **15,710.00** |
 
 Both queries below look reasonable. Compare their totals.
 
-1. Run **Cell 01**. It adds up every line.
-
-**Cell 01 · Revenue from all lines**
+1. Run **Cell 01 · Revenue from all lines**
 
 ```sql
 SELECT SUM(quantity * unit_price) AS revenue
@@ -67,9 +60,7 @@ FROM workspace.ecomsphere_silver.orders;
 
 **Expected:** 6,800,990.00.
 
-2. Run **Cell 02**. It leaves out cancelled lines.
-
-**Cell 02 · Revenue without cancelled lines**
+2. Run **Cell 02 · Revenue without cancelled lines**
 
 ```sql
 SELECT SUM(quantity * unit_price) AS revenue
@@ -79,7 +70,7 @@ WHERE status <> 'cancelled';
 
 **Expected:** 6,109,390.00. The business rule is that a cancelled order is not revenue, so this is the number to publish.
 
-### Step 2 — Approach 2: build one sales table
+### Step 2 — Approach 2 · Build one sales table
 
 **Work in** · Notebook · **Cells 03–04**
 
@@ -87,9 +78,7 @@ The fix is to write the joins and the revenue rule once. `sales` keeps all 1,000
 
 Predict: will the joins change the number of rows?
 
-1. Run **Cell 03**. It joins order lines to customers and products.
-
-**Cell 03 · Create the sales table**
+1. Run **Cell 03 · Create the sales table**
 
 ```sql
 CREATE OR REPLACE TABLE workspace.ecomsphere_gold.sales AS
@@ -112,9 +101,7 @@ JOIN workspace.ecomsphere_silver.customers c ON o.customer_id = c.customer_id
 JOIN workspace.ecomsphere_silver.products p ON o.product_id = p.product_id;
 ```
 
-2. Run **Cell 04**. It checks the grain of the new table.
-
-**Cell 04 · Check one row per order line**
+2. Run **Cell 04 · Check one row per order line**
 
 ```sql
 SELECT COUNT(*) AS rows,
@@ -136,9 +123,7 @@ A dashboard asks for daily totals many times. `daily_sales` stores them, with on
 
 2 November has 29 lines, of which 4 are cancelled. The summary counts the other 25 lines, which belong to 12 orders and total 161,330.00.
 
-1. Run **Cell 05**. It groups the sold lines by day.
-
-**Cell 05 · Create the daily sales table**
+1. Run **Cell 05 · Create the daily sales table**
 
 ```sql
 CREATE OR REPLACE TABLE workspace.ecomsphere_gold.daily_sales AS
@@ -152,9 +137,7 @@ WHERE status <> 'cancelled'
 GROUP BY order_date;
 ```
 
-2. Run **Cell 06**. It shows the first two days.
-
-**Cell 06 · Show the first two days**
+2. Run **Cell 06 · Show the first two days**
 
 ```sql
 SELECT * FROM workspace.ecomsphere_gold.daily_sales
@@ -175,9 +158,7 @@ LIMIT 2;
 
 A summary is only useful if it agrees with its source. This query compares Silver with both Gold tables.
 
-1. Run **Cell 07**. It puts the three totals side by side.
-
-**Cell 07 · Compare Silver with Gold**
+1. Run **Cell 07 · Compare Silver with Gold**
 
 ```sql
 SELECT 'silver' AS source, COUNT(*) AS order_lines, SUM(quantity * unit_price) AS revenue
@@ -190,7 +171,7 @@ SELECT 'gold.daily_sales', SUM(order_lines), SUM(revenue)
 FROM workspace.ecomsphere_gold.daily_sales;
 ```
 
-**Expected:** all three show 902 lines and 6,109,390.00, over 30 days.
+**Expected:** all three rows show **902 lines** and **6,109,390.00**. This query compares totals. The daily table covers 30 days, which you can see in the running total query in [12.01](../../12_sql_analytics_and_deployment/01_databricks_sql/lesson.md).
 
 A matching grand total does not prove that each day is right. Cell 04 checks the grain, and you can compare any single day with Silver.
 
@@ -207,30 +188,6 @@ The same build is saved as a project notebook: [03_build_gold.py](../../../proje
 for table in ["sales", "daily_sales"]:
     spark.sql(f"DROP TABLE IF EXISTS workspace.ecomsphere_gold.{table}")
 ```
-
-</details>
-
-## Go deeper
-
-<details>
-<summary><b>Star schema or one big table</b></summary>
-
-A **fact** table records events, such as order lines. A **dimension** table describes them, such as customers and products. A fact with its dimensions around it is a **star schema**.
-
-```mermaid
-flowchart TD
-    D1["dim_customer"] --- F["fact_sales"]
-    D2["dim_product"] --- F
-    D3["dim_date"] --- F
-```
-
-| | Star schema | One big table (OBT), like `sales` |
-|---|---|---|
-| A query needs | Joins | No joins |
-| A customer moves city | Change one dimension row | Rebuild or update many rows |
-| Good for | Many subject areas that share dimensions | One area with simple consumers |
-
-Larger platforms often keep a star schema as the model and build wide tables from it.
 
 </details>
 
@@ -261,3 +218,7 @@ A view runs the joins each time someone queries it. A table stores the result, w
 - [CREATE TABLE AS SELECT](https://docs.databricks.com/aws/en/sql/language-manual/sql-ref-syntax-ddl-create-table-using)
 - [Medallion architecture](https://docs.databricks.com/aws/en/lakehouse/medallion)
 - [Dimensional modeling on Databricks](https://docs.databricks.com/aws/en/transform/data-modeling)
+
+---
+
+**Next** · [07.01 — Incremental loading](../../07_incremental_processing_and_cdc/01_incremental_loading/lesson.md)

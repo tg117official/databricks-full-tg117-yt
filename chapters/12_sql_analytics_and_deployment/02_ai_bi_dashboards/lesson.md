@@ -2,33 +2,30 @@
 
 **Free Edition**
 
-## A manager wants to see sales, not SQL
+## What should the sales manager see each morning?
 
-The sales manager asks for total revenue, the daily trend, and sales by category every morning. A query result of 1,000 lines does not answer that at a glance. How do you give them a page that is built on the Gold tables and can be refreshed?
+Start with the total. Then show when sales changed and which categories contributed most. An **AI/BI dashboard** turns these three questions into one page.
 
-| Question | Answer needed as |
-|---|---|
-| How much did we sell? | One number: 6,109,390.00 |
-| How did it change by day? | A line over 30 days |
-| Which categories sell most? | 5 bars |
+![November preview from the EcomSphere CSVs. Revenue is 6,109,390 across 902 lines. Electronics leads the five categories.](assets/november-sales.svg)
 
-## The big picture
+*Preview from the project files. The line counts explain the revenue calculation. You’ll build the revenue counter, daily line and category bars below.*
 
-An **AI/BI dashboard** has **datasets**, which are SQL queries, and **visualizations** that draw them. A **filter** narrows what is shown. **Publishing** makes a version for viewers.
+## Build all three visuals from one dataset
 
-```mermaid
-flowchart LR
-    G["Gold tables"] --> D["Datasets"] --> V["Counter, line, bar"] --> P["Published dashboard"]
-```
+The **SQL warehouse** runs the dataset query. It keeps 902 of the 1,000 Gold lines by excluding cancelled orders. Each visualization uses the same `sold_lines` dataset.
 
-A dashboard shows the result of its last query run. It is not live: refresh it, or set a schedule. The Gold table has 1,000 lines, and the dashboard's dataset keeps the 902 that are not cancelled.
+| Question | Visual | What to compare |
+|---|---|---|
+| How much did we sell? | Counter | Sum of `revenue` |
+| When did sales change? | Line | Daily sums across 30 days |
+| Which category leads? | Bar | Five totals, with Electronics highest |
+
+A **filter** narrows all three results together. Publishing makes a version for viewers. The dashboard shows the last query results, so refresh it or set a schedule.
 
 ## What you need
 
 - A Databricks Free Edition workspace.
 - The Gold table `workspace.ecomsphere_gold.sales`, 1,000 rows, from [06.03](../../06_medallion_architecture/03_gold_and_data_modeling/lesson.md). Run Chapter 06 first.
-
----
 
 ## Exercise
 
@@ -108,7 +105,7 @@ WHERE status <> 'cancelled';
 
 3. Select `Books` in the filter.
 
-**Expected:** the counter shows about 1.29M, and the bar chart shows one bar.
+**Expected:** the counter shows **1,294,280** (about 1.29M). Only the Books bar remains, and the line shows daily Books sales.
 
 4. Clear the filter.
 
@@ -118,15 +115,15 @@ WHERE status <> 'cancelled';
 
 Viewers see the published version, so later edits to the draft don't surprise them.
 
+> [!IMPORTANT]
+> The publish dialog controls whose data permissions apply. Check the audience and the access setting before publishing this practice dashboard.
+
 1. Click **Publish**.
 2. Keep **Share with data permissions (default)**.
 3. Click **Publish** in the dialog.
 4. Click **Copy link**.
 
 **Expected:** a link that opens the published dashboard.
-
-> [!IMPORTANT]
-> The publish dialog decides whose data permissions are used when viewers open the dashboard. Read the option text before you choose, so that a viewer does not see data they should not.
 
 <details>
 <summary><b>Restart the lab</b></summary>
@@ -163,3 +160,7 @@ No. It runs its datasets on a SQL warehouse, and may show cached results for a w
 
 - [Dashboards](https://docs.databricks.com/aws/en/dashboards/)
 - [Create a dashboard](https://docs.databricks.com/aws/en/dashboards/tutorials/create-dashboard)
+
+---
+
+**Next** · [12.03 — Enterprise deployment overview](../03_enterprise_deployment/lesson.md)

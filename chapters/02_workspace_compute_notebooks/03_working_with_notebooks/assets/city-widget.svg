@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="289" viewBox="0 0 880 289" role="img" aria-labelledby="title desc">
+<title id="title">One notebook, two inputs</title><desc id="desc">The same six orders give Pune 3 orders worth 10,800 and Delhi 2 orders worth 1,200. Only the city parameter changes.</desc>
+<rect width="880" height="289" rx="16" fill="#f5f8fc"/>
+<g font-family="Arial, sans-serif">
+<rect x="18" y="19" width="844" height="60" rx="10" fill="#123247"/>
+<text x="440" y="57" font-size="22" fill="#ffffff" font-weight="700" text-anchor="middle">Python creates 6 orders   →   SQL reads orders_view</text>
+<rect x="24" y="105" width="190" height="72" rx="10" fill="#e1ebf4"/>
+<text x="119.0" y="137.0" font-size="22" fill="#213f55" font-weight="700" text-anchor="middle">city widget</text>
+<text x="119.0" y="164.0" font-size="19" fill="#213f55" font-weight="400" text-anchor="middle">Pune</text>
+<path d="M216 141L262 141" stroke="#59748a" stroke-width="3"/>
+<path d="M253 135l10 6 -10 6Z" fill="#59748a"/>
+<rect x="266" y="105" width="300" height="72" rx="10" fill="#e1ebf4"/>
+<text x="416.0" y="137.0" font-size="22" fill="#213f55" font-weight="700" text-anchor="middle">Filter by city</text>
+<text x="416.0" y="164.0" font-size="19" fill="#213f55" font-weight="400" text-anchor="middle">O1 + O3 + O6</text>
+<path d="M569 141L614 141" stroke="#59748a" stroke-width="3"/>
+<path d="M605 135l10 6 -10 6Z" fill="#59748a"/>
+<rect x="620" y="105" width="236" height="72" rx="10" fill="#006e77"/>
+<text x="738" y="149" font-size="22" fill="#ffffff" font-weight="700" text-anchor="middle">3 orders · 10,800</text>
+<rect x="24" y="195" width="190" height="72" rx="10" fill="#e1ebf4"/>
+<text x="119.0" y="227.0" font-size="22" fill="#213f55" font-weight="700" text-anchor="middle">city widget</text>
+<text x="119.0" y="254.0" font-size="19" fill="#213f55" font-weight="400" text-anchor="middle">Delhi</text>
+<path d="M216 231L262 231" stroke="#59748a" stroke-width="3"/>
+<path d="M253 225l10 6 -10 6Z" fill="#59748a"/>
+<rect x="266" y="195" width="300" height="72" rx="10" fill="#e1ebf4"/>
+<text x="416.0" y="227.0" font-size="22" fill="#213f55" font-weight="700" text-anchor="middle">Filter by city</text>
+<text x="416.0" y="254.0" font-size="19" fill="#213f55" font-weight="400" text-anchor="middle">O2 + O5</text>
+<path d="M569 231L614 231" stroke="#59748a" stroke-width="3"/>
+<path d="M605 225l10 6 -10 6Z" fill="#59748a"/>
+<rect x="620" y="195" width="236" height="72" rx="10" fill="#006e77"/>
+<text x="738" y="239" font-size="22" fill="#ffffff" font-weight="700" text-anchor="middle">2 orders · 1,200</text>
+</g>
+</svg>

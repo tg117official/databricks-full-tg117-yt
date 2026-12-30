@@ -2,38 +2,37 @@
 
 **Free Edition**
 
-## New files, and a total that must stay current
+## What should change when the second file arrives?
 
-Order files keep arriving. A notebook must track which files it loaded, rebuild the totals, and run the steps in order: after 2 files with 3 orders, the total should be 11,000. How do you define Bronze, Silver, and Gold so that each run processes what is new?
+The first JSON file contains **1,500 for Pune** and **500 for Delhi**. The second brings one more Pune order worth **9,000**. How can the report reach **11,000** without loading the first file twice?
 
-| Orders in the files | Invalid | Expected revenue |
-|---:|---:|---:|
-| 3 | 0 | 11,000 |
-
-## The big picture
-
-| Dataset type | Keeps | Use it for |
-|---|---|---|
-| **Streaming table** | Rows already processed plus new ones | Ingesting and appending |
-| **Materialized view** | The current result of a query | Joins and totals |
-| **Temporary view** | Nothing; it exists inside the run | A named middle step |
+**Lakeflow Spark Declarative Pipelines** uses Auto Loader to discover files. The pipeline manages the checkpoint and schema location.
 
 ```mermaid
-flowchart LR
-    F["JSON files"] --> B["bronze_orders: streaming table"] --> V["typed_orders: temporary view"] --> S["silver_orders: streaming table"] --> G["gold_city_sales: materialized view"]
+flowchart TD
+    A["File 1 · 2 orders"] --> B["bronze_orders"]
+    C["File 2 · 1 order"] --> B
+    B --> V(["typed_orders"])
+    V --> S["silver_orders"]
+    S --> G[["gold_city_sales · 11,000"]]
 ```
 
-A normal **view** is saved in the catalog and runs its query each time you read it. A materialized view stores its result and updates it on a pipeline run, processing only the changes when it can.
+| Object | Dataset type | Role |
+|---|---|---|
+| `bronze_orders` | Streaming table | Append new input |
+| `typed_orders` | Temporary view | Convert values inside the pipeline |
+| `silver_orders` | Streaming table | Keep rows with positive amounts |
+| `gold_city_sales` | Materialized view | Store totals for Pune and Delhi |
 
-A normal run processes what is new. A **full refresh** rebuilds from the source, so the source files must still be there.
+A normal view runs its saved query when you read it. A **materialized view** stores results and refreshes them when the pipeline runs. It can process just the changes when possible.
+
+A full refresh rebuilds from the original files. Keep them available.
 
 ## What you need
 
 - A Databricks Free Edition workspace.
 - A new notebook for the files and checks.
-- No other active ETL pipeline. Free Edition allows one of each type.
-
----
+- No other active ETL pipeline. Free Edition allows one of each type. Use the previous lab’s cleanup steps first if needed.
 
 ## Exercise
 
@@ -43,9 +42,7 @@ A normal run processes what is new. A **full refresh** rebuilds from the source,
 
 The first file holds 2 orders.
 
-1. Run **Cell 01**. It creates the volume and file 1.
-
-**Cell 01 · Create file 1**
+1. Run **Cell 01 · Create file 1**
 
 ```python
 spark.sql("CREATE SCHEMA IF NOT EXISTS workspace.tg117_0902")
@@ -60,7 +57,7 @@ dbutils.fs.put(f"{root}/orders/orders_01.json",
 
 **Work in** · Workspace sidebar and pipeline editor · **Cell 02**
 
-The pipeline reads files with Auto Loader, `cloudFiles`. It manages the schema location and checkpoint for you.
+The `cloudFiles` source reads the first two orders. Follow the four definitions from Bronze to the city totals.
 
 1. In the left sidebar, click **New**, then **ETL pipeline**.
 2. Name it `tg117_0902_pipeline`.
@@ -116,9 +113,7 @@ def gold_city_sales():
 
 File 2 holds 1 order for Pune worth 9,000. Predict how many rows Bronze processes in the next run.
 
-1. Run **Cell 03**. It writes file 2.
-
-**Cell 03 · Add file 2**
+1. Run **Cell 03 · Add file 2**
 
 ```python
 dbutils.fs.put(f"{root}/orders/orders_02.json", '{"order_id":"O3","city":"Pune","amount":"9000"}\n', True)
@@ -128,9 +123,7 @@ dbutils.fs.put(f"{root}/orders/orders_02.json", '{"order_id":"O3","city":"Pune",
 
 **Expected:** Bronze and Silver each process 1 new row.
 
-3. Run **Cell 04** in the notebook. It reads Gold.
-
-**Cell 04 · Read the city sales**
+3. In the notebook, run **Cell 04 · Read the city sales**
 
 ```python
 display(spark.table("workspace.tg117_0902.gold_city_sales").orderBy("city"))
@@ -207,3 +200,7 @@ Yes. Streaming tables and materialized views are Unity Catalog objects. Temporar
 - [Streaming tables](https://docs.databricks.com/aws/en/ldp/streaming-tables)
 - [Materialized views](https://docs.databricks.com/aws/en/ldp/materialized-views)
 - [Python reference](https://docs.databricks.com/aws/en/ldp/developer/python-ref)
+
+---
+
+**Next** · [09.03 — Data quality and monitoring](../03_data_quality_and_monitoring/lesson.md)

@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="302" viewBox="0 0 880 302" role="img" aria-labelledby="title desc">
+<title id="title">Who sets execution order?</title><desc id="desc">Both paths filter five orders down to four and return three totals. The pipeline defines city_sales first but builds orders_clean first.</desc>
+<rect width="880" height="302" rx="16" fill="#f5f8fc"/>
+<g font-family="Arial, sans-serif">
+<rect x="16" y="15" width="418" height="56" rx="10" fill="#123247"/>
+<text x="225" y="51" font-size="21" fill="#ffffff" font-weight="700" text-anchor="middle">Notebook · run in order</text>
+<rect x="28" y="88" width="394" height="46" rx="10" fill="#e1ebf4"/>
+<text x="225" y="118" font-size="20" fill="#213f55" font-weight="700" text-anchor="middle">Cell 02 · filter orders</text>
+<rect x="28" y="145" width="394" height="46" rx="10" fill="#e1ebf4"/>
+<text x="225" y="175" font-size="20" fill="#213f55" font-weight="700" text-anchor="middle">Cell 03 · add by city</text>
+<text x="225" y="232" font-size="21" fill="#123247" font-weight="700" text-anchor="middle">Run Cell 02, then Cell 03</text>
+<text x="225" y="276" font-size="21" fill="#006e77" font-weight="700" text-anchor="middle">4 orders → 3 city totals</text>
+<rect x="446" y="15" width="418" height="56" rx="10" fill="#006e77"/>
+<text x="655" y="51" font-size="21" fill="#ffffff" font-weight="700" text-anchor="middle">Pipeline · define in any order</text>
+<rect x="458" y="88" width="394" height="46" rx="10" fill="#e1ebf4"/>
+<text x="655" y="118" font-size="20" fill="#213f55" font-weight="700" text-anchor="middle">First definition · city_sales</text>
+<rect x="458" y="145" width="394" height="46" rx="10" fill="#e1ebf4"/>
+<text x="655" y="175" font-size="20" fill="#213f55" font-weight="700" text-anchor="middle">Second definition · orders_clean</text>
+<text x="655" y="232" font-size="21" fill="#123247" font-weight="700" text-anchor="middle">Build orders_clean first</text>
+<text x="655" y="276" font-size="21" fill="#006e77" font-weight="700" text-anchor="middle">4 orders → 3 city totals</text>
+</g>
+</svg>

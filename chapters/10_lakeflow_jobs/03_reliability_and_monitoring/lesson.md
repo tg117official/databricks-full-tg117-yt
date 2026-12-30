@@ -2,43 +2,29 @@
 
 **Free Edition**
 
-## The night job failed at the fourth step
+## Should you rerun the whole job for one failed check?
 
-A run of 5 tasks fails in a check. Running everything again repeats 3 steps that already worked and takes longer. How do you find the cause, fix it, and run only what failed?
+Silver has **1,000** order lines. A one-time parameter asks for **2,000**. The tables were built correctly. Which work needs to run again?
 
-| Recovery | Tasks run again |
-|---|---:|
-| Start a new run | 5 |
-| Repair the failed run | Only the failed and skipped tasks |
+![Bronze, Silver, Gold and the revenue check pass. The quality check fails twice with a 2,000 limit. Repair succeeds at 1,000.](assets/repair-run.svg)
 
-## The big picture
-
-| Setting | What it does |
+| Action in Lakeflow Jobs | What happens |
 |---|---|
-| **Retries** | Run a failed task again automatically |
-| **Timeout** | Stop a task or run that takes too long |
-| **Maximum concurrent runs** | Stop two runs of one job from overlapping |
-| **Notifications** | Tell people about a failure |
-| **Repair run** | Rerun failed and skipped tasks of one run |
+| **Retry** | Automatically try the task again. This can help with a temporary connection problem. |
+| **Repair run** | Fix the cause and rerun the failed task and affected dependents in the same run. |
+| **New run** | Start again at Bronze. Use this when the source data itself needs to change. |
 
-```mermaid
-flowchart LR
-    F["Task fails"] --> R{"Retries left?"}
-    R -->|yes| A["Try again"]
-    R -->|no| N["Run fails, notify"] --> X["Fix the cause"] --> P["Repair run"]
-```
+If you kept the 10.02 branch, `has_quarantine` waits for a successful quality check. The repair can then run `report_quarantine` when the count is above zero.
 
-A retry helps with a passing problem, such as a lost connection. It does not help with a wrong value or a code error.
+## Limit the impact of a failure
 
-A **repair** continues the same run. A **new run** starts from the first task.
+A **timeout** stops a task that runs too long. Setting **maximum concurrent runs** to one prevents overlapping runs. A **notification** can alert the team when a run fails.
 
 ## What you need
 
 - A Databricks Free Edition workspace.
 - The job `ecomsphere_daily` from [10.01](../01_jobs_and_task_dependencies/lesson.md), with its EcomSphere tables. Complete 10.01 first.
 - The job parameter `min_order_lines`. **Step 1** adds it if you don't have it.
-
----
 
 ## Exercise
 
@@ -52,7 +38,7 @@ A **repair** continues the same run. A **new run** starts from the first task.
 4. In the same task, set a **Timeout** of 10 minutes.
 5. Save the task.
 6. In the job details panel, set **Maximum concurrent runs** to `1`.
-7. Under job **Notifications**, add your email address for **Failure**.
+7. Optionally, under job **Notifications**, add your email address for **Failure**.
 
 **Expected:** the settings show on the task and the job.
 
@@ -76,7 +62,7 @@ Silver has 1,000 lines. You ask for 2,000, as if a source file arrived half empt
 
 **Work in** · Run page
 
-In a real incident you would fix the source file. Here the wrong part is the limit.
+The error names the incorrect limit. Correct it in the repair dialog.
 
 If the data itself were wrong, you would fix it and rerun from `bronze`, because a repair keeps the earlier tasks' results.
 
@@ -143,3 +129,7 @@ No. Retries delay the alert and cost compute. Use them for problems that pass by
 - [Repair job runs](https://docs.databricks.com/aws/en/jobs/repair-job-failures)
 - [Job notifications](https://docs.databricks.com/aws/en/jobs/notifications)
 - [Monitor jobs](https://docs.databricks.com/aws/en/jobs/monitor)
+
+---
+
+**Next** · [11.01 — File management](../../11_performance_optimization/01_file_management/lesson.md)

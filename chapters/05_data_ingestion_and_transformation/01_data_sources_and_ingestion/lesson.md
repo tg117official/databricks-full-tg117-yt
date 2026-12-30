@@ -2,40 +2,34 @@
 
 **Free Edition**
 
-## Four sources, four different shapes
+## Why do two orders become three rows?
 
-EcomSphere gets customers from a database, products as CSV, orders as JSON from an app, and history as Parquet. One CSV reader can't handle them: a JSON file with 2 orders holds 3 items inside. How do you bring each source in the right way?
+EcomSphere receives customers from a database, products in CSV, app orders in JSON and historical data in Parquet. **Ingestion** brings that data into Databricks.
 
-| Source | Orders in the file | Item lines inside |
-|---|---:|---:|
-| App orders, JSON | 2 | 3 |
+The source tells you where to connect. The format tells Spark how to read what arrives.
 
-## The big picture
+| Source | Data you receive | Way into Databricks |
+|---|---|---|
+| Relational database (RDBMS) | Customer rows | Lakeflow Connect or a JDBC read |
+| REST API | Responses such as JSON | Call the API and save the responses |
+| One-time upload | CSV, JSON or Parquet | Upload to a Unity Catalog volume |
+| Cloud storage folder | New files over time | `COPY INTO` or Auto Loader |
+| Event stream such as Kafka | Individual events | Structured Streaming |
 
-**Ingestion** means bringing data from a source into the platform. The method depends on where the data is and how it arrives.
+**Lakeflow Connect** provides built-in connectors for databases and business applications. You configure the connection. In this lab Spark reads sample files from a volume.
 
-| Source | Typical way in |
-|---|---|
-| Relational database (RDBMS) | Lakeflow Connect, or a JDBC read |
-| REST API | Code that calls the API and saves the responses as files |
-| Files you upload once | Upload to a volume |
-| Files that keep arriving in cloud storage | Auto Loader or `COPY INTO` |
-| Event stream, such as Kafka | Structured Streaming |
+## Look inside the JSON
 
 ```mermaid
-flowchart LR
-    DB["Database"] --> L["Delta tables"]
-    API["API"] --> F["Files in a volume"] --> L
-    Files["CSV, JSON, Parquet"] --> F
+flowchart TD
+    A["O1 · Pune"] --> B["P1 · qty 1"]
+    A --> C["P2 · qty 2"]
+    D["O2 · Delhi"] --> E["P3 · qty 1"]
 ```
 
-**Lakeflow Connect** is Databricks' set of built-in connectors for databases and business applications. It is configured rather than coded.
+The **grain** tells you what one row represents. Each order contains a list of items. After `explode`, each row represents one item line. A quantity of two still fits on one line.
 
-A **batch** load brings in what is there at one time. An **incremental** load brings in only what is new since the last load. A **direct** load reads the source into a table. A **staged** load saves the raw files first, so you can reload without asking the source again.
-
-A source system, such as a database, is not the same as a file format, such as CSV or JSON.
-
-When you turn a list of items into rows, the grain changes: one row per order becomes one row per order line.
+A **batch** processes data together at a point in time. An **incremental** load processes only new or changed data. A **direct** load writes straight to a table. A **staged** load keeps the raw files so you can replay them.
 
 ## What you need
 
@@ -43,8 +37,6 @@ When you turn a list of items into rows, the grain changes: one row per order be
 - A new notebook. **Cell 01** creates the sample files.
 
 This lesson reads files. It does not connect to an outside database or API.
-
----
 
 ## Exercise
 
@@ -54,9 +46,7 @@ This lesson reads files. It does not connect to an outside database or API.
 
 The CSV holds 3 products. The JSON file holds 2 orders, one on each line, and each order has a list of items.
 
-1. Run **Cell 01**. It creates the volume and writes both files.
-
-**Cell 01 · Write the sample files**
+1. Run **Cell 01 · Write the sample files**
 
 ```python
 spark.sql("CREATE SCHEMA IF NOT EXISTS workspace.tg117_0501")
@@ -78,15 +68,13 @@ dbutils.fs.put(f"{root}/orders.json",
 > [!TIP]
 > To upload your own file, click **New**, then **Add or upload data**, then **Upload files to a volume**.
 
-### Step 2 — Approach 1: read with no options
+### Step 2 — Approach 1 · Read with no options
 
 **Work in** · Notebook · **Cell 02**
 
 A CSV reader does not assume that the first line is a header.
 
-1. Run **Cell 02**. It reads the CSV with no options.
-
-**Cell 02 · Read CSV with defaults**
+1. Run **Cell 02 · Read CSV with defaults**
 
 ```python
 raw = spark.read.csv(f"{root}/products.csv")
@@ -95,15 +83,13 @@ display(raw)
 
 **Expected:** 4 rows with columns `_c0`, `_c1`, `_c2`. The header line became data.
 
-### Step 3 — Approach 2: tell the reader what the file is
+### Step 3 — Approach 2 · Tell the reader what the file is
 
 **Work in** · Notebook · **Cells 03–05**
 
 You name the header and the types. The third product name contains a comma inside quotes, so check that it stays in one column.
 
-1. Run **Cell 03**. It reads the CSV with a header and a schema.
-
-**Cell 03 · Read CSV with a schema**
+1. Run **Cell 03 · Read CSV with a schema**
 
 ```python
 products = (spark.read
@@ -115,9 +101,7 @@ display(products)
 
 **Expected:** 3 rows, and `Monitor, 24 inch` in `product_name`.
 
-2. Run **Cell 04**. It reads the JSON file and shows the structure.
-
-**Cell 04 · Read JSON**
+2. Run **Cell 04 · Read JSON**
 
 ```python
 orders = spark.read.json(f"{root}/orders.json")
@@ -127,9 +111,7 @@ print(orders.count())
 
 **Expected:** 2 rows. `customer` is a **struct**, a value with named fields, and `items` is an **array**, a list.
 
-3. Run **Cell 05**. It makes one row for each item.
-
-**Cell 05 · Flatten the items**
+3. Run **Cell 05 · Flatten the items**
 
 ```python
 from pyspark.sql import functions as F
@@ -140,7 +122,13 @@ lines = (orders
 display(lines)
 ```
 
-**Expected:** 3 rows. `O1` appears twice, once for each of its items. `explode` turns each list element into a row.
+**Expected:** 3 rows. `O1` appears twice because it contains two items.
+
+| Order | City | Product | Quantity |
+|---|---|---|---:|
+| O1 | Pune | P1 | 1 |
+| O1 | Pune | P2 | 2 |
+| O2 | Delhi | P3 | 1 |
 
 ### Step 4 — Save as tables, and compare Parquet
 
@@ -148,18 +136,14 @@ display(lines)
 
 Once loaded, everyone reads tables, not files. **Parquet** stores its own column names and types, so it needs no options.
 
-1. Run **Cell 06**. It saves both tables.
-
-**Cell 06 · Save Delta tables**
+1. Run **Cell 06 · Save Delta tables**
 
 ```python
 products.write.mode("overwrite").saveAsTable("workspace.tg117_0501.products")
 lines.write.mode("overwrite").saveAsTable("workspace.tg117_0501.order_lines")
 ```
 
-2. Run **Cell 07**. It writes Parquet and reads it back.
-
-**Cell 07 · Write and read Parquet**
+2. Run **Cell 07 · Write and read Parquet**
 
 ```python
 lines.write.mode("overwrite").parquet(f"{root}/order_lines_parquet")
@@ -231,3 +215,7 @@ The reader expects one object on each line. Add `.option("multiLine", True)` for
 - [Lakeflow Connect](https://docs.databricks.com/aws/en/ingestion/)
 - [Read JSON files](https://docs.databricks.com/aws/en/query/formats/json)
 - [Read CSV files](https://docs.databricks.com/aws/en/query/formats/csv)
+
+---
+
+**Next** · [05.02 — Spark read and write](../02_spark_read_and_write/lesson.md)

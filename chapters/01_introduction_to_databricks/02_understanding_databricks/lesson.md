@@ -2,71 +2,48 @@
 
 **Concept**
 
-## A fixed cluster that is busy 2 hours a day
+## Why keep ten machines running for a two-hour job?
 
-EcomSphere keeps data on the disks of a 10-machine cluster. The nightly job needs it for 2 hours, but the machines run for 24 so the data stays reachable. How does Databricks let you pay for compute only when you use it?
+EcomSphere processes orders for two hours each night. If the only copy of the data lives on the cluster’s temporary disks, shutting down the cluster risks losing it.
 
-| Design | Machines on | Hours of real work |
-|---|---:|---:|
-| Data on the cluster's disks | 24 hours | 2 |
-| Data in cloud storage, compute on demand | 2 hours | 2 |
+**Storage** keeps the files. **Compute** runs the code. Databricks lets you stop the compute and keep the tables in cloud storage.
 
-## The big picture
-
-**Databricks** is a cloud platform for data engineering, analytics, and AI. It is built on three ideas.
-
-| Part | Role |
-|---|---|
-| **Apache Spark** | The engine that processes data in parallel on many machines |
-| **Delta Lake** | The table format that stores data reliably in cloud storage |
-| **Unity Catalog** | The layer that names, secures, and tracks the data |
-
-**Separation of compute and storage** means data lives in cloud storage, and compute starts, reads it, writes it, and stops. Storage keeps costing a little; compute costs only while it runs.
-
-## Who does what
-
-| Name | What it is | What it is not |
-|---|---|---|
-| **Databricks** | The platform you work in | Not the same thing as Spark |
-| **Spark** and **Photon** | Engines that process data. Photon is Databricks' faster engine for much SQL and DataFrame work | Not where data is stored |
-| **Delta Lake** | The table format, with a transaction log | Not a database server |
-| **Cloud storage** | Where the files physically are | Not the disks of your compute |
-| **Unity Catalog** | Names, permissions, and lineage for data | Not the data itself |
-
-A **workspace** is the web environment where a team works. Compute machines also have disks, but those are temporary and go away with the machine. Keep data you care about in cloud storage.
-
-## Architecture
+## Follow one nightly load
 
 ```mermaid
 flowchart TD
-    U["You: browser, IDE, BI tool"] --> CP["Control plane: workspace, notebooks, job scheduler, catalog"]
-    CP --> CO["Compute plane: serverless or classic compute"]
-    CO --> ST["Cloud storage: Delta tables and files"]
+    W["Workspace · start the load"] --> S["Spark · total the orders"]
+    F["Order files"] --> S
+    S --> T["Daily sales · Delta table"]
+    U["Unity Catalog"] -. "Controls access" .-> F
+    U -. "Tracks lineage" .-> T
 ```
 
-| Plane | What runs there | Who runs it |
+| Component | Job | What happens after the load? |
 |---|---|---|
-| **Control plane** | The web application and services that manage your work | Databricks |
-| **Compute plane** | The machines that process your data | Databricks (serverless) or your cloud account (classic) |
+| **Apache Spark** | Splits processing across machines | Compute can stop |
+| **Delta Lake** | Records table changes in a transaction log | Data files and the log stay in cloud storage |
+| **Unity Catalog** | Manages names, permissions and lineage, the links between inputs and outputs | Other authorized teams can find and read the table |
 
-Databricks is available on AWS, Azure, and Google Cloud. On Azure it is called **Azure Databricks** and is a Microsoft first-party service.
+**Photon** can speed up supported SQL and DataFrame operations. Two teams can use different compute to query the same saved result.
 
-## What this changes
+## Where does the work happen?
 
-- Two teams can use separate compute on the same table, without copying it.
-- A large job can use many machines for a short time.
-- Deleting a cluster does not delete the tables.
+| Plane | What happens there | Who manages it? |
+|---|---|---|
+| **Control plane** | You open the workspace in a browser or connect from an IDE. Services manage notebooks and schedule jobs. | Databricks |
+| **Compute plane** | Machines run the notebook code or a query from a reporting tool. | Databricks for serverless, your team configures classic compute in your cloud account |
 
-## Worked example
+Databricks runs on AWS, Azure and Google Cloud. Microsoft offers **Azure Databricks** as a first-party service.
 
-The nightly load takes 2 hours on 10 machines.
+## Two hours of work in both cases
 
-| Choice | Machine-hours each day |
-|---|---:|
-| Always-on cluster | 10 × 24 = 240 |
-| Compute that stops after the job | 10 × 2 = 20 |
+| Choice | Machines | Hours running per day | Machine-hours |
+|---|---:|---:|---:|
+| Always on | 10 | 24 | **240** |
+| Stop after the job | 10 | 2 | **20** |
 
-Real prices depend on the cloud, the machine type, and the kind of compute, but the shape of the saving holds.
+The job still takes **2 hours**. Machine-hours add up the time across all ten machines. This example illustrates usage. Storage charges continue, and actual prices depend on the cloud, machine type and compute option.
 
 ## Check your understanding
 
@@ -87,3 +64,7 @@ No. Spark is an open-source engine. Databricks runs an improved Spark and adds s
 
 - [High-level architecture](https://docs.databricks.com/aws/en/getting-started/high-level-architecture)
 - [What is Databricks?](https://docs.databricks.com/aws/en/introduction/)
+
+---
+
+**Next** · [01.03 — Databricks ecosystem](../03_databricks_ecosystem/lesson.md)

@@ -2,41 +2,36 @@
 
 **Free Edition**
 
-## Four notebooks, run by hand
+## Can both checks start as soon as Gold is ready?
 
-Every morning someone runs Bronze, Silver, Gold, and a check, in order. One day Gold runs before Silver finishes, and the report misses the new rows. How do you run the four steps in the right order, without anyone clicking?
+A team member starts Gold before Silver finishes. The report misses the latest orders. The team needs a way to enforce the order every morning.
 
-| By hand | As a job |
-|---|---|
-| A person remembers the order | The order is part of the job |
-| A failed step may be missed | Later steps don't run |
-
-## The big picture
-
-A **job** is a set of **tasks** with dependencies. The dependencies form a **DAG**, a graph with arrows and no loops. A task runs when the tasks it depends on have succeeded. Tasks without a dependency between them can run in **parallel**.
+A **notebook** contains the code for a step. A **Lakeflow job** decides when each step can run. The `ecomsphere_daily` job has three build tasks and two independent checks.
 
 ```mermaid
-flowchart LR
+flowchart TD
     B["bronze"] --> S["silver"] --> G["gold"]
     G --> Q["check_quality"]
     G --> R["check_revenue"]
+    Q --> A["1,000 accepted · 20 rejected"]
+    R --> V["Silver = Gold · 6,109,390.00"]
 ```
 
-| Term | Meaning |
-|---|---|
-| **Task** | One step: a notebook, SQL, pipeline, script, or another job |
-| **Run** | One execution of the job |
-| **Depends on** | The tasks that must finish first |
+This is a **directed acyclic graph (DAG)**. Each arrow points to a dependent task. There are no loops. By default, a task waits for all its dependencies to succeed.
 
-A job has tasks; each time it runs is a **run**, and a retried task has more than one **attempt**. Tasks that could run in parallel may not start at exactly the same moment.
+| Term | What it means here |
+|---|---|
+| Task | One notebook. Other task types include SQL, pipelines, scripts and other jobs. |
+| Run | One execution of the job |
+| Attempt | One try at a task. A retry adds another attempt. |
+
+The two checks can run in parallel because neither depends on the other. Their exact start times can differ.
 
 ## What you need
 
 - A Databricks Free Edition workspace. It allows up to 5 tasks running at the same time.
 - The EcomSphere tables from Chapter 06. Run 06.01 first, including its file uploads.
-- Five project notebooks: [01_ingest_bronze.py](../../../projects/ecomsphere/notebooks/bronze/01_ingest_bronze.py), [02_build_silver.py](../../../projects/ecomsphere/notebooks/silver/02_build_silver.py), [03_build_gold.py](../../../projects/ecomsphere/notebooks/gold/03_build_gold.py), [10_check_quality.py](../../../projects/ecomsphere/orchestration/10_check_quality.py), and [11_check_revenue.py](../../../projects/ecomsphere/orchestration/11_check_revenue.py).
-
----
+- The five notebook files linked in Step 1. Import them before creating tasks.
 
 ## Exercise
 
@@ -44,19 +39,26 @@ A job has tasks; each time it runs is a **run**, and a retried task has more tha
 
 **Work in** · Workspace browser
 
-A job runs notebooks that are saved in the workspace.
+1. Download each notebook from the project. On GitHub, use **Download raw file**.
 
-1. Download the five files listed above from this repository.
+   | Task | Notebook |
+   |---|---|
+   | `bronze` | [01_ingest_bronze.py](../../../projects/ecomsphere/notebooks/bronze/01_ingest_bronze.py) |
+   | `silver` | [02_build_silver.py](../../../projects/ecomsphere/notebooks/silver/02_build_silver.py) |
+   | `gold` | [03_build_gold.py](../../../projects/ecomsphere/notebooks/gold/03_build_gold.py) |
+   | `check_quality` | [10_check_quality.py](../../../projects/ecomsphere/orchestration/10_check_quality.py) |
+   | `check_revenue` | [11_check_revenue.py](../../../projects/ecomsphere/orchestration/11_check_revenue.py) |
+
 2. In the left sidebar, click **Workspace**, open your user folder, and create a folder named `ecomsphere_job`.
 3. Open the menu at the top right of the folder, choose **Import**, and select the five files.
 
 **Expected:** five notebooks in `ecomsphere_job`.
 
-### Step 2 — Approach 1: start with a single Bronze task
+### Step 2 — Approach 1 · Start with a single Bronze task
 
 **Work in** · Jobs screen
 
-You start with one task that loads Bronze. The other three steps still need a person, so you add them next.
+You start with one task that loads Bronze. Silver, Gold and the two checks still need someone to start them.
 
 1. In the left sidebar, click **Jobs & Pipelines**.
 2. Click **Create**, then **Job**.
@@ -76,7 +78,7 @@ You start with one task that loads Bronze. The other three steps still need a pe
 
 **Expected:** a run with one green task. `COPY INTO` loads no new rows, because Bronze already holds the files.
 
-### Step 3 — Approach 2: add the dependent tasks
+### Step 3 — Approach 2 · Add the dependent tasks
 
 **Work in** · Job **Tasks** tab
 
@@ -107,7 +109,7 @@ Each new task names what it depends on. Predict which two tasks can start at the
 1. Click **Run now**.
 2. Open the run from the **Runs** tab.
 
-**Expected:** all five tasks succeed. `check_quality` and `check_revenue` overlap on the timeline, because neither waits for the other.
+**Expected:** all five tasks succeed. Look for `check_quality` and `check_revenue` after `gold`. Their times can overlap.
 
 3. Click the `check_revenue` task and read its output.
 
@@ -154,3 +156,7 @@ Not Python variables; each task runs on its own. Share data through tables, and 
 
 - [Lakeflow Jobs](https://docs.databricks.com/aws/en/jobs/)
 - [Configure tasks](https://docs.databricks.com/aws/en/jobs/configure-task)
+
+---
+
+**Next** · [10.02 — Parameterization and scheduling](../02_parameterization_and_scheduling/lesson.md)

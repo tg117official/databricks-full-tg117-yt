@@ -11,15 +11,22 @@ You delete 2 of 3 orders, yet the old data file stays in storage. Without cleanu
 | Rows a query returns | 1 |
 | Rows still stored in old files | 3 |
 
-## The big picture
+## Which customer version should the report use?
 
-Delta never edits a data file. A change writes new information and marks the old file as **obsolete**: no longer part of the current version, but still needed to read older versions. **`VACUUM`** permanently removes obsolete files that are older than the **retention period**.
+Delta can keep old files after a change. An **obsolete file** is one the current version no longer needs. Older versions may still depend on it.
 
 ```mermaid
-flowchart LR
-    A["Current file"] -->|update or delete| O["Obsolete file, kept for time travel"]
-    O -->|older than retention, VACUUM| X["Removed for good"]
+flowchart TD
+    A["Version 0 · 3 orders"] -->|Delete 2| B["Current read · 1 order"]
+    A --> C["Old files still needed by V0"]
+    C --> D["Within retention · keep"]
+    D --> E["Past retention and unused"]
+    E -->|VACUUM| F["Permanently removed"]
 ```
+
+**Retention** sets the minimum time before unused files qualify for cleanup. The clock starts when the file becomes obsolete. Active files stay in use regardless of age.
+
+A history entry can outlast the files it describes. Reading an old version requires the log, the data files and a permitted time range.
 
 | Table property | Default | Controls |
 |---|---|---|
@@ -31,8 +38,6 @@ flowchart LR
 - A Databricks Free Edition workspace.
 - A new notebook. **Cell 01** creates the data. For a cell marked SQL, switch the cell language to **SQL**.
 
----
-
 ## Exercise
 
 ### Step 1 — Create obsolete data
@@ -41,9 +46,7 @@ flowchart LR
 
 You create 3 orders and delete 2 of them.
 
-1. Run **Cell 01**. It creates the table and deletes two orders.
-
-**Cell 01 · Create and delete orders**
+1. Run **Cell 01 · Create and delete orders**
 
 ```sql
 CREATE SCHEMA IF NOT EXISTS workspace.tg117_0406;
@@ -54,9 +57,7 @@ SELECT * FROM VALUES ('O1', 1000), ('O2', 2000), ('O3', 3000) AS t(order_id, amo
 DELETE FROM workspace.tg117_0406.orders WHERE order_id IN ('O1', 'O2');
 ```
 
-2. Run **Cell 02**. It reads the current version and version 0.
-
-**Cell 02 · Compare the two versions**
+2. Run **Cell 02 · Compare the two versions**
 
 ```sql
 SELECT 'current' AS version, COUNT(*) AS rows FROM workspace.tg117_0406.orders
@@ -66,9 +67,7 @@ SELECT 'version 0', COUNT(*) FROM workspace.tg117_0406.orders VERSION AS OF 0;
 
 **Expected:** 1 row now, 3 rows in version 0. The old data is still stored.
 
-3. Run **Cell 03**. It shows which changes are recorded.
-
-**Cell 03 · Show the history**
+3. Run **Cell 03 · Show the history**
 
 ```sql
 DESCRIBE HISTORY workspace.tg117_0406.orders;
@@ -98,7 +97,8 @@ VACUUM workspace.tg117_0406.orders DRY RUN;
 <details>
 <summary><b>Optional: see what a short retention costs</b></summary>
 
-Run this only on this lab table. The files it removes can't be recovered.
+> [!CAUTION]
+> This optional test permanently removes files from the isolated lab table. The final read of version 0 is meant to fail. Stop after the dry run if you need the old data.
 
 ### Step 3 — See what a short retention costs
 
@@ -106,9 +106,7 @@ Run this only on this lab table. The files it removes can't be recovered.
 
 To see the effect without waiting a week, you set the retention of this lab table to 0 hours. Never do this on a real table: a running job or reader can lose files that it needs.
 
-1. Run **Cell 05**. It shortens the retention of the lab table and previews again.
-
-**Cell 05 · Shorten retention and preview**
+1. Run **Cell 05 · Shorten retention and preview**
 
 ```sql
 ALTER TABLE workspace.tg117_0406.orders
@@ -119,17 +117,13 @@ VACUUM workspace.tg117_0406.orders DRY RUN;
 
 **Expected:** one or more rows, one for each file that would be removed. On serverless compute the `path` column can appear blank.
 
-2. Run **Cell 06**. It removes the obsolete files.
-
-**Cell 06 · Vacuum the lab table**
+2. Run **Cell 06 · Vacuum the lab table**
 
 ```sql
 VACUUM workspace.tg117_0406.orders;
 ```
 
-3. Run **Cell 07**. It tries to read version 0.
-
-**Cell 07 · Try to read the old version**
+3. Run **Cell 07 · Try to read the old version**
 
 ```sql
 SELECT SUM(amount) AS total FROM workspace.tg117_0406.orders VERSION AS OF 0;
@@ -200,3 +194,7 @@ No. It removes data files. History entries are removed on their own schedule, af
 - [VACUUM](https://docs.databricks.com/aws/en/delta/vacuum)
 - [Time travel retention](https://docs.databricks.com/aws/en/delta/history)
 - [Predictive optimization](https://docs.databricks.com/aws/en/optimizations/predictive-optimization)
+
+---
+
+**Next** · [05.01 — Data sources and ingestion](../../05_data_ingestion_and_transformation/01_data_sources_and_ingestion/lesson.md)

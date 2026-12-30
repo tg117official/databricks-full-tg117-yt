@@ -2,51 +2,36 @@
 
 **Free Edition**
 
-## The retry that doubled the orders
+## Why did a retry leave seven rows for four orders?
 
-A daily batch holds 1 changed order and 1 new order. Appending it gives 5 rows where 4 are expected, and a retry gives 7. How do you apply a batch so that running it once or five times leaves the same table?
+EcomSphere has three orders. Today’s batch changes one order and adds another. A blind append adds both rows every time.
 
-| Orders table | Rows |
-|---|---:|
-| Before the batch | 3 |
-| Correct result | 4 |
-| After one append | 5 |
-| After the job retries | 7 |
+![Append stores O2 three times and O4 twice. The guarded MERGE keeps one row for each of four order IDs.](assets/retry-rows.svg)
 
-## The big picture
+Append grows from **3 → 5 → 7** rows. The Delta `MERGE` below gives **3 → 4 → 4**. When a retry leaves the same result, the operation is **idempotent**.
 
-**`MERGE`** compares a batch (the **source**) with a table (the **target**) on a key. An **upsert** updates a row that matches and inserts a row that does not. An operation is **idempotent** when repeating it gives the same result.
+## Match each change to an order
+
+`MERGE` compares the incoming **source** (`updates`) with the saved **target** (`orders`) using `order_id`. Updating an existing row or inserting a new one is an **upsert**.
 
 ```mermaid
-flowchart LR
-    S["Source batch"] --> M{"order_id in target?"}
-    M -->|yes, and newer| U["Update"]
-    M -->|no| I["Insert"]
-    M -->|yes, not newer| N["Do nothing"]
+flowchart TD
+    M{"Does order_id exist?"} -->|O2 matches| N{"Is it newer?"}
+    M -->|O4 has no match| I["Insert O4"]
+    N -->|2 Dec after 1 Dec| U["Update O2 to shipped"]
+    N -->|Same date on retry| K["Keep current row"]
 ```
 
-| Data | One row represents | Why it exists |
-|---|---|---|
-| `orders` (target) | The latest state of one order | Reports read it |
-| `updates` (source) | One change received today | Input to the merge |
-
-| Term | Meaning |
-|---|---|
-| **Matched** | A source row whose key exists in the target: update or delete it |
-| **Not matched** | A source row with a new key: insert it |
-
-`MERGE` is not idempotent by itself. Your key and conditions make it so: the source needs one row for each key, and an update should apply only when the change is newer.
+A match can also trigger a delete. Here we keep one change per key and update only when the source is newer. Those conditions make this merge safe to repeat.
 
 ## What you need
 
 - A Databricks Free Edition workspace.
 - A new notebook. **Cell 01** creates the data. For a cell marked SQL, switch the cell language to **SQL**.
 
----
-
 ## Exercise
 
-### Step 1 — Approach 1: append the batch
+### Step 1 — Approach 1 · Append the batch
 
 **Work in** · Notebook · **Cells 01–02**
 
@@ -57,9 +42,7 @@ The table has 3 orders. The batch says that `O2` is now shipped and that `O4` is
 | `O2`, shipped, 2 Dec | Yes, `placed` on 1 Dec | Update |
 | `O4`, placed, 2 Dec | No | Insert |
 
-1. Run **Cell 01**. It creates the target and the source.
-
-**Cell 01 · Create the target and source tables**
+1. Run **Cell 01 · Create the target and source tables**
 
 ```sql
 CREATE SCHEMA IF NOT EXISTS workspace.tg117_0405;
@@ -95,15 +78,13 @@ FROM workspace.tg117_0405.orders_appended;
 
 **Expected:** 7 rows for 4 orders. `O2` now appears three times with two different statuses.
 
-### Step 2 — Approach 2: merge on the key
+### Step 2 — Approach 2 · Merge on the key
 
 **Work in** · Notebook · **Cells 03–05**
 
 The merge matches on `order_id`. It updates only when the source row is newer, and inserts when there is no match. Predict: how many rows will it update and insert?
 
-1. Run **Cell 03**. It merges the batch.
-
-**Cell 03 · Merge the batch**
+1. Run **Cell 03 · Merge the batch**
 
 ```sql
 MERGE INTO workspace.tg117_0405.orders AS t
@@ -115,9 +96,7 @@ WHEN NOT MATCHED THEN INSERT *;
 
 **Expected:** `num_updated_rows` is 1 and `num_inserted_rows` is 1.
 
-2. Run **Cell 04**. It reads the target.
-
-**Cell 04 · Read the orders**
+2. Run **Cell 04 · Read the orders**
 
 ```sql
 SELECT * FROM workspace.tg117_0405.orders ORDER BY order_id;
@@ -132,9 +111,7 @@ SELECT * FROM workspace.tg117_0405.orders ORDER BY order_id;
 | `O3` | placed, 1 Dec | Unchanged |
 | `O4` | Not present | placed, 2 Dec |
 
-3. Run **Cell 05**. It runs the same merge again, as a retry would.
-
-**Cell 05 · Run the same merge again**
+3. Run **Cell 05 · Run the same merge again**
 
 ```sql
 MERGE INTO workspace.tg117_0405.orders AS t
@@ -150,11 +127,9 @@ WHEN NOT MATCHED THEN INSERT *;
 
 **Work in** · Notebook · **Cells 06–08**
 
-A real batch can hold two changes for the same order. `O3` was shipped on 3 Dec and cancelled on 4 Dec, and both changes arrive together.
+`O3` shipped on 3 Dec and was cancelled on 4 Dec. Both changes arrive together. **The first merge here should fail** because two source rows match one target. The next query keeps the latest change.
 
-1. Run **Cell 06**. It adds both changes to the source and merges.
-
-**Cell 06 · Merge a batch with a repeated key**
+1. Run **Cell 06 · Merge a batch with a repeated key**
 
 ```sql
 INSERT OVERWRITE workspace.tg117_0405.updates VALUES
@@ -189,9 +164,7 @@ WHEN NOT MATCHED THEN INSERT *;
 
 `QUALIFY` filters on the result of a window function; here it keeps row number 1 of each order.
 
-3. Run **Cell 08**. It checks the key and the status.
-
-**Cell 08 · Check one row per order**
+3. Run **Cell 08 · Check one row per order**
 
 ```sql
 SELECT COUNT(*) AS rows, COUNT(DISTINCT order_id) AS orders,
@@ -249,3 +222,7 @@ No. A merge that adds to a value, such as `SET t.total = t.total + s.amount`, gi
 
 - [Upsert with MERGE](https://docs.databricks.com/aws/en/delta/merge)
 - [MERGE INTO](https://docs.databricks.com/aws/en/sql/language-manual/delta-merge-into)
+
+---
+
+**Next** · [04.06 — VACUUM and retention](../06_vacuum_and_retention/lesson.md)

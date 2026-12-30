@@ -2,41 +2,35 @@
 
 **Free Edition**
 
-## A DELETE without a WHERE
+## Can you undo a delete and keep the last update?
 
-Someone meant to delete one cancelled order and deleted all 5 orders. The table is empty, and the reports show 0 revenue instead of 15,000. How do you get the data back without asking the source to send it again?
+An engineer meant to remove one cancelled order. A `DELETE` without a `WHERE` clause removed all **5 orders worth 15,000**. The recovery also needs to keep the latest shipping status for `O1`.
 
-| Moment | Orders | Total amount |
-|---|---:|---:|
-| Before the mistake | 5 | 15,000 |
-| After `DELETE` with no `WHERE` | 0 | 0 |
-
-## The big picture
-
-Every change to a Delta table creates a new **version**. **Table history** lists the versions, **time travel** reads an old one, and **`RESTORE`** makes an old one current again.
+## Find the last good Delta version
 
 ```mermaid
-flowchart LR
-    V0["Version 0: 5 orders"] --> V1["Version 1: one order shipped"] --> V2["Version 2: all deleted"] --> V3["Version 3: restored from 1"]
+flowchart TD
+    A["V0 · 5 orders · 15,000"] -->|Ship O1| B["V1 · 5 orders · 15,000"]
+    B -->|Delete all| C["V2 · 0 orders · 0"]
+    C -->|RESTORE| D["V3 · 5 orders · 15,000"]
+    B -. "Use V1 data" .-> D
 ```
 
-| Action | Changes the table? |
-|---|---|
-| `DESCRIBE HISTORY` | No |
-| `SELECT ... VERSION AS OF` | No |
-| `RESTORE` | Yes, adds a new version |
+Both V0 and V1 give the right total. Only **V1** also has the correct shipping update. These version numbers assume a fresh table.
 
-You make the mistake on purpose, find the last good version, check it, and restore it.
+| Question | Delta operation | Changes current data? |
+|---|---|---|
+| Who changed the table and when? | `DESCRIBE HISTORY` | No |
+| Does `O1` show `shipped`? | Time travel with `SELECT ... VERSION AS OF` | No |
+| How do I make that result current? | `RESTORE` | Yes, writes a new version |
 
 > [!NOTE]
-> `RESTORE` puts the whole table back, so it also undoes good changes made after that version. To bring back a few rows, read them from the old version and insert them. History is limited by retention, so it isn't a backup.
+> A restore affects the entire table. If there are later changes you want to keep, read the lost rows from an earlier version and insert just those rows.
 
 ## What you need
 
 - A Databricks Free Edition workspace.
 - A new notebook. **Cell 01** creates the data. For a cell marked SQL, switch the cell language to **SQL**.
-
----
 
 ## Exercise
 
@@ -46,9 +40,7 @@ You make the mistake on purpose, find the last good version, check it, and resto
 
 The table starts with 5 orders worth 15,000. One normal update follows, then the mistake.
 
-1. Run **Cell 01**. It creates the table with 5 orders.
-
-**Cell 01 · Create the orders table**
+1. Run **Cell 01 · Create the orders table**
 
 ```sql
 CREATE SCHEMA IF NOT EXISTS workspace.tg117_0403;
@@ -71,17 +63,16 @@ AS t(order_id, amount, status);
 UPDATE workspace.tg117_0403.orders SET status = 'shipped' WHERE order_id = 'O1';
 ```
 
-3. Run **Cell 03**. This is the mistake: the `WHERE` line is missing.
+> [!WARNING]
+> Cell 03 deliberately omits `WHERE`. Check that the target is the disposable lab table before you run it.
 
-**Cell 03 · Delete every order by mistake**
+3. Run **Cell 03 · Delete every order by mistake**
 
 ```sql
 DELETE FROM workspace.tg117_0403.orders;
 ```
 
-4. Run **Cell 04**. It counts what is left.
-
-**Cell 04 · Check the damage**
+4. Run **Cell 04 · Check the damage**
 
 ```sql
 SELECT COUNT(*) AS orders, COALESCE(SUM(amount), 0) AS total
@@ -96,9 +87,7 @@ FROM workspace.tg117_0403.orders;
 
 The goal is the version just before the delete. It must include the shipped update, which was correct.
 
-1. Run **Cell 05**. It lists the versions.
-
-**Cell 05 · Show the history**
+1. Run **Cell 05 · Show the history**
 
 ```sql
 DESCRIBE HISTORY workspace.tg117_0403.orders;
@@ -130,17 +119,13 @@ display(spark.sql(f"SELECT * FROM workspace.tg117_0403.orders VERSION AS OF {goo
 
 `RESTORE` makes the good version current. Predict: will the history get shorter or longer?
 
-1. Run **Cell 07**. It restores the table.
-
-**Cell 07 · Restore the good version**
+1. Run **Cell 07 · Restore the good version**
 
 ```python
 display(spark.sql(f"RESTORE TABLE workspace.tg117_0403.orders TO VERSION AS OF {good_version}"))
 ```
 
-2. Run **Cell 08**. It counts the restored table.
-
-**Cell 08 · Check the restored data**
+2. Run **Cell 08 · Check the restored data**
 
 ```sql
 SELECT COUNT(*) AS orders, SUM(amount) AS total
@@ -149,9 +134,7 @@ FROM workspace.tg117_0403.orders;
 
 **Expected:** 5 orders, total 15,000.
 
-3. Run **Cell 09**. It shows the history again.
-
-**Cell 09 · Show the history after the restore**
+3. Run **Cell 09 · Show the history after the restore**
 
 ```sql
 DESCRIBE HISTORY workspace.tg117_0403.orders;
@@ -226,3 +209,7 @@ No. The history log is kept for 30 days by default and data files for 7 days. Ch
 
 - [Table history and time travel](https://docs.databricks.com/aws/en/delta/history)
 - [RESTORE](https://docs.databricks.com/aws/en/sql/language-manual/delta-restore)
+
+---
+
+**Next** · [04.04 — Schema management](../04_schema_management/lesson.md)

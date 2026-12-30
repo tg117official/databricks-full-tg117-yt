@@ -2,67 +2,48 @@
 
 **Free Edition**
 
-## The same 10 million rows, one machine or many
+## How does Spark add up ten million rows?
 
-A loop on one machine adds up 10 million order amounts one at a time. Spark splits the same work into parts that run side by side. What runs those parts, and which kind of compute should a job use?
+A Python loop on one machine can add each amount in turn. **Apache Spark** divides the rows into **partitions** so several tasks can work at the same time.
 
-| Way of working | Who does the work |
-|---|---|
-| Python loop | One process, one row at a time |
-| Spark | A driver that plans, and executors that work on parts in parallel |
-
-## The big picture
-
-A Spark program has one **driver**, which turns your code into **tasks**, and **executors**, which run the tasks. A **worker** is a machine that hosts executors. A **partition** is one part of the data; one task processes one partition.
+Each order is worth 10. The five categories get equal shares. What should each category total?
 
 ```mermaid
 flowchart TD
-    N["Your notebook"] --> D["Driver: plans the work"]
-    D --> E1["Executor: tasks on some partitions"]
-    D --> E2["Executor: tasks on other partitions"]
-    E1 --> D
-    E2 --> D
+    D["Driver · plan the work"] --> A["Task · one partition"]
+    D --> B["Task · another partition"]
+    A --> S["Combine sums by category"]
+    B --> S
+    S --> R["5 totals of 20,000,000"]
 ```
 
-The **Databricks Runtime** is the software on that compute: Apache Spark, Delta Lake, libraries, and Databricks improvements, released as versions.
+The **driver** plans the tasks. **Executors** run them on machines called **workers**. The diagram shows two example tasks. Spark chooses how many to use.
 
-## Choose the compute
+For each category, **10,000,000 ÷ 5 = 2,000,000 rows**. At 10 per row, that gives **20,000,000**.
 
-Start from the work you have.
+## Choose compute for the work
 
-| Work | Compute to use | Who starts it |
+| Work | What runs it | What starts it |
 |---|---|---|
-| Developing in a notebook | **Serverless**, or a classic **all-purpose** cluster when you need custom settings or libraries | You |
-| Scheduled data loads | **Serverless** jobs, or a classic **job** cluster that ends with the run | The job |
-| A declarative data pipeline (Chapter 09) | **Serverless** or classic **pipeline** compute | The pipeline |
-| SQL queries, dashboards, BI tools | A **SQL warehouse**: serverless, pro, or classic | You or a query |
+| Explore data in a notebook | Serverless or classic all-purpose compute | You |
+| Load data on a schedule | Serverless jobs or a classic job cluster | A job run |
+| Build related tables | Serverless or classic pipeline compute | A pipeline update |
+| Query a report or dashboard | SQL warehouse (serverless, pro or classic) | A query or a user |
 
-Two choices are separate. The **kind of work** is in the table above. **Who manages the machines** is the other: with **serverless**, the machines run in Databricks' cloud account and start quickly; with **classic**, they run in your cloud account and you choose them.
+## Who manages the machines?
 
-```mermaid
-flowchart LR
-    CP["Control plane: workspace, notebooks, job scheduler"] --> S["Serverless compute in Databricks' account"]
-    CP --> C["Classic compute in your cloud account"]
-    S --> D["Data in cloud storage"]
-    C --> D
-```
+**Serverless** runs in Databricks’ cloud account. Databricks starts and sizes the machines. This is what you use on Free Edition.
 
-<details>
-<summary><b>Settings you choose on classic compute</b></summary>
+**Classic compute** runs in your cloud account. In a paid workspace such as Azure Databricks, your team chooses the following settings.
 
-| Setting | What it decides |
+| Classic setting | Decision |
 |---|---|
-| Single node or multi node | Whether there are separate workers |
-| Fixed size or autoscaling | Whether the number of workers changes with the load |
-| Runtime version | Which Spark and library versions you get. A long-term support (LTS) release changes less often |
-| Access mode | **Standard** can be shared by users with isolation; **Dedicated** belongs to one user or group |
-| Auto-termination | How long it may sit idle before it stops |
+| Nodes and size | Use a single node or a driver with workers. Fix the worker count or let it scale. |
+| Databricks Runtime | Choose a version of Spark, Delta Lake and bundled libraries. Long-term support (LTS) releases change less often. |
+| Access mode | Standard isolates users on shared compute. Dedicated assigns compute to a user or group. |
+| Auto-termination | Set how long idle compute can run before it stops. |
 
-Databricks bills use in **DBUs**, a unit of processing. On classic compute your cloud provider also bills the machines.
-
-</details>
-
-A common cost rule: don't run a scheduled job on an all-purpose cluster that stays on all day.
+Databricks measures usage in Databricks units (DBUs). With classic compute, your cloud provider also bills for machines. A job cluster that ends with the run avoids keeping idle machines on all day.
 
 ## What you need
 
@@ -70,8 +51,6 @@ A common cost rule: don't run a scheduled job on an all-purpose cluster that sta
 - A new notebook connected to **Serverless**.
 
 Free Edition has serverless compute only, so classic clusters are explained here but not created.
-
----
 
 ## Exercise
 
@@ -81,9 +60,7 @@ Free Edition has serverless compute only, so classic clusters are explained here
 
 `spark.range` makes a numbered table without any files. You make 10 million rows, group them into 5 categories, and add them up.
 
-1. Run **Cell 01**. It defines the data.
-
-**Cell 01 · Define 10 million rows**
+1. Run **Cell 01 · Define 10 million rows**
 
 ```python
 from pyspark.sql import functions as F
@@ -95,9 +72,7 @@ orders = (spark.range(0, 10_000_000)
 
 **Expected:** the cell finishes almost at once. Nothing has been computed yet: Spark only recorded the steps. This is **lazy evaluation**.
 
-2. Run **Cell 02**. It asks for a result, so Spark now does the work.
-
-**Cell 02 · Add the amounts by category**
+2. Run **Cell 02 · Add the amounts by category**
 
 ```python
 totals = orders.groupBy("category").agg(F.sum("amount").alias("total")).orderBy("category")
@@ -106,9 +81,7 @@ display(totals)
 
 **Expected:** 5 rows, each with a total of 20,000,000. An operation that asks for a result is an **action**; the earlier steps are **transformations**.
 
-3. Run **Cell 03**. It shows the plan Spark made.
-
-**Cell 03 · Show the plan**
+3. Run **Cell 03 · Show the plan**
 
 ```python
 totals.explain()
@@ -131,9 +104,7 @@ Different work needs different compute. You look at what your workspace offers.
 
 **Expected:** one small warehouse. A **SQL warehouse** is compute made for SQL queries and dashboards.
 
-4. Run **Cell 04** in the notebook. It shows the Spark version you run on.
-
-**Cell 04 · Show the Spark version**
+4. In the notebook, run **Cell 04 · Show the Spark version**
 
 ```python
 print(spark.version)
@@ -146,7 +117,7 @@ print(spark.version)
 <details>
 <summary><b>Creating a classic cluster (Azure Databricks)</b></summary>
 
-On a paid workspace, **Compute** has a **Create compute** button. The choices that matter most are the runtime version (pick a long-term support, LTS, release), the node type, the number of workers or autoscaling range, and **auto-termination** after idle minutes. Always set auto-termination. Classic clusters cost money while they run.
+On a paid workspace, open **Compute** → **Create compute** to see runtime, node type and worker settings. Set auto-termination to limit idle charges.
 
 Classic compute also gives you the **Spark UI**, with jobs, stages, and tasks. Serverless compute does not; use the query profile instead, shown in Chapter 11.
 
@@ -179,3 +150,7 @@ No. Servers exist, but Databricks starts, sizes, and stops them for you.
 - [Compute](https://docs.databricks.com/aws/en/compute/)
 - [Serverless compute limitations](https://docs.databricks.com/aws/en/compute/serverless/limitations)
 - [High-level architecture](https://docs.databricks.com/aws/en/getting-started/high-level-architecture)
+
+---
+
+**Next** · [02.03 — Working with notebooks](../03_working_with_notebooks/lesson.md)

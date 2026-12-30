@@ -2,38 +2,35 @@
 
 **Free Edition**
 
-## A different limit for the test run
+## Can you test a stricter limit without editing the notebook?
 
-The quality check expects at least 1,000 order lines. A test with a small file needs a lower limit, and someone edits the notebook, then forgets to change it back. How do you change a job's behaviour without editing code, and run it on time without a person?
+Silver has **1,000** order lines. The daily job should pass, but a test that asks for one more line should fail.
 
-| Run | Minimum lines wanted | Where to set it |
-|---|---:|---|
-| Daily run | 1,000 | Job parameter default |
-| One-off test | 10 | At run time |
+A **job parameter** supplies an input to the run. The `check_quality` notebook reads `min_order_lines` through a widget. A **task parameter** belongs to one task.
 
-## The big picture
+| Run | Minimum requested | Actual | Result |
+|---|---:|---:|---|
+| Saved default | 1,000 | 1,000 | Pass |
+| One-time override | 1,001 | 1,000 | Expected failure |
 
-A **job parameter** is a named value set on the job, which tasks can read. A **trigger** starts a run: on a schedule, when files arrive, when a table changes, or by hand. A **condition task** chooses a branch.
+## Pass the result to the next task
+
+A **task value** is an output from a running task. After a successful check, `has_quarantine` reads `{{tasks.check_quality.values.quarantine_rows}}`. In this project the value is **20**.
 
 ```mermaid
-flowchart LR
-    T["Trigger"] --> J["Job with parameters"] --> C["check_quality"] --> I{"Any quarantined rows?"}
-    I -->|true| N["report_quarantine"]
+flowchart TD
+    Q["check_quality · success"] --> C{"has_quarantine · count > 0?"}
+    C -->|True · 20| R["Run report_quarantine"]
+    C -->|False · 0| S["Skip report_quarantine"]
 ```
 
-| Value | Set on | Read in a notebook with |
-|---|---|---|
-| Job parameter | The whole job | A widget |
-| Task parameter | One task | A widget |
-| Task value | A running task | A later task reads it |
+A **trigger** starts the job. First test the values by hand. Then set a daily schedule and pause it after checking the next run time.
 
 ## What you need
 
 - A Databricks Free Edition workspace.
 - The job `ecomsphere_daily` from [10.01](../01_jobs_and_task_dependencies/lesson.md), with its five tasks and the EcomSphere tables. This is part of the EcomSphere project, so complete 10.01 first.
 - A new notebook for the report task.
-
----
 
 ## Exercise
 
@@ -59,7 +56,7 @@ The notebook `10_check_quality` already reads a widget named `min_order_lines`. 
 
 **Work in** · Job page
 
-Predict: what happens if the job demands 1,001 lines?
+This run deliberately fails. Check whether the override changes the saved default.
 
 1. Open the menu next to **Run now** and choose **Run now with different settings**.
 2. Set `min_order_lines` to `1001` and run.
@@ -179,3 +176,7 @@ No, they are text. Convert them, as `int(...)` does in the check notebook.
 - [Task values](https://docs.databricks.com/aws/en/jobs/task-values)
 - [If/else condition task](https://docs.databricks.com/aws/en/jobs/tasks/if-else)
 - [Triggers](https://docs.databricks.com/aws/en/jobs/triggers)
+
+---
+
+**Next** · [10.03 — Reliability and operational monitoring](../03_reliability_and_monitoring/lesson.md)

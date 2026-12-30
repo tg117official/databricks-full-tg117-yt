@@ -2,39 +2,28 @@
 
 **Free Edition**
 
-## Five copies of one notebook
+## Five cities, five copies of a notebook?
 
-A team copies a sales notebook for each of 5 cities and edits the city name in each copy. A fix must then be made 5 times, and one copy is always missed. How do you run one notebook for any city?
+EcomSphere keeps one copy per city. A bug means five edits. A **parameter** lets you change the city while keeping one copy of the code.
 
-| Approach | Notebooks to fix after a bug |
-|---|---:|
-| One copy for each city | 5 |
-| One notebook with a parameter | 1 |
+A **notebook** is a document made of runnable **cells**. A **widget** is the box at the top where you enter a parameter by hand. In a scheduled run, a job can supply the value to the notebook task.
 
-## The big picture
+![The same six orders give Pune 3 orders worth 10,800 and Delhi 2 orders worth 1,200. Only the city parameter changes.](assets/city-widget.svg)
 
-A **widget** is an input box at the top of a notebook. Its value is a **parameter** that the code reads. A job can set the same parameter.
+## How Python and SQL share data
 
-```mermaid
-flowchart LR
-    W["Widget: city"] --> N["One notebook"] --> R["Result for that city"]
-    J["Job parameter"] --> N
-```
-
-| Term | Meaning |
+| Notebook feature | Purpose |
 |---|---|
-| **Spark session** (`spark`) | The entry point to Spark, already created in a notebook |
-| **Magic command** | A first line such as `%sql` that changes what a cell does |
-| `display` | Shows a result as a table that you can sort and chart |
+| **Spark session** (`spark`) | Gives your notebook access to Spark. Variables and temporary views last for the session. |
+| **Magic command** | Changes what a cell does. For example, `%sql` runs SQL in a Python notebook. |
+| `display` | Shows rows in a table you can sort or chart. |
 
-A **notebook** is a document made of **cells**. It has one default language, and a cell can use another. Variables and temporary views live in your **session**, which ends when you detach or the compute stops.
+Each notebook has a default language. You can change it for individual cells. Detaching or stopping compute can end the session.
 
 ## What you need
 
 - A Databricks Free Edition workspace.
 - A new notebook with the default language **Python**, connected to **Serverless**.
-
----
 
 ## Exercise
 
@@ -44,9 +33,7 @@ A **notebook** is a document made of **cells**. It has one default language, and
 
 One notebook can use more than one language. A **temporary view** is a named query that lasts for your session, so SQL can read a DataFrame that Python made.
 
-1. Run **Cell 01**. It makes 6 orders and names them as a view.
-
-**Cell 01 · Create orders and a temporary view**
+1. Run **Cell 01 · Create orders and a temporary view**
 
 ```python
 orders = spark.createDataFrame(
@@ -92,9 +79,7 @@ Totals include every order in this practice data.
 
 You add a widget named `city`. Its default value is `Pune`, which has 3 orders worth 10,800.
 
-1. Run **Cell 04**. It creates the widget.
-
-**Cell 04 · Create the city widget**
+1. Run **Cell 04 · Create the city widget**
 
 ```python
 dbutils.widgets.text("city", "Pune", "City")
@@ -102,9 +87,7 @@ dbutils.widgets.text("city", "Pune", "City")
 
 **Expected:** a **City** box at the top of the notebook.
 
-2. Run **Cell 05**. It reads the value and filters the orders.
-
-**Cell 05 · Filter by the parameter**
+2. Run **Cell 05 · Filter by the parameter**
 
 ```python
 from pyspark.sql import functions as F
@@ -121,9 +104,7 @@ print(city, city_orders.count(), city_orders.agg(F.sum("amount")).first()[0])
 
 **Expected:** `Delhi 2 1200`. The code did not change.
 
-5. Run **Cell 06**. It uses the parameter in SQL.
-
-**Cell 06 · Use the parameter in SQL**
+5. Run **Cell 06 · Use the parameter in SQL**
 
 ```python
 display(spark.sql(
@@ -139,12 +120,10 @@ display(spark.sql(
 
 **Work in** · Notebook · **Cell 07**
 
-A job could pass a city that has no orders, and the notebook would report success with 0 rows. You make it stop instead.
+A job could report success for a city with no orders. **Cell 07 deliberately fails** for Chennai so the missing data is visible.
 
 1. Type `Chennai` in the **City** box.
-2. Run **Cell 07**.
-
-**Cell 07 · Fail on an unknown city**
+2. Run **Cell 07 · Fail on an unknown city**
 
 ```python
 city = dbutils.widgets.get("city")
@@ -211,3 +190,7 @@ No. It stores a query, not data, and it disappears when your session ends.
 - [Widgets](https://docs.databricks.com/aws/en/notebooks/widgets)
 - [Parameter markers](https://docs.databricks.com/aws/en/sql/language-manual/sql-ref-parameter-marker)
 - [Develop code in notebooks](https://docs.databricks.com/aws/en/notebooks/notebooks-code)
+
+---
+
+**Next** · [03.01 — Unity Catalog architecture](../../03_unity_catalog/01_unity_catalog_architecture/lesson.md)

@@ -2,92 +2,60 @@
 
 **Concept**
 
-## Start here
+## Why do two reports disagree?
 
-**Databricks** is a cloud platform for data and AI. You use it to bring data in, process it, manage who can see it, and serve it to reports and applications.
+**Databricks** is a cloud platform where teams bring data together, process it and control who can use it for reports and AI.
 
-In this course you build one project for **EcomSphere**, an online shop. Order, customer, and product files become trusted tables and then a sales dashboard.
+EcomSphere is an online shop. A customer returns an order worth **700**. The team updates the sales file, but the report still shows yesterday’s total.
 
-```mermaid
-flowchart LR
-    S["Source files"] --> I["Ingest"] --> B["Bronze: as received"] --> Sv["Silver: cleaned"] --> G["Gold: ready to report"] --> R["SQL and dashboard"]
-```
+| Where you look | Before the return | After the return |
+|---|---:|---:|
+| File in the data lake | 4,900 | **4,200** |
+| Report in the warehouse | 4,900 | **4,900** |
 
-Databricks is built around a design called the **lakehouse**. This topic shows the problem that design solves.
+Both teams did the arithmetic correctly. They read different copies. How can they use the same corrected sales data?
 
-| Term | Meaning | Example |
+## Why teams used two systems
+
+The shop’s order database handles individual transactions. This is **online transaction processing (OLTP)**. A sales report has a different job. It reads many orders to answer one question.
+
+| Design | What it holds | What the team needs to watch |
 |---|---|---|
-| **Source (OLTP) system** | A database that runs the business, one transaction at a time | The shop's order database |
-| **Structured data** | Rows and columns with fixed types | An orders table |
-| **Semi-structured data** | Data with named fields that can vary | A JSON click event |
-| **Unstructured data** | No fields to query directly | A product photo |
-| **Storage** | Where data is kept | Cloud object storage |
-| **Compute** | Machines that process data | A cluster or a SQL warehouse |
+| **Data warehouse** | Tables shaped for fast SQL reports | Preparing every new kind of raw data takes work |
+| **Data lake** | Low-cost storage for files of many kinds | Plain files alone cannot protect a whole table during a write |
+| **Lakehouse** | Files with a reliable table layer | Teams still need shared rules and permissions |
 
-## Two copies of the same sales, two answers
+Warehouses work well for **structured** rows like orders. A lake also holds **semi-structured** JSON events and **unstructured** product photos. Modern warehouses can handle more formats too.
 
-EcomSphere keeps orders in a warehouse for reports, and raw files in a data lake for data science. A late correction reaches only one copy, and the two now differ by 700. Why did platforms end up with two copies, and how can one be enough?
+To use both systems, teams often copy cleaned data into a warehouse. Each copy needs access rules. If the copy job fails, the report falls behind.
 
-| System | Revenue for the same day |
-|---|---:|
-| Warehouse | 4,900 |
-| Data lake | 4,200 |
-
-## The big picture
-
-| Platform | What it is | Good at | Struggles with |
-|---|---|---|---|
-| **Data warehouse** | A database built for analysis, with tables and a fixed schema | Fast, trusted SQL reports | Keeping very large raw files and images at low cost |
-| **Data lake** | Files of any kind in cheap cloud storage | Scale, variety, machine learning | Plain files have no transactions; easy to fill with data nobody trusts |
-| **Lakehouse** | Lake storage with a table layer that adds warehouse guarantees | One copy for reports and data science | Needs good governance and design, like any platform |
+## Follow the 700 return
 
 ```mermaid
 flowchart TD
-    subgraph Two["Two-system design"]
-        S1["Sources"] --> L1["Data lake"] --> W1["Data warehouse"] --> R1["Reports"]
-        L1 --> M1["Data science"]
-    end
-    subgraph One["Lakehouse"]
-        S2["Sources"] --> H["Lake storage + table layer"]
-        H --> R2["Reports"]
-        H --> M2["Data science"]
-    end
+    A["Return of 700"] --> B["Lake file · 4,200"]
+    B -. "Copy delayed" .-> C["Warehouse · 4,900"]
+    A --> D["Shared Delta table · 4,200"]
+    D --> E["SQL report · 4,200"]
+    D --> F["Analysis · 4,200"]
 ```
 
-## What went wrong with two systems
+With two copies, the team must rerun the copy and check both totals. With a shared table, both teams can read the corrected **4,200** on their next query.
 
-The warehouse came first. It handles structured business data well. Then data grew in volume and variety: clicks, logs, images, events. Lakes stored it cheaply, but plain files have gaps:
+## What makes the shared table reliable?
 
-- A job that fails halfway leaves half-written data.
-- Two writers can overwrite each other.
-- Changing one row means rewriting files by hand.
-- Nothing stops a wrong type or a missing column.
+**Delta Lake** adds table rules and a history of changes to files in cloud storage.
 
-Modern warehouses handle more kinds of data than early ones. Still, many teams copied a cleaned part of the lake into a warehouse. Now there are two copies, two sets of permissions, and a pipeline between them that can fail.
-
-## What the lakehouse adds
-
-The **table layer**, such as Delta Lake, keeps the data in open files and adds:
-
-| Addition | Fixes |
+| Risk with plain files | What Delta Lake adds |
 |---|---|
-| Transactions | Half-written and clashing writes |
-| Schema enforcement | Wrong types and columns |
-| Updates, deletes, merges | Hand-rewriting files |
-| Table history | No way to see or undo a change |
+| A job stops halfway or two writes clash | Transactions publish complete changes and detect conflicts |
+| A file has an unexpected column or type | Schema checks catch incompatible writes |
+| One order needs a correction | Update, delete and merge operations handle the file changes |
+| A report changed unexpectedly | Table history helps you trace a change and recover earlier data while it is available |
 
-A **catalog** on top gives one place for permissions and lineage.
+A **catalog** manages access and tracks where data came from. Teams can still make copies when needed.
 
-A lakehouse doesn't remove every copy. It removes the copy that exists only to move data between a lake and a warehouse.
-
-## Worked example
-
-A customer returns a 700 order on the next day.
-
-| Design | Steps to correct every report |
-|---|---|
-| Lake plus warehouse | Fix the lake file, rerun the copy, check both |
-| Lakehouse | Update one table; every reader sees the new version |
+In this course, you’ll turn customer, product and order files into a sales dashboard. First, see how the tables stay available when the machines doing the work stop.
 
 ## Check your understanding
 
@@ -115,3 +83,7 @@ It is a design. Databricks is one platform that implements it, and others offer 
 
 - [What is a data lakehouse?](https://docs.databricks.com/aws/en/lakehouse/)
 - [Delta Lake on Databricks](https://docs.databricks.com/aws/en/delta/)
+
+---
+
+**Next** · [01.02 — Understanding Databricks](../02_understanding_databricks/lesson.md)

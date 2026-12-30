@@ -2,58 +2,41 @@
 
 **Free Edition**
 
-## The notebook that must run in the right order
+## What happens if Gold runs first?
 
-A notebook builds Silver from Bronze and Gold from Silver. Someone runs the Gold cell first, and it reports the 3 rows from yesterday instead of today's 5. How do you describe the tables you want and let the platform work out the order?
+Yesterday’s clean table is still there. If a notebook totals it before refreshing Silver, the report can look correct while using old orders.
 
-| Cell order | Rows in Gold input |
-|---|---:|
-| Silver, then Gold | 5 |
-| Gold before Silver | 3, yesterday's |
+Today’s input has **5 orders**. One is negative. Both approaches should keep **4 orders** and return **3 city totals**.
 
-## The big picture
+## Who decides what runs first?
 
-**Imperative** code says how and in what order to do each action. **Declarative** code says what each table should contain. **Lakeflow Spark Declarative Pipelines** reads those definitions, finds which table depends on which, and runs them in that order.
-
-```mermaid
-flowchart LR
-    R["raw_orders"] --> S["orders_clean"] --> G["city_sales"]
-```
-
-| | Notebook (imperative) | Pipeline (declarative) |
+| Decision | Imperative notebook | Declarative pipeline |
 |---|---|---|
-| You write | Reads, transforms, writes | A function that returns each table |
-| Order | The order you run cells | Worked out from what each table reads |
-| Rerun and retry | You handle it | The pipeline handles much of it |
+| What you write | Read, filter, write and group in order | Define the result of each dataset |
+| How order is chosen | You run the cells in sequence | Lakeflow follows the tables each definition reads |
+| What happens on a retry | You decide which cells to repeat | The pipeline manages execution and retries many failures |
 
-The older name **Delta Live Tables (DLT)** still appears in articles and code. New code imports `pyspark.pipelines`.
+![Both paths filter five orders down to four and return three totals. The pipeline defines city_sales first but builds orders_clean first.](assets/execution-order.svg)
 
-| Who | Manages |
-|---|---|
-| A **Lakeflow pipeline** | The datasets and the order between them |
-| A **Lakeflow job** (Chapter 10) | Broad tasks, such as run this pipeline, then this notebook |
+**Lakeflow Spark Declarative Pipelines** can build `orders_clean` first even when the code defines `city_sales` first. The dependency comes from the read inside `city_sales`.
 
-A pipeline runs on its own compute. It retries many failures, but it can't fix bad code or bad data.
+The older name is **Delta Live Tables (DLT)**. This lab uses `pyspark.pipelines`. A pipeline runs on its own compute and manages datasets. **Lakeflow Jobs** can coordinate a pipeline with other tasks, such as a notebook. Bad code and bad input still need a fix.
 
 ## What you need
 
 - A Databricks Free Edition workspace.
 - A new notebook for the imperative version.
-- Free Edition allows one active pipeline of each type, so delete the lab pipeline when you finish.
-
----
+- Free Edition allows one active pipeline of each type, so delete this lab pipeline after checking its output and before creating the next one.
 
 ## Exercise
 
-### Step 1 — Approach 1: a notebook
+### Step 1 — Approach 1 · A notebook
 
 **Work in** · Notebook · **Cells 01–03**
 
 You build three tables: 5 raw orders, the valid ones, and a total by city. One order has a negative amount.
 
-1. Run **Cell 01**. It creates the raw orders.
-
-**Cell 01 · Create raw orders**
+1. Run **Cell 01 · Create raw orders**
 
 ```python
 spark.sql("CREATE SCHEMA IF NOT EXISTS workspace.tg117_0901")
@@ -63,9 +46,7 @@ spark.createDataFrame(
 ).write.mode("overwrite").saveAsTable("workspace.tg117_0901.raw_orders")
 ```
 
-2. Run **Cell 02**. It builds the clean table.
-
-**Cell 02 · Build the clean table**
+2. Run **Cell 02 · Build the clean table**
 
 ```python
 (spark.table("workspace.tg117_0901.raw_orders")
@@ -73,9 +54,7 @@ spark.createDataFrame(
     .write.mode("overwrite").saveAsTable("workspace.tg117_0901.notebook_orders_clean"))
 ```
 
-3. Run **Cell 03**. It builds the total.
-
-**Cell 03 · Build the city totals**
+3. Run **Cell 03 · Build the city totals**
 
 ```python
 (spark.table("workspace.tg117_0901.notebook_orders_clean")
@@ -103,7 +82,7 @@ A pipeline has source files that define tables, and settings that say where to c
 
 4. If the editor asks how to start, choose to start with an empty Python file.
 
-### Step 3 — Approach 2: define the tables
+### Step 3 — Approach 2 · Define the tables
 
 **Work in** · Pipeline source file · **Cell 04**
 
@@ -142,14 +121,15 @@ def orders_clean():
 display(spark.table("workspace.tg117_0901.city_sales").orderBy("city"))
 ```
 
-**Expected:** Delhi 500, Mumbai 2500, Pune 10500, the same as the notebook.
+**Expected:** the three city totals match the notebook.
 
-**Check your result.**
+| Result to compare | Notebook | Pipeline |
+|---|---:|---:|
+| Delhi | 500 | 500 |
+| Mumbai | 2,500 | 2,500 |
+| Pune | 10,500 | 10,500 |
 
-| | Notebook | Pipeline |
-|---|---|---|
-| Totals | Same | Same |
-| You chose the order | Yes | No |
+Both exclude `O4`. The difference is who works out the order of execution.
 
 <details>
 <summary><b>Restart the lab</b></summary>
@@ -194,3 +174,7 @@ No. A job can run both. Pipelines suit table definitions; notebooks suit one-off
 - [Lakeflow Spark Declarative Pipelines](https://docs.databricks.com/aws/en/ldp/)
 - [Python reference](https://docs.databricks.com/aws/en/ldp/developer/python-ref)
 - [Pipeline editor](https://docs.databricks.com/aws/en/ldp/multi-file-editor)
+
+---
+
+**Next** · [09.02 — Building declarative pipelines](../02_building_declarative_pipelines/lesson.md)

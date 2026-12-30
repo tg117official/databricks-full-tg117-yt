@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="286" viewBox="0 0 880 286" role="img" aria-labelledby="title desc">
+<title id="title">drop-result</title><desc id="desc">After dropping orders, the CSV still holds O1 to O3. The Pune view still exists but has lost its source.</desc>
+<rect width="880" height="286" rx="16" fill="#f5f8fc"/>
+<g font-family="Arial, sans-serif">
+<text x="32" y="113" font-size="21" fill="#123247" font-weight="700" text-anchor="start">orders.csv</text>
+<rect x="213" y="78" width="270" height="55" rx="10" fill="#e1ebf4"/>
+<text x="348" y="113" font-size="21" fill="#213f55" font-weight="700" text-anchor="middle">O1, O2, O3</text>
+<path d="M493 105L560 105" stroke="#59748a" stroke-width="3"/>
+<path d="M551 99l10 6 -10 6Z" fill="#59748a"/>
+<rect x="570" y="78" width="282" height="55" rx="10" fill="#d1f1ec"/>
+<text x="711" y="113" font-size="21" fill="#006e77" font-weight="700" text-anchor="middle">O1, O2, O3</text>
+<text x="32" y="180" font-size="21" fill="#123247" font-weight="700" text-anchor="start">orders</text>
+<rect x="213" y="145" width="270" height="55" rx="10" fill="#e1ebf4"/>
+<text x="348" y="180" font-size="21" fill="#213f55" font-weight="700" text-anchor="middle">O1, O2, O3, O4</text>
+<path d="M493 172L560 172" stroke="#59748a" stroke-width="3"/>
+<path d="M551 166l10 6 -10 6Z" fill="#59748a"/>
+<rect x="570" y="145" width="282" height="55" rx="10" fill="#fae7c7"/>
+<text x="711" y="180" font-size="21" fill="#93441b" font-weight="700" text-anchor="middle">Table dropped</text>
+<text x="32" y="247" font-size="21" fill="#123247" font-weight="700" text-anchor="start">pune_orders</text>
+<rect x="213" y="212" width="270" height="55" rx="10" fill="#e1ebf4"/>
+<text x="348" y="247" font-size="21" fill="#213f55" font-weight="700" text-anchor="middle">O1, O3, O4</text>
+<path d="M493 239L560 239" stroke="#59748a" stroke-width="3"/>
+<path d="M551 233l10 6 -10 6Z" fill="#59748a"/>
+<rect x="570" y="212" width="282" height="55" rx="10" fill="#fae7c7"/>
+<text x="711" y="247" font-size="21" fill="#93441b" font-weight="700" text-anchor="middle">Source missing</text>
+<text x="348" y="48" font-size="22" fill="#213f55" font-weight="700" text-anchor="middle">Before DROP TABLE</text>
+<text x="711" y="48" font-size="22" fill="#213f55" font-weight="700" text-anchor="middle">After DROP TABLE</text>
+</g>
+</svg>

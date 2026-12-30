@@ -2,39 +2,33 @@
 
 **Free Edition**
 
-## Files on a laptop that nobody else can run
+## Can a teammate run your sales calculation?
 
-A new EcomSphere engineer keeps scripts on a laptop, so a teammate can't run or review them. A shared workspace holds the code, the compute, and the data in one place. How do you set one up and prove that it runs?
+A script on one laptop depends on that laptop. A **Databricks workspace** gives your team a web application where you can share notebooks and run them with the right permissions.
 
-| Where the work lives | Teammate can run it | Has compute |
-|---|---|---|
-| Scripts on one laptop | No | Only the laptop's |
-| Notebook in a workspace | Yes | Yes |
+Your first check is small. Can the notebook add **1,500 + 500 + 9,000** and return **11,000**?
 
-## The big picture
-
-A **workspace** is the web application where your team does Databricks work. **Free Edition** is a no-cost version with limited, fully managed compute.
+## Find your way around the workspace
 
 ```mermaid
-flowchart LR
-    S["Sign up"] --> W["Workspace"] --> F["Folder"] --> N["Notebook"] --> R["Run a cell"]
+flowchart TD
+    W["Workspace home"] --> N["Workspace · code"]
+    W --> C["Catalog · data"]
+    W --> P["Compute · processing"]
+    N --> F["tg117 / 01_first_notebook"]
+    C --> M["Tables and files"]
+    P --> S["Serverless"]
 ```
 
-| Where you work | What you do there |
+| In the sidebar | What you do there |
 |---|---|
-| **Workspace** browser | Keep folders, notebooks, and Git folders |
-| **Notebook** | Write and run code |
-| **Catalog** | Find tables and files |
-| **Compute** | See what runs your code |
-| **Jobs & Pipelines** | Schedule work |
-| **SQL Editor** | Run SQL queries |
+| **Workspace** | Organize notebooks and Git folders. A notebook holds the code you run. |
+| **Catalog** | Browse data in Catalog Explorer. Unity Catalog keeps names and permissions in a **metastore**. The files live in storage. |
+| **Compute** | See what runs your code. Free Edition manages the machines for you. |
+| **Jobs & Pipelines** | Schedule work and inspect runs. |
+| **SQL Editor** | Run SQL queries. |
 
-| Level | What it is |
-|---|---|
-| **Account** | Your organization's top level: users, billing, and workspaces |
-| **Workspace** | Where a team organizes its work |
-| **Metastore** | Unity Catalog's record of catalogs and tables, shared by workspaces in a region |
-| **Compute** and **storage** | The machines that run work and the place data is kept. Neither is inside your notebook |
+Start with your free account, create the `tg117` folder and run two cells. Connecting Git is optional.
 
 ## What you need
 
@@ -43,8 +37,6 @@ flowchart LR
 - Optional, for Step 4: a public or private Git repository that you can read.
 
 Free Edition is for learning, not for commercial work. It has a daily usage quota; if compute stops, continue after the quota resets.
-
----
 
 ## Exercise
 
@@ -106,9 +98,9 @@ df = spark.createDataFrame(orders, "order_id STRING, amount INT")
 print(df.agg({"amount": "sum"}).first()[0])
 ```
 
-**Expected:** 11000.
+**Expected:** `11000`. The notebook ran on serverless compute.
 
-### Step 4 — Connect a Git repository
+### Step 4 — Connect a Git repository (optional)
 
 **Work in** · Workspace browser
 
@@ -146,7 +138,9 @@ Delete the `tg117` folder and the Git folder from the Workspace browser, then st
 <details>
 <summary><b>Workspace, account, and metastore</b></summary>
 
-An **account** is the top level of a Databricks customer. It can hold many workspaces, for example one for development and one for production. A **metastore** holds the catalog of data that workspaces in a region share. Free Edition gives you one workspace and one metastore, and no account console.
+An **account** groups users, billing and workspaces. A team might have separate workspaces for development and production. Workspaces in a region can share a metastore.
+
+Free Edition provides one workspace and one metastore without an account console.
 
 </details>
 
@@ -170,3 +164,7 @@ No. A trial gives paid features for a limited time. Free Edition has no time lim
 - [Free Edition limitations](https://docs.databricks.com/aws/en/getting-started/free-edition-limitations)
 - [Git folders](https://docs.databricks.com/aws/en/repos/git-operations-with-repos)
 - [Notebooks](https://docs.databricks.com/aws/en/notebooks/)
+
+---
+
+**Next** · [02.02 — Compute architecture](../02_compute_architecture/lesson.md)

@@ -2,54 +2,59 @@
 
 **Free Edition**
 
-## Reading every file to find one city
+## Which files could contain Pune orders?
 
-A query asks for one city's orders, but each of the 4 files holds rows of every city, so all 4 files are read to return a quarter of the rows. How do you lay out data so that a query skips the files it does not need?
+A report asks for Pune’s **250,000 orders** out of one million. When every file mixes all four cities, the engine may need to check every file.
 
-| Layout | Files that may hold Pune | Files read for Pune |
-|---|---:|---:|
-| Cities mixed in every file | 4 of 4 | 4 |
-| Each city's rows together | 1 of 4 | 1 |
+Delta can use a column’s smallest and largest values in each file to rule out files. This is **data skipping**.
 
-## The big picture
+## Test the filter `city = 'Pune'`
 
-For each file, Delta keeps **statistics** such as the smallest and largest value of a column. A query skips a file whose range can't match its filter. This is **data skipping**. A good layout keeps similar values in the same files.
+This four-file example illustrates the decision. The lab table may fit in a single file.
+
+| File | Minimum city | Maximum city | Could it contain Pune? |
+|---|---|---|---|
+| A | Chennai | Chennai | Skip |
+| B | Delhi | Delhi | Skip |
+| C | Mumbai | Mumbai | Skip |
+| D | Pune | Pune | **Read** |
+
+If every file ranged from Chennai to Pune, all four would be candidates. A range can rule out a value even when it cannot prove that value exists.
+
+## How partition pruning differs
+
+Partition pruning uses a partition value to exclude whole folders before opening the files.
 
 ```mermaid
-flowchart LR
-    Q["WHERE city = 'Pune'"] --> S{"Could this file hold Pune?"}
-    S -->|yes| R["Read it"]
-    S -->|no| K["Skip it"]
+flowchart TD
+    T["orders_partitioned"] --> P["Pune · read"]
+    T --> D["Delhi · skip"]
+    T --> C["Chennai · skip"]
+    T --> M["Mumbai · skip"]
 ```
 
-| Technique | How it groups data | Use today |
+| Technique | Layout | In this lab |
 |---|---|---|
-| **Partitioning** | One folder per value | Very large tables with a low-cardinality column |
-| **Z-ordering** | Sorts related values together during `OPTIMIZE` | Older tables |
-| **Liquid clustering** | Clusters by chosen keys, which you can change later | Recommended for new tables |
+| Partitioning | One folder per value. Best for large tables with few distinct values. | Inspect the partition filter |
+| Liquid clustering | Group related rows by keys you can change. Recommended for new tables. | Build a second table and change its keys |
+| Z-ordering | Bring related values together during `OPTIMIZE` on a table without liquid clustering | Example only |
 
-**Cardinality** is the number of different values in a column.
-
-Use either Z-ordering or liquid clustering on a table, not both. After you change clustering keys, existing files are rearranged only when they are optimized again. On a table as small as this lab's, expect little difference in speed.
+**Cardinality** is the number of distinct values. Liquid clustering replaces partitioning and Z-ordering on that table. Changing keys affects future writes and optimization. It does not instantly reorganize every old file.
 
 ## What you need
 
 - A Databricks Free Edition workspace.
 - A new notebook. **Cell 01** creates the data. For a cell marked SQL, switch the cell language to **SQL**.
 
----
-
 ## Exercise
 
-### Step 1 — Approach 1: partition the table
+### Step 1 — Approach 1 · Partition the table
 
 **Work in** · Notebook · **Cells 01–03**
 
 The data is 1 million orders across 4 cities.
 
-1. Run **Cell 01**. It creates the source data.
-
-**Cell 01 · Create 1 million orders**
+1. Run **Cell 01 · Create 1 million orders**
 
 ```python
 from pyspark.sql import functions as F
@@ -63,17 +68,13 @@ orders = (spark.range(0, 1_000_000)
     .withColumn("amount", (F.col("order_id") % 5000).cast("int")))
 ```
 
-2. Run **Cell 02**. It writes a table partitioned by city.
-
-**Cell 02 · Write a partitioned table**
+2. Run **Cell 02 · Write a partitioned table**
 
 ```python
 orders.write.mode("overwrite").partitionBy("city").saveAsTable("workspace.tg117_1102.orders_partitioned")
 ```
 
-3. Run **Cell 03**. It shows the query plan for one city.
-
-**Cell 03 · See partition pruning**
+3. Run **Cell 03 · See partition pruning**
 
 ```sql
 EXPLAIN SELECT SUM(amount) FROM workspace.tg117_1102.orders_partitioned WHERE city = 'Pune';
@@ -83,15 +84,13 @@ EXPLAIN SELECT SUM(amount) FROM workspace.tg117_1102.orders_partitioned WHERE ci
 
 Partitioning works here because there are 4 cities. Partitioning by `order_id` would make 1 million tiny folders.
 
-### Step 2 — Approach 2: liquid clustering
+### Step 2 — Approach 2 · Liquid clustering
 
 **Work in** · Notebook · **Cells 04–07**
 
 With clustering you name the columns that queries filter on. There are no folders, and you can change the columns later.
 
-1. Run **Cell 04**. It creates a clustered table.
-
-**Cell 04 · Create a clustered table**
+1. Run **Cell 04 · Create a clustered table**
 
 ```sql
 CREATE OR REPLACE TABLE workspace.tg117_1102.orders_clustered
@@ -108,9 +107,7 @@ orders.write.mode("append").saveAsTable("workspace.tg117_1102.orders_clustered")
 spark.sql("OPTIMIZE workspace.tg117_1102.orders_clustered")
 ```
 
-3. Run **Cell 06**. It shows the clustering columns.
-
-**Cell 06 · Show the table layout**
+3. Run **Cell 06 · Show the table layout**
 
 ```python
 display(spark.sql("DESCRIBE DETAIL workspace.tg117_1102.orders_clustered")
@@ -119,9 +116,7 @@ display(spark.sql("DESCRIBE DETAIL workspace.tg117_1102.orders_clustered")
 
 **Expected:** `clusteringColumns` lists `city` and `order_id`, and `partitionColumns` is empty.
 
-4. Run **Cell 07**. It queries one city.
-
-**Cell 07 · Query one city**
+4. Run **Cell 07 · Query one city**
 
 ```sql
 SELECT COUNT(*) AS orders, SUM(amount) AS total
@@ -140,9 +135,7 @@ WHERE city = 'Pune';
 
 Queries now filter on `amount` instead of `city`. With partitioning you would rewrite the whole table and its folders.
 
-1. Run **Cell 08**. It changes the clustering columns.
-
-**Cell 08 · Change the clustering keys**
+1. Run **Cell 08 · Change the clustering keys**
 
 ```sql
 ALTER TABLE workspace.tg117_1102.orders_clustered CLUSTER BY (amount);
@@ -203,3 +196,7 @@ No. Choose one.
 - [Liquid clustering](https://docs.databricks.com/aws/en/delta/clustering)
 - [Data skipping](https://docs.databricks.com/aws/en/delta/data-skipping)
 - [When to partition](https://docs.databricks.com/aws/en/tables/partitions)
+
+---
+
+**Next** · [11.03 — Compute and query optimization](../03_compute_and_query_optimization/lesson.md)

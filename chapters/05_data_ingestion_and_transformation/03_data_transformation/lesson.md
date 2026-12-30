@@ -2,40 +2,25 @@
 
 **Free Edition**
 
-## Revenue per city is 700 short
+## Where did 700 in sales go?
 
-A city report adds up to 3,700, but the orders add up to 4,400. One order belongs to a customer who is not in the customer table, and the join silently dropped it. How do you clean, combine, and total data without losing rows?
+EcomSphere has **4,400** in sales after removing cancelled orders. The city report shows **3,700**. Which line did the join lose?
 
-| Total | Amount |
-|---|---:|
-| All orders that were not cancelled | 4,400 |
-| Total of the city report | 3,700 |
+A Spark **transformation** produces a new DataFrame. Here you turn text into numbers, fill a missing quantity, calculate amounts and filter out cancelled orders. Then you join each order to a customer to find its city.
 
-## The big picture
+![O4 matches a customer with no city. O5 has no customer match. The left join keeps O5 and accounts for the missing 700.](assets/join-rows.svg)
 
-A **transformation** makes a new DataFrame from an old one. You filter rows, change types, add columns, fill missing values, join tables, and aggregate.
+| Report rule | Join | Orders kept | Revenue |
+|---|---|---:|---:|
+| Only customers we can identify | Inner | 3 | 3,700 |
+| Every qualifying order, even if the city is unknown | Left | 4 | **4,400** |
 
-```mermaid
-flowchart LR
-    O["orders"] --> C["Clean and cast"] --> F["Filter"] --> J["Join customers"] --> A["Total by city"]
-```
-
-| Data | One row represents | Why it exists |
-|---|---|---|
-| `orders` | One order, as text | Input |
-| `customers` | One customer | Adds the city |
-| City report | One city | Output |
-
-Before a join, check two things: what one row stands for, and whether the key is unique on the other side. A repeated key multiplies rows.
-
-A left join keeps unmatched orders, but it doesn't make them correct. The business decides whether they count, or wait until the customer is known.
+The customer key must be unique. Two matches for one order would count the sale twice. After the join, group by city to get one row per city.
 
 ## What you need
 
 - A Databricks Free Edition workspace.
 - A new notebook. **Cell 01** creates the data.
-
----
 
 ## Exercise
 
@@ -45,9 +30,7 @@ A left join keeps unmatched orders, but it doesn't make them correct. The busine
 
 The app sends every value as text. There are 5 orders, and `O3` is cancelled. One quantity is missing, and EcomSphere treats a missing quantity as 1.
 
-1. Run **Cell 01**. It creates both DataFrames.
-
-**Cell 01 · Create orders and customers**
+1. Run **Cell 01 · Create orders and customers**
 
 ```python
 from pyspark.sql import functions as F
@@ -78,9 +61,7 @@ display(clean)
 
 **Expected:** `O1` has amount 1000, and `O2` has quantity 1 and amount 1500.
 
-3. Run **Cell 03**. It removes cancelled orders and totals the rest.
-
-**Cell 03 · Filter and total**
+3. Run **Cell 03 · Filter and total**
 
 ```python
 valid = clean.where(F.col("status") != "cancelled")
@@ -89,15 +70,13 @@ print(valid.count(), valid.agg(F.sum("amount")).first()[0])
 
 **Expected:** `4 4400`.
 
-### Step 2 — Approach 1: inner join
+### Step 2 — Approach 1 · Inner join
 
 **Work in** · Notebook · **Cell 04**
 
 A **join** combines rows that share a key. `C9` is not in `customers`. Predict what an inner join does with order `O5`, worth 700.
 
-1. Run **Cell 04**. It joins and totals by city.
-
-**Cell 04 · Total by city with an inner join**
+1. Run **Cell 04 · Total by city with an inner join**
 
 ```python
 report = (valid.join(customers, "customer_id", "inner")
@@ -114,15 +93,13 @@ print(report.agg(F.sum("revenue")).first()[0])
 | `O1` | `C1` | Yes | Yes |
 | `O5` | `C9` | No | No |
 
-### Step 3 — Approach 2: keep every order
+### Step 3 — Approach 2 · Keep every order
 
 **Work in** · Notebook · **Cells 05–06**
 
 A **left join** keeps every row of the left side, and puts `NULL` where no match exists. You give both kinds of missing city a clear name.
 
-1. Run **Cell 05**. It builds the report with a left join.
-
-**Cell 05 · Total by city with a left join**
+1. Run **Cell 05 · Total by city with a left join**
 
 ```python
 report = (valid.join(customers, "customer_id", "left")
@@ -144,9 +121,7 @@ print(report.agg(F.sum("revenue")).first()[0])
 
 The total is 4400. `Unknown` holds `O4`, whose customer has no city, and `O5`, whose customer is missing.
 
-2. Run **Cell 06**. It lists the orders with no matching customer.
-
-**Cell 06 · Find unmatched orders**
+2. Run **Cell 06 · Find unmatched orders**
 
 ```python
 display(valid.join(customers, "customer_id", "left_anti"))
@@ -205,3 +180,7 @@ Arithmetic with `NULL` gives `NULL`. Fill or filter missing values before you ca
 
 - [Joins](https://docs.databricks.com/aws/en/transform/join)
 - [PySpark functions](https://docs.databricks.com/aws/en/pyspark/reference/functions/)
+
+---
+
+**Next** · [06.01 — Architecture and Bronze layer](../../06_medallion_architecture/01_architecture_and_bronze/lesson.md)

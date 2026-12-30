@@ -2,39 +2,34 @@
 
 **Free Edition**
 
-## A new order file every few minutes
+## Which files should the next run read?
 
-The order app drops a JSON file into a folder every few minutes. A job that reads the folder reads 2 files, then 3, then 4, loading the old ones again each time. How do you load each file once, however many arrive?
+A folder already contains two orders. Two more files arrive with three orders between them. Reading the whole folder again would repeat the first two orders.
 
-| Run | Files in the folder | Orders a folder read loads | New orders |
-|---|---:|---:|---:|
-| First | 1 | 2 | 2 |
-| Second | 2 | 3 | 1 |
+**Auto Loader** is the Databricks streaming source `cloudFiles`. It discovers new files and remembers progress across runs.
 
-## The big picture
+![Run 1 adds two orders. Run 2 loads one order from file 2 and two from file 3. A retry leaves the total at five.](assets/file-arrivals.svg)
 
-**Auto Loader** is a Databricks streaming source named `cloudFiles`. It finds new files in a folder and reads each of them once. It keeps two things:
-
-| Location | Holds |
-|---|---|
-| **Schema location** | The column names and types it found |
-| **Checkpoint** | Which files are already loaded |
+## What persists when the stream stops?
 
 ```mermaid
-flowchart LR
-    F["Volume folder: JSON files"] --> A["Auto Loader"] --> T["Bronze table"]
-    A --- S["Schema location"]
-    A --- C["Checkpoint"]
+flowchart TD
+    F["landing · JSON files"] --> A["Auto Loader"]
+    A --> S["schema · types"]
+    A --> C["checkpoint · progress"]
+    A --> T["orders_bronze"]
 ```
 
-Auto Loader handles one job, reading new files. Cleaning and publishing are still your code.
+The **schema location** keeps column names and types. The **checkpoint** tracks which files the stream has processed. The Delta table holds the rows.
+
+Use **`COPY INTO`** for a modest scheduled file load in SQL. Choose **Auto Loader** for growing folders and schema changes. Both leave the cleaning and reporting rules to your code.
+
+On Free Edition, `availableNow` processes the files waiting at the start of a run and then stops.
 
 ## What you need
 
 - A Databricks Free Edition workspace.
 - A new notebook. **Cell 01** creates the folders and the first file.
-
----
 
 ## Exercise
 
@@ -44,9 +39,7 @@ Auto Loader handles one job, reading new files. Cleaning and publishing are stil
 
 The first file holds 2 orders, one JSON object on each line.
 
-1. Run **Cell 01**. It creates the volume and the file.
-
-**Cell 01 · Create the landing folder and file 1**
+1. Run **Cell 01 · Create the landing folder and file 1**
 
 ```python
 spark.sql("CREATE SCHEMA IF NOT EXISTS workspace.tg117_0802")
@@ -63,9 +56,7 @@ dbutils.fs.put(f"{root}/landing/orders_01.json",
 
 The load reads JSON, records the source file, and writes a Delta table. JSON columns are read as text unless you ask Auto Loader to infer types.
 
-1. Run **Cell 02**. It defines the load.
-
-**Cell 02 · Define the Auto Loader load**
+1. Run **Cell 02 · Define the Auto Loader load**
 
 ```python
 from pyspark.sql import functions as F
@@ -86,9 +77,7 @@ def load_orders():
     print(spark.table("workspace.tg117_0802.orders_bronze").count())
 ```
 
-2. Run **Cell 03**.
-
-**Cell 03 · Run the first load**
+2. Run **Cell 03 · Run the first load**
 
 ```python
 load_orders()
@@ -96,9 +85,7 @@ load_orders()
 
 **Expected:** 2.
 
-3. Run **Cell 04**. It shows the loaded rows.
-
-**Cell 04 · Look at the table**
+3. Run **Cell 04 · Look at the table**
 
 ```python
 display(spark.table("workspace.tg117_0802.orders_bronze").orderBy("order_id"))
@@ -112,9 +99,7 @@ display(spark.table("workspace.tg117_0802.orders_bronze").orderBy("order_id"))
 
 Two more files arrive, with 1 order and 2 orders. Predict the count after the next run.
 
-1. Run **Cell 05**. It writes files 2 and 3.
-
-**Cell 05 · Add two files**
+1. Run **Cell 05 · Add two files**
 
 ```python
 dbutils.fs.put(f"{root}/landing/orders_02.json", '{"order_id":"O3","city":"Pune","amount":9000}\n', True)
@@ -122,9 +107,7 @@ dbutils.fs.put(f"{root}/landing/orders_03.json",
     '{"order_id":"O4","city":"Mumbai","amount":2500}\n{"order_id":"O5","city":"Delhi","amount":300}\n', True)
 ```
 
-2. Run **Cell 06**.
-
-**Cell 06 · Load the new files**
+2. Run **Cell 06 · Load the new files**
 
 ```python
 load_orders()
@@ -132,9 +115,7 @@ load_orders()
 
 **Expected:** 5. Only the two new files were read.
 
-3. Run **Cell 07**. It runs once more with no new file.
-
-**Cell 07 · Run with nothing new**
+3. Run **Cell 07 · Run with nothing new**
 
 ```python
 load_orders()
@@ -185,13 +166,6 @@ Both load each file once.
 
 </details>
 
-<details>
-<summary><b>Auto Loader or COPY INTO</b></summary>
-
-`COPY INTO` is a SQL command that suits scheduled loads of a modest number of files. Auto Loader scales to very many files, handles schema changes, and works as a stream. Databricks recommends Auto Loader for incremental file ingestion.
-
-</details>
-
 ## Check your understanding
 
 1. What are the schema location and the checkpoint for?
@@ -212,3 +186,7 @@ No. The default mode lists the folder.
 - [Auto Loader](https://docs.databricks.com/aws/en/ingestion/cloud-object-storage/auto-loader/)
 - [Auto Loader options](https://docs.databricks.com/aws/en/ingestion/cloud-object-storage/auto-loader/options)
 - [Schema inference and evolution](https://docs.databricks.com/aws/en/ingestion/cloud-object-storage/auto-loader/schema)
+
+---
+
+**Next** · [08.03 — Streaming reliability](../03_streaming_reliability/lesson.md)

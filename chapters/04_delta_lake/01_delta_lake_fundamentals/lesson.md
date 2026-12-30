@@ -2,55 +2,43 @@
 
 **Free Edition**
 
-## The load ran twice, and nothing says when
+## Four order lines became eight. Which write did it?
 
-A job appended the same 4 order lines twice to a Parquet folder. A report now counts 8 lines, and the files carry no record of which write added which. How do you store data so that every change is recorded and the true state is always known?
+A job writes the same four lines twice. Both a plain Parquet folder and a Delta table now return **8** rows. How can you find the second write and read the original **4**?
 
-| Writes to the folder | Order lines the report counts |
-|---|---:|
-| First write | 4 |
-| Accidental second write | 8 |
+**Parquet** stores data by column. **Delta Lake** keeps the data in Parquet files and adds a **transaction log**. Each committed change creates a numbered table version.
 
-## The big picture
+## What a Delta reader sees
 
-**Parquet** is a column-based file format. **Delta Lake** stores the same Parquet files and adds a **transaction log**: a folder named `_delta_log` with one numbered file for each change. Each change creates a new **table version**.
+These are short labels for the files in the exercise. The actual file names are longer.
 
 ```mermaid
-flowchart LR
-    W["Write"] --> P["New Parquet files"]
-    P --> L["New entry in _delta_log"]
-    L --> R["Readers follow the log to find the files"]
+flowchart TD
+    D["delta/"] --> A["A.parquet · 4 rows"]
+    D --> B["B.parquet · 4 rows"]
+    D --> L["_delta_log/"]
+    L --> X["0.json · add A"]
+    L --> Y["1.json · add B"]
 ```
 
-| | Parquet folder | Delta table |
-|---|---|---|
-| Data files | Parquet | Parquet |
-| Which files are current | Whatever is in the folder | What the log says |
-| Record of changes | None | One log entry per version |
-| `UPDATE` and `DELETE` | No | Yes |
+| Read | Files used | Rows returned |
+|---|---|---:|
+| Plain Parquet after both writes | Both data files in the folder | 8 |
+| Delta version 0 | A | **4** |
+| Delta version 1 | A and B | **8** |
 
-You write both formats, look at the files, and then use the same features on a table.
+The log records which files belong to a version. It also lets Delta handle `UPDATE` and `DELETE`. For example, a later update could replace A with C. The current version would then use **B and C** even while A remains available for older reads.
 
-Each log entry lists the data files it **adds** and the files it **removes**:
-
-| Version | Log entry says | Current files |
-|---|---|---|
-| 0 | Add file A | A |
-| 1 | Add file B | A, B |
-| 2 | Remove A, add C | B, C |
-
-A removed file stays in storage for a while, so older versions can still be read. This log is not the same as a streaming **checkpoint**, which records how far a stream has read (Chapter 08).
+You’ll inspect the folders first, then check the history of a managed table.
 
 ## What you need
 
 - A Databricks Free Edition workspace.
 - A new notebook. **Cell 01** creates the schema and the volume. For a cell marked SQL, switch the cell language to **SQL**.
 
----
-
 ## Exercise
 
-### Step 1 — Approach 1: write plain Parquet
+### Step 1 — Approach 1 · Write plain Parquet
 
 **Work in** · Notebook · **Cells 01–03**
 
@@ -84,9 +72,7 @@ print(spark.read.parquet(f"{root}/parquet").count())
 
 **Expected:** 8.
 
-3. Run **Cell 03**. It lists the folder.
-
-**Cell 03 · List the Parquet folder**
+3. Run **Cell 03 · List the Parquet folder**
 
 ```python
 def show_files(path):
@@ -98,7 +84,7 @@ show_files(f"{root}/parquet")
 
 **Expected:** two data files ending in `.parquet`, plus marker files. A reader takes every data file it finds. Nothing says which one is the accident.
 
-### Step 2 — Approach 2: write Delta and read the log
+### Step 2 — Approach 2 · Write Delta and read the log
 
 **Work in** · Notebook · **Cells 04–07**
 
@@ -116,9 +102,7 @@ print(spark.read.format("delta").load(f"{root}/delta").count())
 
 **Expected:** 8. Delta does not stop a repeated append; it records it.
 
-2. Run **Cell 05**. It lists the table folder and the log folder.
-
-**Cell 05 · List the Delta folders**
+2. Run **Cell 05 · List the Delta folders**
 
 ```python
 show_files(f"{root}/delta")
@@ -128,9 +112,7 @@ show_files(f"{root}/delta/_delta_log")
 
 **Expected:** two `.parquet` data files and a `_delta_log` folder. In the log, `00000000000000000000.json` is version 0 and `00000000000000000001.json` is version 1. Other files in the log folder are helpers.
 
-3. Run **Cell 06**. It shows the data file that each version added.
-
-**Cell 06 · Read what each version added**
+3. Run **Cell 06 · Read what each version added**
 
 ```python
 for version in [0, 1]:
@@ -141,9 +123,7 @@ for version in [0, 1]:
 
 **Expected:** a different file name for each version. You now know exactly which file the second write added.
 
-4. Run **Cell 07**. It reads the table as it was before the second write.
-
-**Cell 07 · Read version 0**
+4. Run **Cell 07 · Read version 0**
 
 ```python
 print(spark.read.format("delta").option("versionAsOf", 0).load(f"{root}/delta").count())
@@ -157,9 +137,9 @@ print(spark.read.format("delta").option("versionAsOf", 0).load(f"{root}/delta").
 
 In daily work you don't manage folders. You create a **table**, and Unity Catalog decides where its files live. A table is Delta unless you say otherwise.
 
-1. Run **Cell 08**. It creates a table from the 4 lines and appends them again.
+Cell 08 repeats the two writes on a managed table. Look for the four original rows and four more on the retry in the history.
 
-**Cell 08 · Create a Delta table**
+1. Run **Cell 08 · Create a Delta table**
 
 ```python
 table = "workspace.tg117_0401.orders"
@@ -167,9 +147,7 @@ orders.write.mode("overwrite").saveAsTable(table)
 orders.write.mode("append").saveAsTable(table)
 ```
 
-2. Run **Cell 09**. It shows the table format.
-
-**Cell 09 · Show the table format**
+2. Run **Cell 09 · Show the table format**
 
 ```python
 display(spark.sql("DESCRIBE DETAIL workspace.tg117_0401.orders").select("format", "numFiles", "sizeInBytes"))
@@ -177,9 +155,7 @@ display(spark.sql("DESCRIBE DETAIL workspace.tg117_0401.orders").select("format"
 
 **Expected:** `format` is `delta`. The file count and size can differ between workspaces.
 
-3. Run **Cell 10**. It lists the versions.
-
-**Cell 10 · Show the table history**
+3. Run **Cell 10 · Show the table history**
 
 ```sql
 DESCRIBE HISTORY workspace.tg117_0401.orders;
@@ -212,7 +188,9 @@ spark.sql("DROP SCHEMA IF EXISTS workspace.tg117_0401 CASCADE")
 <details>
 <summary><b>Checkpoints in the log</b></summary>
 
-Reading thousands of small log files would be slow. From time to time Delta writes a **checkpoint**, a Parquet file in `_delta_log` that holds the whole table state up to that version. A reader starts at the latest checkpoint and reads only the newer log files. Databricks decides how often to write one.
+A Delta **checkpoint** in `_delta_log` summarizes the table metadata and file references up to a version. Readers start there and apply newer log entries. This avoids reading thousands of old log files.
+
+Databricks decides when to write a checkpoint.
 
 This checkpoint is different from a streaming checkpoint, which records how far a stream has read.
 
@@ -252,3 +230,7 @@ No. This lab uses a volume only so that you can look at the files. Use Unity Cat
 - [Delta Lake on Databricks](https://docs.databricks.com/aws/en/delta/)
 - [Table history](https://docs.databricks.com/aws/en/delta/history)
 - [Volumes](https://docs.databricks.com/aws/en/volumes/)
+
+---
+
+**Next** · [04.02 — ACID and CRUD operations](../02_acid_and_crud/lesson.md)

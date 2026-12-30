@@ -2,34 +2,25 @@
 
 **Free Edition**
 
-## Last year's sales moved to a new city
+## Which city gets November’s sale?
 
 A customer who bought for 5,000 while living in Pune moves to Mumbai. After the customer table is updated, the report credits Mumbai with that sale. How do you keep the current value and the history?
 
-| Report on the old sale | City shown |
-|---|---|
-| What happened | Pune |
-| After overwriting the customer | Mumbai |
+## Which customer version should the report use?
 
-## The big picture
+A **dimension** describes a customer or product. A **slowly changing dimension (SCD)** defines what you keep when a value changes. Use **Type 0** to keep the original value forever.
 
-A **dimension** describes something, such as a customer. It changes slowly. An **SCD type** is a rule for handling a change.
-
-| Type | Rule | History |
+| For customer `C1` | Type 1 · overwrite | Type 2 · keep versions |
 |---|---|---|
-| **0** | Never change the value | The original only |
-| **1** | Overwrite | None |
-| **2** | Close the old row and add a new one | Full |
+| Rows after the move | Mumbai | Pune and Mumbai |
+| City on a report for 10 November | Mumbai | **Pune** |
+| Best use | Correct a typo | Keep historical reports accurate |
 
-A Type 2 table has one row per **version**, with `start_date`, `end_date`, and `is_current`.
+![Type 1 assigns all C1 sales to Mumbai. Type 2 assigns the 10 November sale to Pune and starts the Mumbai version on 1 December.](assets/customer-history.svg)
 
-```mermaid
-flowchart LR
-    C["C1 moves"] --> O["Old row: Pune, end date set"]
-    C --> N["New row: Mumbai, current"]
-```
+For a Type 2 join, match the customer and the date. Include `start_date` and exclude `end_date`. Each customer has one open row with `is_current` set to true.
 
-The **natural key**, such as `customer_id`, identifies the customer. A **surrogate key** identifies one version of that customer. The business decides the type: use Type 2 when old reports must keep the old value.
+The **natural key** `customer_id` identifies the customer. A **surrogate key** can identify one version. Here you use dates in the Delta tables.
 
 > [!NOTE]
 > This lesson builds Type 2 with two statements. If the second fails, a customer can be left without a current row. Run both again, or use AUTO CDC (Chapter 09) in a pipeline.
@@ -39,8 +30,6 @@ The **natural key**, such as `customer_id`, identifies the customer. A **surroga
 - A Databricks Free Edition workspace.
 - A new notebook. **Cell 01** creates the data. For a cell marked SQL, switch the cell language to **SQL**.
 
----
-
 ## Exercise
 
 ### Step 1 — Create the dimension and the sale
@@ -49,9 +38,7 @@ The **natural key**, such as `customer_id`, identifies the customer. A **surroga
 
 `C1` lives in Pune and has a sale of 5,000 on 10 November. On 1 December `C1` moves to Mumbai, and `C2` is a new customer in Delhi.
 
-1. Run **Cell 01**. It creates both dimension tables, the sale, and the changes.
-
-**Cell 01 · Create the lab tables**
+1. Run **Cell 01 · Create the lab tables**
 
 ```sql
 CREATE SCHEMA IF NOT EXISTS workspace.tg117_0704;
@@ -73,13 +60,11 @@ SELECT * FROM VALUES
 AS t(customer_id, city, change_date);
 ```
 
-### Step 2 — Approach 1: Type 1, overwrite
+### Step 2 — Approach 1 · Type 1, overwrite
 
 **Work in** · Notebook · **Cell 02**
 
-1. Run **Cell 02**. It applies the changes and reports the sale by city.
-
-**Cell 02 · Apply Type 1 and report**
+1. Run **Cell 02 · Apply Type 1 and report**
 
 ```sql
 MERGE INTO workspace.tg117_0704.customer_type1 t
@@ -97,15 +82,13 @@ GROUP BY c.city;
 
 Type 1 is right for corrections, such as a misspelled name.
 
-### Step 3 — Approach 2: Type 2, keep versions
+### Step 3 — Approach 2 · Type 2, keep versions
 
 **Work in** · Notebook · **Cells 03–05**
 
 Type 2 needs two actions: close the current row of a changed customer, then add the new version. Predict how many rows the table will have.
 
-1. Run **Cell 03**. It closes the old row.
-
-**Cell 03 · Close the changed version**
+1. Run **Cell 03 · Close the changed version**
 
 ```sql
 MERGE INTO workspace.tg117_0704.customer_type2 t
@@ -117,9 +100,7 @@ WHEN MATCHED AND t.city <> s.city THEN
 
 **Expected:** 1 row updated.
 
-2. Run **Cell 04**. It inserts a version for each customer with no current row.
-
-**Cell 04 · Add the new versions**
+2. Run **Cell 04 · Add the new versions**
 
 ```sql
 INSERT INTO workspace.tg117_0704.customer_type2
@@ -131,9 +112,7 @@ LEFT ANTI JOIN workspace.tg117_0704.customer_type2 t
 
 **Expected:** 2 rows inserted.
 
-3. Run **Cell 05**. It reads the dimension.
-
-**Cell 05 · Read the versions**
+3. Run **Cell 05 · Read the versions**
 
 ```sql
 SELECT * FROM workspace.tg117_0704.customer_type2 ORDER BY customer_id, start_date;
@@ -157,9 +136,7 @@ SELECT * FROM workspace.tg117_0704.customer_type2 ORDER BY customer_id, start_da
 
 The sale of 10 November falls between 1 January and 1 December, so it belongs to the Pune row.
 
-1. Run **Cell 06**. It joins on the key and the date range.
-
-**Cell 06 · Report with history**
+1. Run **Cell 06 · Report with history**
 
 ```sql
 SELECT c.city, SUM(s.amount) AS revenue
@@ -220,3 +197,7 @@ No. Time travel reads old table versions for a limited time. Type 2 keeps busine
 
 - [Change data capture and SCD](https://docs.databricks.com/aws/en/ldp/cdc)
 - [MERGE INTO](https://docs.databricks.com/aws/en/sql/language-manual/delta-merge-into)
+
+---
+
+**Next** · [08.01 — Structured Streaming fundamentals](../../08_structured_streaming_and_auto_loader/01_structured_streaming/lesson.md)

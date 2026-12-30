@@ -2,54 +2,42 @@
 
 **Free Edition**
 
-## A new column arrives on Tuesday
+## Tuesday’s orders have a new column
 
-The order feed starts sending a fifth column, `coupon`. The table has 4 columns, so Tuesday's load of 2 rows fails. How do you accept a change you want and still block a change you don't want?
+Monday’s Delta table has four columns. Tuesday brings two orders and a fifth column, `coupon`. Should the table accept it automatically?
 
-| Day | Columns in the batch | Result of a plain append |
-|---|---:|---|
-| Monday | 4 | 2 rows saved |
-| Tuesday | 5 | Error, 0 rows saved |
-
-## The big picture
-
-A **schema** here means the column names and types of a table. **Schema enforcement** rejects a write that does not fit. **Schema evolution** changes the table's schema because you asked for it. **Schema drift** is the source changing its columns over time.
+A **schema** lists column names and types. A change in the incoming fields is **schema drift**. The schema used to read the batch can differ from the table schema.
 
 ```mermaid
-flowchart LR
-    B["New batch"] --> F{"Fits the table schema?"}
-    F -->|yes| S["Saved"]
-    F -->|no| A{"Did you allow the change?"}
-    A -->|no| E["Error"]
-    A -->|yes| C["Schema changes, then saved"]
+flowchart TD
+    A["Monday · order_id, product, quantity, amount"] --> B["Tuesday · add coupon"]
+    B --> C["Plain append · rejected"]
+    C --> D["Still 2 rows · 4 columns"]
+    D -->|Approve with mergeSchema| E["4 rows · 5 columns"]
 ```
 
-| Change in the batch | What to use |
-|---|---|
-| New column you want | `mergeSchema` |
-| Wrong type in a value | Fix the value; keep enforcement |
-| A column must change type or go away for good | `overwriteSchema`, as a planned rebuild |
+**Schema enforcement** blocks the first write. **Schema evolution** lets you accept the new field after you check it.
 
-Two schemas can differ: the one you read the batch with, and the one the target table has. Some type changes are safe, such as a small whole number into a larger one. A value such as `'free'` can't become a number.
+| Change | Decision |
+|---|---|
+| A confirmed new column | Allow `mergeSchema` for this write. |
+| A bad amount such as `'free'` | Correct the value. A wider numeric type still cannot store this text. |
+| A planned type change or removal | Use `overwriteSchema` for a controlled rebuild. Some numeric conversions are already safe. |
 
 ## What you need
 
 - A Databricks Free Edition workspace.
 - A new notebook. **Cell 01** creates the data. For a cell marked SQL, switch the cell language to **SQL**.
 
----
-
 ## Exercise
 
-### Step 1 — Approach 1: append whatever arrives
+### Step 1 — Approach 1 · Append whatever arrives
 
 **Work in** · Notebook · **Cells 01–03**
 
 Monday's table has 2 orders and 4 columns. Tuesday's batch has 2 orders and a `coupon` column.
 
-1. Run **Cell 01**. It creates Monday's table.
-
-**Cell 01 · Create Monday's table**
+1. Run **Cell 01 · Create Monday's table**
 
 ```python
 spark.sql("CREATE SCHEMA IF NOT EXISTS workspace.tg117_0404")
@@ -61,7 +49,7 @@ monday = spark.createDataFrame(
 monday.write.mode("overwrite").option("overwriteSchema", "true").saveAsTable(table)
 ```
 
-2. Run **Cell 02**. It appends Tuesday's batch.
+2. Run **Cell 02**. Expect Delta to reject the extra `coupon` column.
 
 **Cell 02 · Append the batch with a new column**
 
@@ -74,9 +62,7 @@ tuesday.write.mode("append").saveAsTable(table)
 
 **Expected:** an error about a schema mismatch.
 
-3. Run **Cell 03**. It counts the table.
-
-**Cell 03 · Count after the rejected write**
+3. Run **Cell 03 · Count after the rejected write**
 
 ```sql
 SELECT COUNT(*) AS rows FROM workspace.tg117_0404.orders;
@@ -84,7 +70,7 @@ SELECT COUNT(*) AS rows FROM workspace.tg117_0404.orders;
 
 **Expected:** 2. Enforcement kept the table as it was.
 
-### Step 2 — Approach 2: allow the new column
+### Step 2 — Approach 2 · Allow the new column
 
 **Work in** · Notebook · **Cells 04–05**
 
@@ -98,15 +84,19 @@ The team confirms that `coupon` is a real new field. You allow it for this write
 tuesday.write.mode("append").option("mergeSchema", "true").saveAsTable(table)
 ```
 
-2. Run **Cell 05**. It reads the table.
-
-**Cell 05 · Read the evolved table**
+2. Run **Cell 05 · Read the evolved table**
 
 ```sql
 SELECT * FROM workspace.tg117_0404.orders ORDER BY order_id;
 ```
 
-**Expected:** 4 rows and 5 columns. `coupon` is `NULL` for `O1` and `O2`, because they were saved before the column existed.
+**Expected:** 4 rows and 5 columns. Compare the new field.
+
+| Order | `coupon` | Reason |
+|---|---|---|
+| `O1`, `O2` | `NULL` | Monday’s rows predate the column |
+| `O3` | **`DEC10`** | Tuesday’s batch supplies a code |
+| `O4` | `NULL` | Tuesday’s batch supplies no code |
 
 > [!IMPORTANT]
 > Don't put `mergeSchema` on every job by habit. A misspelled column such as `cupon` would become a new column.
@@ -115,9 +105,9 @@ SELECT * FROM workspace.tg117_0404.orders ORDER BY order_id;
 
 **Work in** · Notebook · **Cells 06–07**
 
-Wednesday's batch has the amount `"free"` for one order. That is not a new column; it is a wrong value.
+Wednesday's batch has the amount `"free"` for one order. The column already exists. The value cannot be converted to a number.
 
-1. Run **Cell 06**. It inserts the bad value.
+1. Run **Cell 06**. Expect a cast error for `free`.
 
 **Cell 06 · Insert a value of the wrong type**
 
@@ -127,9 +117,7 @@ INSERT INTO workspace.tg117_0404.orders VALUES ('O5', 'Lamp', 1, 'free', NULL);
 
 **Expected:** a cast error for the value `free`. No row is saved.
 
-2. Run **Cell 07**. It inserts the corrected row.
-
-**Cell 07 · Insert the corrected value**
+2. Run **Cell 07 · Insert the corrected value**
 
 ```sql
 INSERT INTO workspace.tg117_0404.orders VALUES ('O5', 'Lamp', 1, 700, NULL);
@@ -143,9 +131,7 @@ INSERT INTO workspace.tg117_0404.orders VALUES ('O5', 'Lamp', 1, 700, NULL);
 
 Finance now needs paise, so `amount` must be `DECIMAL(10,2)` instead of `INT`. This changes a column that already holds data. One safe way for a small table is to rewrite it with the new schema.
 
-1. Run **Cell 08**. It rewrites the table with the new type.
-
-**Cell 08 · Rebuild with a new column type**
+1. Run **Cell 08 · Rebuild with a new column type**
 
 ```python
 from pyspark.sql import functions as F
@@ -157,9 +143,7 @@ from pyspark.sql import functions as F
     .saveAsTable(table))
 ```
 
-2. Run **Cell 09**. It shows the schema.
-
-**Cell 09 · Show the new schema**
+2. Run **Cell 09 · Show the new schema**
 
 ```sql
 DESCRIBE TABLE workspace.tg117_0404.orders;
@@ -226,3 +210,7 @@ No. If a batch has fewer columns, Delta saves `NULL` in the missing ones, unless
 - [Schema enforcement](https://docs.databricks.com/aws/en/tables/schema-enforcement)
 - [Update a table schema](https://docs.databricks.com/aws/en/tables/update-schema)
 - [Column mapping](https://docs.databricks.com/aws/en/tables/features/column-mapping)
+
+---
+
+**Next** · [04.05 — MERGE and idempotency](../05_merge_and_idempotency/lesson.md)

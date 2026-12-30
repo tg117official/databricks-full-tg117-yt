@@ -2,46 +2,35 @@
 
 **Free Edition**
 
-## Which of the rows changed?
+## Three orders before, three after. What changed?
 
-A Silver table changes by 1 update, 1 delete, and 1 insert. The Gold job only sees the new table, so it rebuilds everything, and it cannot tell that a row was removed. How do you read just the changes of a Delta table?
+A Silver table still has three orders. The count hides an update, a deletion and an insert. How can Gold adjust revenue without rebuilding everything?
 
-| Silver orders | Rows |
-|---|---:|
-| Rows in the table | 3 |
-| Rows that changed | 3, including one that is gone |
+**Change Data Capture (CDC)** brings changes from a source system. **Change Data Feed (CDF)** exposes row changes committed to a Delta table. Table history lists the operations. The feed tells you which rows they affected.
 
-## The big picture
-
-**Change Data Feed (CDF)** records the row-level changes of a Delta table, version by version. A **consumer** reads them after the last version it processed.
+## Read both sides of the update
 
 ```mermaid
-flowchart LR
-    S["Silver table with CDF"] -->|"changes since version N"| C["Consumer"] --> G["Gold or another system"]
+flowchart TD
+    A["O1 · update"] --> B["Before · 1,000"]
+    A --> C["After · 1,100"]
+    D["O2 · delete"] --> E["Remove 2,000"]
+    F["O4 · insert"] --> G["Add 4,000"]
 ```
 
-| `_change_type` | Meaning |
-|---|---|
-| `insert` | A new row |
-| `update_preimage` | The row before an update |
-| `update_postimage` | The row after an update |
-| `delete` | A removed row |
+| Change | `_change_type` | Effect on total |
+|---|---|---:|
+| Old O1 | `update_preimage` | −1,000 |
+| New O1 | `update_postimage` | +1,100 |
+| Removed O2 | `delete` | −2,000 |
+| New O4 | `insert` | +4,000 |
 
-CDC describes changes coming **from a source**. CDF is changes coming **out of a Delta table**.
-
-| | Shows |
-|---|---|
-| Table history | Which operations ran on the table |
-| Change Data Feed | Which rows each operation changed |
-
-The feed records changes only from the version where you turn it on.
+That makes **four feed rows for three keys**. The net change is **+2,100**. A consumer reads from the version after its last successful read.
 
 ## What you need
 
 - A Databricks Free Edition workspace.
 - A new notebook. **Cell 01** creates the data. For a cell marked SQL, switch the cell language to **SQL**.
-
----
 
 ## Exercise
 
@@ -51,9 +40,7 @@ The feed records changes only from the version where you turn it on.
 
 The table starts with 3 orders. The feed records changes only from the moment it is enabled, so you enable it when you create the table.
 
-1. Run **Cell 01**. It creates the table with the feed on.
-
-**Cell 01 · Create orders with Change Data Feed**
+1. Run **Cell 01 · Create orders with Change Data Feed**
 
 ```sql
 CREATE SCHEMA IF NOT EXISTS workspace.tg117_0703;
@@ -64,9 +51,7 @@ TBLPROPERTIES (delta.enableChangeDataFeed = true);
 INSERT INTO workspace.tg117_0703.orders VALUES ('O1', 1000), ('O2', 2000), ('O3', 3000);
 ```
 
-2. Run **Cell 02**. It makes one change of each kind.
-
-**Cell 02 · Update, delete, and insert**
+2. Run **Cell 02 · Update, delete, and insert**
 
 ```sql
 UPDATE workspace.tg117_0703.orders SET amount = 1100 WHERE order_id = 'O1';
@@ -74,9 +59,7 @@ DELETE FROM workspace.tg117_0703.orders WHERE order_id = 'O2';
 INSERT INTO workspace.tg117_0703.orders VALUES ('O4', 4000);
 ```
 
-3. Run **Cell 03**. It shows the version of each change.
-
-**Cell 03 · Show the versions**
+3. Run **Cell 03 · Show the versions**
 
 ```sql
 DESCRIBE HISTORY workspace.tg117_0703.orders;
@@ -90,9 +73,7 @@ DESCRIBE HISTORY workspace.tg117_0703.orders;
 
 A consumer has already processed the first insert, version 1. It now needs everything from version 2. Predict how many change rows it gets.
 
-1. Run **Cell 04**. It reads the feed from version 2.
-
-**Cell 04 · Read the changes from version 2**
+1. Run **Cell 04 · Read the changes from version 2**
 
 ```sql
 SELECT order_id, amount, _change_type, _commit_version
@@ -111,9 +92,7 @@ ORDER BY _commit_version, _change_type;
 
 `_commit_version` shows which change each row came from, in the order update, delete, insert.
 
-2. Run **Cell 05**. It works out how much the total changed, from the feed alone.
-
-**Cell 05 · Total change in amount**
+2. Run **Cell 05 · Total change in amount**
 
 ```sql
 SELECT SUM(CASE WHEN _change_type IN ('insert', 'update_postimage') THEN amount ELSE -amount END) AS change
@@ -131,9 +110,7 @@ FROM table_changes('workspace.tg117_0703.orders', 2);
 
 Remembering version numbers by hand is error-prone. A **streaming read** keeps that position in a **checkpoint**, a folder it manages. The `availableNow` trigger processes what is waiting and then stops.
 
-1. Run **Cell 06**. It creates the checkpoint folder's volume and defines the load.
-
-**Cell 06 · Define a change consumer**
+1. Run **Cell 06 · Define a change consumer**
 
 ```python
 spark.sql("CREATE VOLUME IF NOT EXISTS workspace.tg117_0703.files")
@@ -151,9 +128,7 @@ def read_changes():
     print(spark.table("workspace.tg117_0703.order_changes").count())
 ```
 
-2. Run **Cell 07**.
-
-**Cell 07 · Consume the changes**
+2. Run **Cell 07 · Consume the changes**
 
 ```python
 read_changes()
@@ -161,9 +136,7 @@ read_changes()
 
 **Expected:** 7, which is the 3 first inserts and the 4 rows in the table above.
 
-3. Run **Cell 08**. It runs the consumer again.
-
-**Cell 08 · Consume again**
+3. Run **Cell 08 · Consume again**
 
 ```python
 read_changes()
@@ -214,3 +187,7 @@ Yes, with `ALTER TABLE ... SET TBLPROPERTIES (delta.enableChangeDataFeed = true)
 
 - [Change data feed](https://docs.databricks.com/aws/en/delta/delta-change-data-feed)
 - [table_changes](https://docs.databricks.com/aws/en/sql/language-manual/functions/table_changes)
+
+---
+
+**Next** · [07.04 — Slowly Changing Dimensions](../04_slowly_changing_dimensions/lesson.md)

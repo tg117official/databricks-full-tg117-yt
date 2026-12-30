@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="350" viewBox="0 0 880 350" role="img" aria-labelledby="title desc">
+<title id="title">Lakeflow job repair</title><desc id="desc">Bronze, Silver, Gold and the revenue check pass. The quality check fails twice with a 2,000 limit. Repair succeeds at 1,000.</desc>
+<rect width="880" height="350" rx="16" fill="#f5f8fc"/>
+<g font-family="Arial, sans-serif">
+<rect x="24" y="18" width="254" height="76" rx="10" fill="#d1f1ec"/>
+<text x="151.0" y="52.0" font-size="22" fill="#006e77" font-weight="700" text-anchor="middle">bronze</text>
+<text x="151.0" y="79.0" font-size="19" fill="#006e77" font-weight="400" text-anchor="middle">Passed</text>
+<path d="M280 56L308 56" stroke="#59748a" stroke-width="3"/>
+<path d="M299 50l10 6 -10 6Z" fill="#59748a"/>
+<rect x="310" y="18" width="254" height="76" rx="10" fill="#d1f1ec"/>
+<text x="437.0" y="52.0" font-size="22" fill="#006e77" font-weight="700" text-anchor="middle">silver</text>
+<text x="437.0" y="79.0" font-size="19" fill="#006e77" font-weight="400" text-anchor="middle">Passed</text>
+<path d="M566 56L594 56" stroke="#59748a" stroke-width="3"/>
+<path d="M585 50l10 6 -10 6Z" fill="#59748a"/>
+<rect x="596" y="18" width="254" height="76" rx="10" fill="#d1f1ec"/>
+<text x="723.0" y="52.0" font-size="22" fill="#006e77" font-weight="700" text-anchor="middle">gold</text>
+<text x="723.0" y="79.0" font-size="19" fill="#006e77" font-weight="400" text-anchor="middle">Passed</text>
+<path d="M723 94L723 119" stroke="#59748a" stroke-width="3"/>
+<path d="M233 119L723 119" stroke="#59748a" stroke-width="3"/>
+<path d="M233 119L233 144" stroke="#59748a" stroke-width="3"/>
+<path d="M227 135l6 10 6 -10Z" fill="#59748a"/>
+<path d="M723 119L723 144" stroke="#59748a" stroke-width="3"/>
+<path d="M717 135l6 10 6 -10Z" fill="#59748a"/>
+<rect x="24" y="146" width="420" height="75" rx="10" fill="#fae7c7"/>
+<text x="234.0" y="179.5" font-size="22" fill="#93441b" font-weight="700" text-anchor="middle">check_quality</text>
+<text x="234.0" y="206.5" font-size="19" fill="#93441b" font-weight="400" text-anchor="middle">1,000 rows · needs 2,000</text>
+<rect x="478" y="146" width="374" height="75" rx="10" fill="#d1f1ec"/>
+<text x="665.0" y="179.5" font-size="22" fill="#006e77" font-weight="700" text-anchor="middle">check_revenue</text>
+<text x="665.0" y="206.5" font-size="19" fill="#006e77" font-weight="400" text-anchor="middle">Passed · keep this result</text>
+<path d="M233 221L233 253" stroke="#59748a" stroke-width="3"/>
+<path d="M227 244l6 10 6 -10Z" fill="#59748a"/>
+<rect x="24" y="256" width="420" height="74" rx="10" fill="#fae7c7"/>
+<text x="234.0" y="289.0" font-size="22" fill="#93441b" font-weight="700" text-anchor="middle">Automatic retry</text>
+<text x="234.0" y="316.0" font-size="19" fill="#93441b" font-weight="400" text-anchor="middle">Same limit · fails again</text>
+<path d="M447 293L476 293" stroke="#59748a" stroke-width="3"/>
+<path d="M467 287l10 6 -10 6Z" fill="#59748a"/>
+<rect x="478" y="256" width="374" height="74" rx="10" fill="#d1f1ec"/>
+<text x="665.0" y="289.0" font-size="22" fill="#006e77" font-weight="700" text-anchor="middle">Repair run</text>
+<text x="665.0" y="316.0" font-size="19" fill="#006e77" font-weight="400" text-anchor="middle">Correct limit to 1,000 · passes</text>
+</g>
+</svg>

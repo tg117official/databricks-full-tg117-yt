@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="272" viewBox="0 0 880 272" role="img" aria-labelledby="title desc">
+<title id="title">file-arrivals</title><desc id="desc">Run 1 adds two orders. Run 2 loads one order from file 2 and two from file 3. A retry leaves the total at five.</desc>
+<rect width="880" height="272" rx="16" fill="#f5f8fc"/>
+<g font-family="Arial, sans-serif">
+<rect x="23" y="20" width="262" height="80" rx="10" fill="#e1ebf4"/>
+<text x="154.0" y="56.0" font-size="22" fill="#213f55" font-weight="700" text-anchor="middle">orders_01.json</text>
+<text x="154.0" y="83.0" font-size="19" fill="#213f55" font-weight="400" text-anchor="middle">2 orders</text>
+<rect x="308" y="20" width="262" height="80" rx="10" fill="#e1ebf4"/>
+<text x="439.0" y="56.0" font-size="22" fill="#213f55" font-weight="700" text-anchor="middle">orders_02.json</text>
+<text x="439.0" y="83.0" font-size="19" fill="#213f55" font-weight="400" text-anchor="middle">1 order</text>
+<rect x="593" y="20" width="262" height="80" rx="10" fill="#e1ebf4"/>
+<text x="724.0" y="56.0" font-size="22" fill="#213f55" font-weight="700" text-anchor="middle">orders_03.json</text>
+<text x="724.0" y="83.0" font-size="19" fill="#213f55" font-weight="400" text-anchor="middle">2 orders</text>
+<path d="M154 103L154 135" stroke="#59748a" stroke-width="3"/>
+<path d="M148 126l6 10 6 -10Z" fill="#59748a"/>
+<path d="M439 103L439 135" stroke="#59748a" stroke-width="3"/>
+<path d="M433 126l6 10 6 -10Z" fill="#59748a"/>
+<path d="M724 103L724 135" stroke="#59748a" stroke-width="3"/>
+<path d="M718 126l6 10 6 -10Z" fill="#59748a"/>
+<rect x="23" y="137" width="262" height="60" rx="10" fill="#123247"/>
+<text x="154" y="175" font-size="21" fill="#ffffff" font-weight="700" text-anchor="middle">Run 1 · add 2</text>
+<rect x="308" y="137" width="547" height="60" rx="10" fill="#006e77"/>
+<text x="582" y="175" font-size="21" fill="#ffffff" font-weight="700" text-anchor="middle">Run 2 · add 1 + 2</text>
+<text x="440" y="244" font-size="21" fill="#213f55" font-weight="700" text-anchor="middle">Target rows     2 after run 1    →    5 after run 2    →    5 on retry</text>
+</g>
+</svg>

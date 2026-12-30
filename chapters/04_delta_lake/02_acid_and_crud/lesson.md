@@ -4,14 +4,14 @@
 
 ## One bad line in a batch of three
 
-A batch of 3 new order lines has one line with quantity 0. A table without rules accepts all 3, and the bad line reaches the sales report. How do you add, change, and remove rows so that a batch either succeeds completely or changes nothing?
+A batch has three lines. One headset has a quantity of **0**. How can you stop the entire batch before the bad line reaches a sales report?
 
 | Batch of 3 lines, 1 bad | Rows added | Bad rows in the table |
 |---|---:|---:|
 | Table without rules | 3 | 1 |
 | What EcomSphere wants | 0 | 0 |
 
-## The big picture
+## How Delta Lake protects a write
 
 A **transaction** is one change that happens as a whole. Delta tables give four guarantees, known as **ACID**.
 
@@ -20,18 +20,19 @@ A **transaction** is one change that happens as a whole. Delta tables give four 
 | **Atomicity** | All of a change is saved, or none of it | A batch with one bad line adds no rows |
 | **Consistency** | Saved data obeys the table's rules | A constraint rejects quantity 0 |
 | **Isolation** | Readers never see half a change | A query sees the old or the new version |
-| **Durability** | A saved change stays saved | It is in the transaction log |
+| **Durability** | A committed change survives a restart | The data files and transaction log persist |
 
 ```mermaid
-flowchart LR
-    B["Batch of rows"] --> C{"All rows obey the rules?"}
-    C -->|yes| V["New table version"]
-    C -->|no| F["Error, table unchanged"]
+flowchart TD
+    B["O4 · 1, O5 · 0, O6 · 3"] --> A["No quantity rule"]
+    B --> C["CHECK quantity > 0"]
+    A --> V["2 + 3 = 5 rows"]
+    C --> F["O5 fails · still 2 rows"]
 ```
 
-You add, update, and delete rows, then give the table a rule and try to break it.
+The rejected write demonstrates **atomicity** and **consistency**. Isolation and durability explain what other readers and later sessions can rely on.
 
-**CRUD** is create, read, update, and delete: in SQL, `INSERT`, `SELECT`, `UPDATE`, and `DELETE`.
+**CRUD** means create, read, update and delete. The SQL commands are `INSERT`, `SELECT`, `UPDATE` and `DELETE`.
 
 In Delta, `NOT NULL` and `CHECK` constraints are enforced. Primary and foreign keys in Unity Catalog are information only: they don't block bad rows.
 
@@ -40,19 +41,21 @@ In Delta, `NOT NULL` and `CHECK` constraints are enforced. Primary and foreign k
 - A Databricks Free Edition workspace.
 - A new notebook. **Cell 01** creates the data. For a cell marked SQL, switch the cell language to **SQL**.
 
----
-
 ## Exercise
 
 ### Step 1 — Create, insert, update, delete
 
 **Work in** · Notebook · **Cells 01–05**
 
-The table starts with 3 order lines. **CRUD** means create, read, update, and delete. Each change makes a new table version.
+Each change creates a Delta version. Follow the three orders through Cells 01–04.
 
-1. Run **Cell 01**. It creates the table.
+| Order | After insert | After update | After delete |
+|---|---|---|---|
+| `O1` | placed | **shipped** | shipped |
+| `O2` | placed | placed | **Removed** |
+| `O3` | placed | placed | placed |
 
-**Cell 01 · Create the orders table**
+1. Run **Cell 01 · Create the orders table**
 
 ```sql
 CREATE SCHEMA IF NOT EXISTS workspace.tg117_0402;
@@ -90,9 +93,7 @@ DELETE FROM workspace.tg117_0402.orders WHERE order_id = 'O2';
 
 **Expected:** `num_affected_rows` is 1.
 
-4. Run **Cell 04**. It reads the table.
-
-**Cell 04 · Read the orders**
+4. Run **Cell 04 · Read the orders**
 
 ```sql
 SELECT * FROM workspace.tg117_0402.orders ORDER BY order_id;
@@ -103,9 +104,7 @@ SELECT * FROM workspace.tg117_0402.orders ORDER BY order_id;
 > [!WARNING]
 > `UPDATE` and `DELETE` without `WHERE` change every row. Check the condition with a `SELECT` first.
 
-5. Run **Cell 05**. It lists the changes.
-
-**Cell 05 · Show the history**
+5. Run **Cell 05 · Show the history**
 
 ```sql
 DESCRIBE HISTORY workspace.tg117_0402.orders;
@@ -113,15 +112,13 @@ DESCRIBE HISTORY workspace.tg117_0402.orders;
 
 **Expected:** an entry for the table creation, one `WRITE`, one `UPDATE`, and one `DELETE`.
 
-### Step 2 — Approach 1: rely on the writer to send good data
+### Step 2 — Approach 1 · Rely on the writer to send good data
 
 **Work in** · Notebook · **Cells 06–07**
 
 The table has `NOT NULL` on `order_id`, but nothing about quantity. You load 3 new lines, one of them with quantity 0.
 
-1. Run **Cell 06**. It inserts the batch and counts bad rows.
-
-**Cell 06 · Insert a batch without a rule**
+1. Run **Cell 06 · Insert a batch without a rule**
 
 ```sql
 INSERT INTO workspace.tg117_0402.orders VALUES
@@ -143,22 +140,20 @@ FROM workspace.tg117_0402.orders;
 DELETE FROM workspace.tg117_0402.orders WHERE order_id IN ('O4', 'O5', 'O6');
 ```
 
-### Step 3 — Approach 2: let the table enforce the rule
+### Step 3 — Approach 2 · Let the table enforce the rule
 
 **Work in** · Notebook · **Cells 08–10**
 
-A **constraint** is a rule stored on the table. It applies to every writer. The table now has 2 rows, and you send the same batch of 3. Predict: how many rows will it have afterwards?
+A **constraint** is a rule stored on the table. It applies to every writer. Cell 07 removed the test batch. The table is back to 2 rows before you send the same batch of 3. Predict: how many rows will it have afterwards?
 
-1. Run **Cell 08**. It adds the rule.
-
-**Cell 08 · Add a CHECK constraint**
+1. Run **Cell 08 · Add a CHECK constraint**
 
 ```sql
 ALTER TABLE workspace.tg117_0402.orders
 ADD CONSTRAINT positive_quantity CHECK (quantity > 0);
 ```
 
-2. Run **Cell 09**. It sends the same batch.
+2. Run **Cell 09**. Expect the quantity check to reject the entire batch.
 
 **Cell 09 · Send the batch again**
 
@@ -171,9 +166,7 @@ INSERT INTO workspace.tg117_0402.orders VALUES
 
 **Expected:** an error that names the constraint `positive_quantity` and shows quantity 0.
 
-3. Run **Cell 10**. It counts the table.
-
-**Cell 10 · Count after the rejected write**
+3. Run **Cell 10 · Count after the rejected write**
 
 ```sql
 SELECT COUNT(*) AS rows FROM workspace.tg117_0402.orders;
@@ -208,14 +201,16 @@ spark.sql("DROP SCHEMA IF EXISTS workspace.tg117_0402 CASCADE")
 <details>
 <summary><b>Two writers at the same time</b></summary>
 
-Delta does not lock the table. Each writer prepares its files and then tries to commit the next version. If another writer committed first, Delta checks whether the two changes touched the same data. If they did not, the second commit succeeds. If they did, it fails with a concurrent modification error, and the job retries. This is called **optimistic concurrency**.
+Each writer prepares files, then tries to commit. Delta checks for conflicts with changes committed in the meantime. Compatible writes can both succeed.
+
+A conflict can raise a concurrent modification error. The job can retry the change. This is **optimistic concurrency**.
 
 </details>
 
 <details>
 <summary><b>Where atomicity stops</b></summary>
 
-A Delta transaction covers one statement on one table. Two statements are two transactions. If the second fails, the first stays saved, so design each step to be safe to run again.
+In this exercise, each statement commits separately. If the second fails, the first stays saved, so design each step to be safe to run again.
 
 </details>
 
@@ -239,3 +234,7 @@ No. On Databricks, primary and foreign keys describe the data but are not enforc
 - [ACID guarantees](https://docs.databricks.com/aws/en/lakehouse/acid)
 - [Constraints](https://docs.databricks.com/aws/en/tables/constraints)
 - [Isolation levels](https://docs.databricks.com/aws/en/optimizations/isolation-level)
+
+---
+
+**Next** · [04.03 — History and time travel](../03_history_and_time_travel/lesson.md)

@@ -2,47 +2,25 @@
 
 **Free Edition**
 
-## 30 rows that must not reach a report
+## Where did 30 order lines go?
 
-Bronze holds 1,030 order lines, but only 1,000 are real sales lines. 10 are exact repeats, and 20 have a bad date, quantity, customer, or product. How do you keep the 1,000 good lines and still account for all 1,030?
+Bronze holds **1,030** order lines. A filter returns **1,000**. Before using that result, EcomSphere needs to explain every missing line.
 
-| Problem in Bronze orders | Lines |
-|---|---:|
-| Exact duplicates | 10 |
-| A date that does not exist | 5 |
-| Quantity of 0 or less | 5 |
-| Customer that does not exist | 5 |
-| Product that does not exist | 5 |
+**Silver** keeps one valid row per key. A **quarantine table** keeps rejected rows with a reason in `dq_reason`. Duplicates and older versions are counted separately.
 
-## The big picture
+| Source | Bronze | Silver | Quarantine | Repeats or older versions |
+|---|---:|---:|---:|---:|
+| Customers | 105 | 100 | 2 | 3 |
+| Products | 52 | 50 | 2 | 0 |
+| **Order lines** | **1,030** | **1,000** | **20** | **10** |
 
-**Silver** holds rows you can trust: correct types, one row per key, and valid references. **Quarantine** is a table that keeps each rejected row with the reason it failed, so nothing disappears.
+## Follow the order lines through Spark
 
-```mermaid
-flowchart LR
-    B["Bronze rows"] --> S["Standardize and remove duplicates"] --> R{"Passes every rule?"}
-    R -->|yes| T["Silver table"]
-    R -->|no| Q["Quarantine table with dq_reason"]
-```
+![Remove ten duplicate lines and quarantine twenty failures to reach 1,000 trusted lines. Five lines fail each of four rules.](assets/order-checks.svg)
 
-| Data | One row represents | Why it exists |
-|---|---|---|
-| Bronze `orders` | One line as the file sent it | Trace and replay |
-| Silver `orders` | One valid order line | Reports are built from it |
-| `orders_quarantine` | One rejected order line | Someone can investigate and fix it |
+Spark first standardizes customer and product fields, checks required values and keeps the latest valid records. Orders depend on both tables.
 
-You build one source at a time, then check that every Bronze row is accounted for.
-
-| Check | Question |
-|---|---|
-| Completeness | Is a required value missing? |
-| Type | Is the date a real date, and the number a number? |
-| Standard form | Are spaces and letter case the same everywhere? |
-| Duplicates | Is this a repeat or an older version of a row? |
-| References | Does the customer and product exist? |
-| Business rules | Is the quantity above zero? |
-
-A repeat or an older version is removed. A row that breaks a rule goes to quarantine.
+Each order line needs a real date, a positive quantity and matching customer and product IDs. Each failed rule accounts for **5 lines**. You’ll compare a strict cast, a filter and a full rebuild that keeps the reasons.
 
 ## What you need
 
@@ -50,17 +28,15 @@ A repeat or an older version is removed. A row that breaks a rule goes to quaran
 - The Bronze tables from [06.01](../01_architecture_and_bronze/lesson.md): `customers` with 105 rows, `products` with 52, and `orders` with 1,030. This is part of the EcomSphere project, so run 06.01 first.
 - A new notebook. For a cell marked SQL below, switch the cell language to **SQL**.
 
----
-
 ## Exercise
 
-### Step 1 — Approach 1: cast the columns directly
+### Step 1 — Approach 1 · Cast the columns directly
 
 **Work in** · Notebook · **Cell 01**
 
 Bronze keeps every value as a string, so Silver must give each column a type. The quick way is `CAST`. An order line is one product on one order, and each has a date in `order_ts`.
 
-1. Run **Cell 01**. It converts `order_ts` to a timestamp.
+1. Run **Cell 01**. Expect an invalid date to stop the conversion of `order_ts`.
 
 **Cell 01 · Cast the order date directly**
 
@@ -73,7 +49,7 @@ FROM workspace.ecomsphere_bronze.orders;
 
 Databricks checks casts strictly. This setting is called **ANSI mode**.
 
-### Step 2 — Approach 2: skip the bad values
+### Step 2 — Approach 2 · Skip the bad values
 
 **Work in** · Notebook · **Cell 02**
 
@@ -81,9 +57,7 @@ Databricks checks casts strictly. This setting is called **ANSI mode**.
 
 Predict first: how many of the 1,030 lines will be left?
 
-1. Run **Cell 02**. It filters and counts the order lines.
-
-**Cell 02 · Filter the bad lines and count**
+1. Run **Cell 02 · Filter the bad lines and count**
 
 ```sql
 SELECT COUNT(*) AS rows FROM (
@@ -104,21 +78,21 @@ A `LEFT SEMI JOIN` keeps a line only when a match exists, without adding columns
 
 **Work in** · Notebook · **Cells 03–05**
 
-Approach 3 does four things in order: standardize, check rules, set bad rows aside, keep one row per key. Customers come first, because orders are checked against them.
+**Approach 3** standardizes the values and checks the rules. It saves failed rows separately and keeps the latest valid row per customer. Orders depend on those customer IDs.
+
+A valid row has no `dq_reason`. A failed check leaves a reason for the quarantine table.
 
 | Raw row | Problem | What happens |
 |---|---|---|
 | `C001`, `"  MEERA.KHAN1@EXAMPLE.COM "` | Spaces and capitals | Fixed: `meera.khan1@example.com` |
 | `C009`, country `"INDIA "` | Spelling | Fixed: `India` |
 | `C021` twice: Pune (1 Nov) and Kochi (1 Oct) | Two versions | The Pune row is newer and wins |
-| Empty `customer_id` | No key | Quarantine |
-| `C901`, `test.record.example.com` | No `@` | Quarantine |
+| Empty `customer_id` | No key | Quarantine · `missing_customer_id` |
+| `C901`, `test.record.example.com` | No `@` | Quarantine · `invalid_email` |
 
 Standardize first, so that a fixable value is not rejected.
 
-1. Run **Cell 03**. It standardizes the values and gives each row a `dq_reason`, which stays empty for a good row.
-
-**Cell 03 · Standardize and check customers**
+1. Run **Cell 03 · Standardize and check customers**
 
 ```python
 from pyspark.sql import functions as F
@@ -169,11 +143,14 @@ print(spark.table("workspace.ecomsphere_silver.customers").count(),
 
 **Work in** · Notebook · **Cell 06**
 
-Products follow the same pattern. Category values such as `" ELECTRONICS"` need trimming and one spelling. `P901` has a price of -100.00 and `P902` has no name.
+Standardize categories first. For example, `" ELECTRONICS"` becomes `Electronics`. Two product records still fail.
 
-1. Run **Cell 06**. It checks, splits, and saves the 52 product rows.
+| Product | Failed check | `dq_reason` |
+|---|---|---|
+| `P901` | Price is −100.00 | `non_positive_price` |
+| `P902` | Name is missing | `missing_product_name` |
 
-**Cell 06 · Build Silver products**
+1. Run **Cell 06 · Build Silver products**
 
 ```python
 products_checked = (spark.table("workspace.ecomsphere_bronze.products")
@@ -214,9 +191,7 @@ The other rules reject a line. A reference check asks whether the customer or pr
 | `O90001` | `customer_id` = `C999` | `unknown_customer` |
 | `O90006` | `product_id` = `P999` | `unknown_product` |
 
-1. Run **Cell 07**. It removes exact repeats and marks each line that fails a rule.
-
-**Cell 07 · Remove duplicates and check the rules**
+1. Run **Cell 07 · Remove duplicates and check the rules**
 
 ```python
 business_columns = ["order_id", "order_line", "order_ts", "customer_id",
@@ -277,9 +252,7 @@ ORDER BY dq_reason;
 
 **Reconciliation** means proving that the rows going in equal the rows accounted for. Removed duplicates and older versions are whatever is neither in Silver nor in quarantine.
 
-1. Run **Cell 10**. It shows one line for each source.
-
-**Cell 10 · Reconcile Bronze with Silver and quarantine**
+1. Run **Cell 10 · Reconcile Bronze with Silver and quarantine**
 
 ```python
 rows = []
@@ -300,7 +273,7 @@ display(spark.createDataFrame(rows, ["source", "bronze", "silver", "quarantine",
 | products | 52 | 50 | 2 | 0 |
 | orders | 1,030 | 1,000 | 20 | 10 |
 
-In total, 1,187 = 1,150 + 24 + 13.
+Read each row across. **1,030 order lines = 1,000 accepted + 20 quarantined + 10 duplicates.** Across the three files, the row counts balance at 1,187 = 1,150 + 24 + 13. Only order lines enter the sales calculation.
 
 > [!NOTE]
 > This table proves that the counts add up. It does not prove that the right rows were rejected; the reasons in Step 5 and the rule tests do that.
@@ -356,7 +329,7 @@ A full rebuild is simple and safe for this data size: running it twice gives the
 <details>
 <summary><b>How does a fixed row get out of quarantine?</b></summary>
 
-The source sends a corrected file, Bronze loads it, and the next Silver run checks it again. Nobody edits the quarantine table by hand.
+Load a correction under a new file name. Silver checks it on the next run. The original bad row can still appear in quarantine because Bronze keeps the original file. Track which rejects have been resolved separately.
 
 </details>
 
@@ -365,3 +338,7 @@ The source sends a corrected file, Bronze loads it, and the next Silver run chec
 - [try_cast](https://docs.databricks.com/aws/en/sql/language-manual/functions/try_cast)
 - [ANSI mode](https://docs.databricks.com/aws/en/sql/language-manual/sql-ref-ansi-compliance)
 - [Medallion architecture](https://docs.databricks.com/aws/en/lakehouse/medallion)
+
+---
+
+**Next** · [06.03 — Gold layer and data modeling](../03_gold_and_data_modeling/lesson.md)

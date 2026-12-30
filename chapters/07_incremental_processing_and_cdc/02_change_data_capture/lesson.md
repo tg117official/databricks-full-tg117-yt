@@ -2,40 +2,29 @@
 
 **Free Edition**
 
-## The deleted customer is still there
+## How do you remove a customer who disappeared from the source?
 
-A source database deletes customer `C2`, but the lakehouse still shows them, so marketing emails them again. A load that only adds and updates cannot see a delete. How do you apply inserts, updates, and deletes in the right order?
+The source deletes `C2`. A timestamp filter on the current customers has no row left to find. **Change Data Capture (CDC)** sends an event for each insert (`I`), update (`U`) and delete (`D`).
 
-| Customers | In the source | In the lakehouse |
-|---|---:|---:|
-| After one delete and one insert | 3 | 4 |
-
-## The big picture
-
-**Change Data Capture (CDC)** delivers each change as an event: what happened, to which key, with which values, and in what order.
-
-| `op` | Meaning | Action on the target |
-|---|---|---|
-| `I` | Insert | Add the row |
-| `U` | Update | Change the row |
-| `D` | Delete | Remove the row |
+This lab simulates full-row events. The sequence number `seq` tells you which event happened last. The event log keeps the changes. The Delta target keeps only the current customers.
 
 ```mermaid
-flowchart LR
-    E["CDC events"] --> L["Keep the last event per key"] --> M{"MERGE by op"}
-    M --> T["Current customers"]
+flowchart TD
+    A["5 events · 4 keys"] --> B["Latest event for each key"]
+    B --> U["Blind upsert · 5 customers"]
+    B --> D["MERGE by operation · 3 customers"]
+    U --> X["C2 stays and C9 appears"]
+    D --> Y["C1, C3 and C4 remain"]
 ```
 
-The column that orders the events, here `seq`, matters as much as the values.
+## Why sequence matters
 
-CDC reads the source's changes. A watermark query reads the current rows, so it can't see a delete. This lesson assumes that each event holds the complete row, not only the changed columns.
+`C4` arrives in Chennai at sequence 3 and moves to Kochi at sequence 4. Keeping the last event gives **Kochi**, even if the source rows arrive out of order within this batch.
 
 ## What you need
 
 - A Databricks Free Edition workspace.
 - A new notebook. **Cell 01** creates the data. For a cell marked SQL, switch the cell language to **SQL**.
-
----
 
 ## Exercise
 
@@ -53,9 +42,7 @@ The target has 3 customers. The batch has 5 events, and customer `C4` has two of
 | 4 | `U` | `C4` | Kochi |
 | 5 | `D` | `C9` | |
 
-1. Run **Cell 01**. It creates both tables.
-
-**Cell 01 · Create customers and CDC events**
+1. Run **Cell 01 · Create customers and CDC events**
 
 ```sql
 CREATE SCHEMA IF NOT EXISTS workspace.tg117_0702;
@@ -73,15 +60,13 @@ SELECT * FROM VALUES
 AS t(seq, op, customer_id, city);
 ```
 
-### Step 2 — Approach 1: treat every event as an upsert
+### Step 2 — Approach 1 · Treat every event as an upsert
 
 **Work in** · Notebook · **Cell 02**
 
 This ignores `op`. It works on a copy, so the real table stays unchanged.
 
-1. Run **Cell 02**. It copies the table and merges the latest event of each customer.
-
-**Cell 02 · Upsert without reading the operation**
+1. Run **Cell 02 · Upsert without reading the operation**
 
 ```sql
 CREATE OR REPLACE TABLE workspace.tg117_0702.customers_upsert_only AS
@@ -101,15 +86,13 @@ SELECT * FROM workspace.tg117_0702.customers_upsert_only ORDER BY customer_id;
 
 **Expected:** 5 rows. `C2` is still there with an empty city, and `C9`, which never existed, was created.
 
-### Step 3 — Approach 2: act on the operation
+### Step 3 — Approach 2 · Act on the operation
 
 **Work in** · Notebook · **Cells 03–05**
 
 The merge deletes on `D`, and does not insert a row for a delete of an unknown key. Predict how many rows remain.
 
-1. Run **Cell 03**. It applies the events.
-
-**Cell 03 · Apply CDC with MERGE**
+1. Run **Cell 03 · Apply CDC with MERGE**
 
 ```sql
 MERGE INTO workspace.tg117_0702.customers t
@@ -125,9 +108,7 @@ WHEN NOT MATCHED AND s.op <> 'D' THEN INSERT (customer_id, city) VALUES (s.custo
 
 **Expected:** 1 updated, 1 deleted, 1 inserted.
 
-2. Run **Cell 04**. It reads the result.
-
-**Cell 04 · Read the customers**
+2. Run **Cell 04 · Read the customers**
 
 ```sql
 SELECT * FROM workspace.tg117_0702.customers ORDER BY customer_id;
@@ -135,12 +116,13 @@ SELECT * FROM workspace.tg117_0702.customers ORDER BY customer_id;
 
 **Expected:**
 
-| Customer | Before | After |
-|---|---|---|
-| `C1` | Pune | Mumbai |
-| `C2` | Delhi | Removed |
-| `C3` | Pune | Pune |
-| `C4` | Not present | Kochi |
+| Customer | Before | Event sequence | After |
+|---|---|---|---|
+| `C1` | Pune | 1 · update | **Mumbai** |
+| `C2` | Delhi | 2 · delete | Removed |
+| `C3` | Pune | No event | Pune |
+| `C4` | Absent | 3 · insert Chennai → 4 · update Kochi | **Kochi** |
+| `C9` | Absent | 5 · delete | Still absent |
 
 3. Run **Cell 03** again, then **Cell 04**.
 
@@ -149,9 +131,7 @@ SELECT * FROM workspace.tg117_0702.customers ORDER BY customer_id;
 > [!IMPORTANT]
 > Keeping only the last event per key is what makes `C4` end in Kochi. Without it, the merge fails because two source rows match one key, or applies an older value.
 
-4. Run **Cell 05**. It counts the two tables.
-
-**Cell 05 · Compare the two approaches**
+4. Run **Cell 05 · Compare the two approaches**
 
 ```sql
 SELECT 'upsert only' AS approach, COUNT(*) AS rows FROM workspace.tg117_0702.customers_upsert_only
@@ -179,7 +159,9 @@ spark.sql("DROP SCHEMA IF EXISTS workspace.tg117_0702 CASCADE")
 <details>
 <summary><b>Events that arrive late</b></summary>
 
-If an older event arrives in a later batch, this merge applies it. Keep the last applied `seq` on each target row and update only when the event's `seq` is larger. Deleted keys need a marker, called a tombstone, so that an old insert can't bring them back. Lakeflow pipelines handle both with AUTO CDC, shown in Chapter 09.
+If an older event arrives in a later batch, this merge applies it. Keep the last applied `seq` on each target row and update only when the event's `seq` is larger.
+
+Deleted keys need a marker, called a tombstone, so that an old insert can't bring them back. Lakeflow pipelines handle both with AUTO CDC, shown in Chapter 09.
 
 </details>
 
@@ -209,3 +191,7 @@ A soft delete sets a flag such as `is_deleted` and keeps the row. It is one way 
 
 - [MERGE INTO](https://docs.databricks.com/aws/en/sql/language-manual/delta-merge-into)
 - [Change data capture](https://docs.databricks.com/aws/en/ldp/cdc)
+
+---
+
+**Next** · [07.03 — Change Data Feed](../03_change_data_feed/lesson.md)

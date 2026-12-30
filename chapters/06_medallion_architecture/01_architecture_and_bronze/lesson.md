@@ -2,44 +2,35 @@
 
 **Free Edition**
 
-## The same file, loaded twice
+## Can you rerun yesterday’s load safely?
 
-EcomSphere receives customers, products, and order lines as CSV files. A plain append of the orders file works the first time and doubles the data on a rerun. How do you load raw files so that you can rerun safely and still trace every row?
+EcomSphere needs daily sales by city and category. Before anyone calculates sales, the team must be able to trace each order line to its file and retry a failed load.
 
-| Orders load | Rows in the file | Rows in the table |
+| Same `orders.csv` | First load | Retry with no new file |
 |---|---:|---:|
-| First run | 1,030 | 1,030 |
-| Second run with a plain append | 1,030 | 2,060 |
+| Append every row | 1,030 | **2,060** |
+| `COPY INTO` the same Delta table | 1,030 | **1,030** |
 
-## The big picture
+## Build the Bronze layer
 
-The course uses three layers. You build the first one, Bronze, in this lesson.
-
-```mermaid
-flowchart LR
-    A["CSV files in a volume"] --> B["Bronze: raw and traceable"] --> C["Silver: cleaned and checked"] --> D["Gold: ready for reports"]
-```
-
-| Layer | What it holds | What it does not do |
-|---|---|---|
-| **Bronze** | Source rows as they arrived, plus when and where they came from | No cleaning, no removing rows |
-| **Silver** | Validated rows; invalid rows are set aside | No business summaries |
-| **Gold** | Tables shaped for business questions | No raw data |
-
-| Where you work | What you do there |
-|---|---|
-| **Notebook** | A page of code cells. You run all the code here. |
-| **Volume** | A governed folder for files in Unity Catalog. You upload the CSV files here. |
-
-**The project.** EcomSphere sells products online. Its team wants trusted daily revenue by city and category.
+A **medallion architecture** gives each layer one job. Bronze preserves what arrived. Silver checks the rows. Gold applies the sales rules.
 
 ```mermaid
-flowchart LR
-    C["customers: one row per customer"] -->|customer_id| O["orders: one row per order line"]
-    P["products: one row per product"] -->|product_id| O
+flowchart TD
+    V["Unity Catalog volume · 3 CSV files"] -->|COPY INTO| B["Bronze · 3 Delta tables"]
+    B --> S["Silver · validate and remove repeats"]
+    S --> G["Gold · daily revenue"]
 ```
 
-One order can have several **order lines**, one for each product in it. Bronze keeps every value as text, so a bad value is stored as it arrived instead of being lost.
+Use a notebook to load each folder in the `source_files` volume into its own table in `workspace.ecomsphere_bronze`.
+
+| File → Bronze table | Rows | What one source row describes |
+|---|---:|---|
+| `customers.csv` → `customers` | 105 | One customer version, linked by `customer_id` |
+| `products.csv` → `products` | 52 | One product record, linked by `product_id` |
+| `orders.csv` → `orders` | 1,030 | One line on an order, including its customer and product |
+
+An order can have several lines. Keep every source value as text, including mistakes. Add the file path and load time so a bad row can be traced later.
 
 ## What you need
 
@@ -49,20 +40,16 @@ One order can have several **order lines**, one for each product in it. Bronze k
 
 Free Edition has a daily usage quota. If compute stops, continue after the quota resets.
 
----
-
 ## Exercise
 
 ### Step 1 — Set up the project
 
 **Work in** · Notebook for **Cells 01–03**, upload screen for the files
 
-You create one schema for each layer, a volume, and one folder for each source. Each folder feeds one table, so a file can't land in the wrong table by accident of its name.
+Each folder feeds one Bronze table. The first two cells match the [project setup notebook](../../../projects/ecomsphere/setup/00_setup.py). Use the cells here once.
 
 1. Download the three CSV files. On GitHub, open each file and use **Download raw file**.
-2. Run **Cell 01** in the notebook. It creates the schemas and the volume.
-
-**Cell 01 · Create the schemas and the volume**
+2. In the notebook, run **Cell 01 · Create the schemas and the volume**
 
 ```python
 for schema in ["ecomsphere_raw", "ecomsphere_bronze", "ecomsphere_silver", "ecomsphere_gold"]:
@@ -70,9 +57,7 @@ for schema in ["ecomsphere_raw", "ecomsphere_bronze", "ecomsphere_silver", "ecom
 spark.sql("CREATE VOLUME IF NOT EXISTS workspace.ecomsphere_raw.source_files")
 ```
 
-3. Run **Cell 02**. It creates the three folders.
-
-**Cell 02 · Create one folder for each source**
+3. Run **Cell 02 · Create one folder for each source**
 
 ```python
 root = "/Volumes/workspace/ecomsphere_raw/source_files"
@@ -80,18 +65,19 @@ for source in ["customers", "products", "orders"]:
     dbutils.fs.mkdirs(f"{root}/{source}")
 ```
 
+#### Upload the three files
+
 4. In the left sidebar, click **New**, then **Add or upload data**.
 5. Click **Upload files to a volume**.
-6. Upload `customers.csv`:
+6. Upload each file to its own folder under `/Volumes/workspace/ecomsphere_raw/source_files`.
 
-   | Field | Value |
-   |---|---|
-   | **Files** | `customers.csv` |
-   | **Destination volume** | `/Volumes/workspace/ecomsphere_raw/source_files/customers` |
+   | File | Destination folder | Expected rows |
+   |---|---|---:|
+   | `customers.csv` | `customers/` | 105 |
+   | `products.csv` | `products/` | 52 |
+   | `orders.csv` | `orders/` | 1,030 |
 
-7. Upload `products.csv` the same way, to `/Volumes/workspace/ecomsphere_raw/source_files/products`.
-8. Upload `orders.csv` the same way, to `/Volumes/workspace/ecomsphere_raw/source_files/orders`.
-9. Run **Cell 03** in the notebook. It counts the rows in each folder.
+7. In the notebook, run **Cell 03** to check the uploaded files.
 
 **Cell 03 · Check the uploaded files**
 
@@ -103,7 +89,7 @@ for source, expected in [("customers", 105), ("products", 52), ("orders", 1030)]
 
 **Expected:** `customers 105 OK`, `products 52 OK`, and `orders 1030 OK`.
 
-### Step 2 — Approach 1: let Spark guess the types
+### Step 2 — Approach 1 · Let Spark guess the types
 
 **Work in** · Notebook · **Cell 04**
 
@@ -127,23 +113,19 @@ orders.printSchema()
 
 The types depend on whatever the file holds that day. The table also can't tell you which file a row came from or when it arrived.
 
-### Step 3 — Approach 2: fix the types and add metadata
+### Step 3 — Approach 2 · Fix the types and add metadata
 
 **Work in** · Notebook · **Cells 05–07**
 
 Bronze keeps every value as a string, so a bad value can't change the schema or stop the load. Two extra columns record the load: `_ingest_ts` is the load time and `_source_file` is the file path. You then run the load twice.
 
-1. Run **Cell 05**. It removes the practice table, so the counts start from zero.
-
-**Cell 05 · Reset the append practice table**
+1. Run **Cell 05 · Reset the append practice table**
 
 ```python
 spark.sql("DROP TABLE IF EXISTS workspace.ecomsphere_bronze.orders_appended")
 ```
 
-2. Run **Cell 06**. It appends the orders with the two metadata columns.
-
-**Cell 06 · Append orders with metadata**
+2. Run **Cell 06 · Append orders with metadata**
 
 ```python
 from pyspark.sql import functions as F
@@ -159,10 +141,8 @@ from pyspark.sql import functions as F
     .saveAsTable("workspace.ecomsphere_bronze.orders_appended"))
 ```
 
-3. Run **Cell 06** again. This is the rerun.
-4. Run **Cell 07**. It counts the rows for each load time.
-
-**Cell 07 · Count the appended rows**
+3. Run **Cell 06** again with the same file.
+4. Run **Cell 07 · Count the appended rows**
 
 ```sql
 SELECT _ingest_ts, COUNT(*) AS rows
@@ -173,15 +153,13 @@ ORDER BY _ingest_ts;
 
 **Expected:** two load times with 1,030 rows each, 2,060 in total. You can now trace a row, but a rerun still duplicates the file.
 
-### Step 4 — Approach 3: load each file once with COPY INTO
+### Step 4 — Approach 3 · Load each file once with COPY INTO
 
 **Work in** · Notebook · **Cells 08–12**
 
 `COPY INTO` is a SQL command that remembers which files it has loaded into a table and skips them. A load that gives the same result when repeated is called **idempotent**. You create the three Bronze tables with their columns, then load them.
 
-1. Run **Cell 08**. It creates the three empty Bronze tables.
-
-**Cell 08 · Create the Bronze tables**
+1. Run **Cell 08 · Create the Bronze tables**
 
 ```sql
 CREATE TABLE IF NOT EXISTS workspace.ecomsphere_bronze.customers (
@@ -220,9 +198,7 @@ CREATE TABLE IF NOT EXISTS workspace.ecomsphere_bronze.orders (
 );
 ```
 
-2. Run **Cell 09**. It loads customers.
-
-**Cell 09 · Load customers**
+2. Run **Cell 09 · Load customers**
 
 ```sql
 COPY INTO workspace.ecomsphere_bronze.customers
@@ -238,9 +214,7 @@ FORMAT_OPTIONS ('header' = 'true');
 
 **Expected:** `num_inserted_rows` is 105.
 
-3. Run **Cell 10**. It loads products.
-
-**Cell 10 · Load products**
+3. Run **Cell 10 · Load products**
 
 ```sql
 COPY INTO workspace.ecomsphere_bronze.products
@@ -256,9 +230,7 @@ FORMAT_OPTIONS ('header' = 'true');
 
 **Expected:** `num_inserted_rows` is 52.
 
-4. Run **Cell 11**. It loads order lines.
-
-**Cell 11 · Load orders**
+4. Run **Cell 11 · Load orders**
 
 ```sql
 COPY INTO workspace.ecomsphere_bronze.orders
@@ -274,9 +246,7 @@ FORMAT_OPTIONS ('header' = 'true');
 
 **Expected:** `num_inserted_rows` is 1,030.
 
-5. Run **Cell 12**. It counts the three tables.
-
-**Cell 12 · Check the Bronze counts**
+5. Run **Cell 12 · Check the Bronze counts**
 
 ```sql
 SELECT 'customers' AS table_name, COUNT(*) AS rows, COUNT(_source_file) AS rows_with_source FROM workspace.ecomsphere_bronze.customers
@@ -311,9 +281,7 @@ WHERE customer_id IS NULL OR email NOT LIKE '%@%';
 
 This is the test that Approach 2 failed. No new file has arrived, so nothing should be added.
 
-1. Run **Cell 13**. It repeats the orders load.
-
-**Cell 13 · Load orders again**
+1. Run **Cell 13 · Load orders again**
 
 ```sql
 COPY INTO workspace.ecomsphere_bronze.orders
@@ -329,9 +297,7 @@ FORMAT_OPTIONS ('header' = 'true');
 
 **Expected:** `num_inserted_rows` is 0.
 
-2. Run **Cell 14**. It counts the orders table.
-
-**Cell 14 · Count orders after the rerun**
+2. Run **Cell 14 · Count orders after the rerun**
 
 ```sql
 SELECT COUNT(*) AS rows FROM workspace.ecomsphere_bronze.orders;
@@ -404,3 +370,7 @@ You would lose what the source sent. With the raw row in Bronze, you can change 
 - [File metadata column](https://docs.databricks.com/aws/en/ingestion/file-metadata-column)
 - [Upload files to a volume](https://docs.databricks.com/aws/en/ingestion/file-upload/upload-to-volume)
 - [Serverless compute limitations](https://docs.databricks.com/aws/en/compute/serverless/limitations)
+
+---
+
+**Next** · [06.02 — Silver layer and data quality](../02_silver_and_data_quality/lesson.md)

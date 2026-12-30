@@ -2,38 +2,32 @@
 
 **Free Edition**
 
-## The source added a column at night
+## The stream stopped when a coupon arrived
 
-The order app adds a `coupon` field, and one record has `"amount":"free"`. The nightly stream stops, and a restart without its progress would load the old 2 orders again. How do you restart safely, accept the new field, and keep the bad value?
+The first file loaded two orders. File 2 adds `coupon`. File 3 sends `"amount":"free"`. How can you keep the new field, save the bad value and avoid loading the first file twice?
 
-| What happens to the load | Risk |
-|---|---|
-| Restart with no saved progress | 2 old orders loaded twice |
-| New field ignored | Data lost |
-| Bad value forced into a number | Value lost or load fails |
-
-## The big picture
-
-A **checkpoint** records what a stream has processed. A restart with the same checkpoint continues from there. **Schema evolution** adds new columns. The **rescued data column** `_rescued_data` keeps values that don't fit the schema.
+Auto Loader stores the column names and types in the **schema location**. The **checkpoint** records progress. The **Delta table** holds the orders.
 
 ```mermaid
-flowchart LR
-    N["New field arrives"] --> F["Stream stops; schema is updated"] --> R["Restart with the same checkpoint"] --> C["Continues, no reload"]
+flowchart TD
+    A["File 1 · 2 rows"] --> B["Restart · still 2"]
+    B --> C["File 2 · coupon detected"]
+    C --> D["Expected stop · schema saved"]
+    D --> E["Restart · 3 rows"]
+    E --> F["File 3 · 4 rows, free rescued"]
 ```
 
-| Case | What Auto Loader does by default |
+| Input change | What to look for |
 |---|---|
-| New column | Records it, then stops the stream once; the next run loads it |
-| Value of the wrong type | Puts it in `_rescued_data` |
+| New column | **Schema evolution** adds `coupon` to the tracked schema. Restart from the same checkpoint to load `O3`. |
+| Unexpected value | `O4` gets a `NULL` amount. `_rescued_data` keeps `free` and its source path for investigation. |
 
-The checkpoint doesn't remove duplicate records. If the source sends the same order in two files, both are loaded. The rescued column keeps a bad value, but someone still has to fix it.
+A checkpoint tracks files. If two different files contain the same order, both copies can reach the table.
 
 ## What you need
 
 - A Databricks Free Edition workspace.
 - A new notebook. **Cell 01** creates the folders and the first file.
-
----
 
 ## Exercise
 
@@ -43,9 +37,7 @@ The checkpoint doesn't remove duplicate records. If the source sends the same or
 
 The first file has 2 orders with 2 fields.
 
-1. Run **Cell 01**. It creates the volume and file 1.
-
-**Cell 01 · Create file 1**
+1. Run **Cell 01 · Create file 1**
 
 ```python
 spark.sql("CREATE SCHEMA IF NOT EXISTS workspace.tg117_0803")
@@ -56,9 +48,7 @@ dbutils.fs.put(f"{root}/landing/orders_01.json",
     '{"order_id":"O1","amount":1500}\n{"order_id":"O2","amount":500}\n', True)
 ```
 
-2. Run **Cell 02**. It defines the load.
-
-**Cell 02 · Define the load**
+2. Run **Cell 02 · Define the load**
 
 ```python
 def load_orders():
@@ -79,9 +69,7 @@ def load_orders():
 
 `mergeSchema` on the writer lets the Delta table gain the new column too.
 
-3. Run **Cell 03**.
-
-**Cell 03 · Run the load**
+3. Run **Cell 03 · Run the load**
 
 ```python
 load_orders()
@@ -95,9 +83,7 @@ load_orders()
 
 A job that failed or was stopped is simply started again. Predict the count.
 
-1. Run **Cell 04**.
-
-**Cell 04 · Restart the load**
+1. Run **Cell 04 · Restart the load**
 
 ```python
 load_orders()
@@ -112,20 +98,16 @@ load_orders()
 
 **Work in** · Notebook · **Cells 05–07**
 
-File 2 adds `coupon` to one order.
+File 2 adds `coupon` to one order. **Cell 06 should stop with an unknown field error.** Continue with the restart cell using the same checkpoint.
 
-1. Run **Cell 05**. It writes file 2.
-
-**Cell 05 · Add a file with a new field**
+1. Run **Cell 05 · Add a file with a new field**
 
 ```python
 dbutils.fs.put(f"{root}/landing/orders_02.json",
     '{"order_id":"O3","amount":9000,"coupon":"DEC10"}\n', True)
 ```
 
-2. Run **Cell 06**.
-
-**Cell 06 · Run and see the stream stop**
+2. Run **Cell 06 · Run and see the stream stop**
 
 ```python
 load_orders()
@@ -149,17 +131,13 @@ load_orders()
 
 File 3 has the text `free` where a number belongs.
 
-1. Run **Cell 08**. It writes file 3.
-
-**Cell 08 · Add a file with a wrong type**
+1. Run **Cell 08 · Add a file with a wrong type**
 
 ```python
 dbutils.fs.put(f"{root}/landing/orders_03.json", '{"order_id":"O4","amount":"free"}\n', True)
 ```
 
-2. Run **Cell 09**.
-
-**Cell 09 · Load the wrong value**
+2. Run **Cell 09 · Load the wrong value**
 
 ```python
 load_orders()
@@ -167,9 +145,7 @@ load_orders()
 
 **Expected:** 4. The stream does not stop.
 
-3. Run **Cell 10**. It shows the table.
-
-**Cell 10 · Look for the rescued value**
+3. Run **Cell 10 · Look for the rescued value**
 
 ```python
 display(spark.table("workspace.tg117_0803.orders").orderBy("order_id"))
@@ -240,3 +216,7 @@ Don't edit files in it. Use schema hints, `cloudFiles.schemaHints`, to set the t
 
 - [Schema inference and evolution](https://docs.databricks.com/aws/en/ingestion/cloud-object-storage/auto-loader/schema)
 - [Streaming checkpoints](https://docs.databricks.com/aws/en/structured-streaming/checkpoints)
+
+---
+
+**Next** · [09.01 — Declarative pipeline fundamentals](../../09_lakeflow_declarative_pipelines/01_declarative_pipeline_fundamentals/lesson.md)

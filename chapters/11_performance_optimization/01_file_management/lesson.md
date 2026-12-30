@@ -2,38 +2,27 @@
 
 **Free Edition**
 
-## Twenty tiny files for twenty orders
+## Why open twenty files for twenty orders?
 
-A job appends one order at a time. After 20 orders the table has 20 files, and every query opens all of them to read 20 rows. How do you keep a table's files few and well sized?
+A job inserts one order at a time. A full scan opens twenty files to read twenty rows. Each file has a cost to open, even when it holds a single row.
 
-| Orders | Writes | Data files |
-|---:|---:|---:|
-| 20 | 20 | 20 |
+**Compaction** combines small files into larger ones. On Delta tables, `OPTIMIZE` changes which files the table reads.
 
-## The big picture
+![Each of 20 files holds one order. OPTIMIZE combines the 20 orders into one active file. The total stays 21,000.](assets/file-layout.svg)
 
-Each write adds at least one file. Opening a file has a cost, whatever its size. Too many small files is the **small files problem**. **Compaction** rewrites small files into larger ones; on Delta the command is `OPTIMIZE`.
+The file counts are the expected layout for this lab. The exact number of files can vary with compute and data size.
 
-```mermaid
-flowchart LR
-    S["Many small files"] -->|"OPTIMIZE"| L["Fewer, larger files"]
-```
-
-| Feature | When it acts |
+| Feature | When it helps |
 |---|---|
-| `OPTIMIZE` | When you or a schedule run it |
-| **Optimized writes** | While writing, so fewer small files are created |
-| **Auto compaction** | Right after a write, when small files pile up |
-| **Predictive optimization** | Databricks runs maintenance on managed tables for you |
-
-The file count for each write depends on the data and the compute. `OPTIMIZE` leaves the old files in storage until `VACUUM` removes them.
+| Optimized writes | While writing, to avoid creating many small files |
+| Auto compaction | After a write, when small files accumulate |
+| `OPTIMIZE` | When you run it manually or on a schedule |
+| Predictive optimization | Databricks handles maintenance on supported managed tables |
 
 ## What you need
 
 - A Databricks Free Edition workspace.
-- A new notebook. **Cell 01** creates the data. For a cell marked SQL, switch the cell language to **SQL**.
-
----
+- A new notebook. **Cell 01** creates the table. **Cell 02** adds the orders. For a cell marked SQL, switch the cell language to **SQL**.
 
 ## Exercise
 
@@ -43,9 +32,7 @@ The file count for each write depends on the data and the compute. `OPTIMIZE` le
 
 You insert 20 rows one at a time. The table turns off automatic compaction, so that you can see the problem.
 
-1. Run **Cell 01**. It creates the empty table.
-
-**Cell 01 · Create the table**
+1. Run **Cell 01 · Create the table**
 
 ```sql
 CREATE SCHEMA IF NOT EXISTS workspace.tg117_1101;
@@ -63,9 +50,7 @@ for i in range(1, 21):
     spark.sql(f"INSERT INTO workspace.tg117_1101.orders VALUES ({i}, {i * 100})")
 ```
 
-3. Run **Cell 03**. It shows the file count and size.
-
-**Cell 03 · Count the files**
+3. Run **Cell 03 · Count the files**
 
 ```python
 def show_files():
@@ -82,9 +67,7 @@ show_files()
 
 Predict: will the row count change?
 
-1. Run **Cell 04**. It compacts the table.
-
-**Cell 04 · Run OPTIMIZE**
+1. Run **Cell 04 · Run OPTIMIZE**
 
 ```sql
 OPTIMIZE workspace.tg117_1101.orders;
@@ -92,9 +75,7 @@ OPTIMIZE workspace.tg117_1101.orders;
 
 **Expected:** metrics showing 20 files removed and 1 added.
 
-2. Run **Cell 05**.
-
-**Cell 05 · Count the files again**
+2. Run **Cell 05 · Count the files again**
 
 ```python
 show_files()
@@ -102,19 +83,15 @@ show_files()
 
 **Expected:** `numFiles` is 1, and `sizeInBytes` is much smaller, because each tiny file carried its own overhead.
 
-3. Run **Cell 06**. It checks the data.
-
-**Cell 06 · Check the rows**
+3. Run **Cell 06 · Check the rows**
 
 ```sql
 SELECT COUNT(*) AS rows, SUM(amount) AS total FROM workspace.tg117_1101.orders;
 ```
 
-**Expected:** 20 rows, total 21000. Compaction changes files, not data.
+**Expected:** 20 rows, total 21000. The same orders now fit in fewer active files.
 
-4. Run **Cell 07**.
-
-**Cell 07 · Show the history**
+4. Run **Cell 07 · Show the history**
 
 ```sql
 DESCRIBE HISTORY workspace.tg117_1101.orders;
@@ -128,6 +105,7 @@ DESCRIBE HISTORY workspace.tg117_1101.orders;
 |---|---:|---:|
 | Files | 20 | 1 |
 | Rows | 20 | 20 |
+| Total amount | 21,000 | 21,000 |
 
 The 20 old files remain until `VACUUM` removes them, so storage does not shrink at once.
 
@@ -177,3 +155,7 @@ Yes. It writes new files and commits a new version. Running queries keep reading
 - [OPTIMIZE](https://docs.databricks.com/aws/en/delta/optimize)
 - [Control data file size](https://docs.databricks.com/aws/en/delta/tune-file-size)
 - [Predictive optimization](https://docs.databricks.com/aws/en/optimizations/predictive-optimization)
+
+---
+
+**Next** · [11.02 — Data layout optimization](../02_data_layout_optimization/lesson.md)

@@ -2,45 +2,32 @@
 
 **Free Edition**
 
-## The total includes a negative order
+## Why is the report 600 too high?
 
-A pipeline loads 4 orders. One has a negative amount and one has no order ID, so the revenue report is wrong by the value of both. How do you state the quality rules in the pipeline and see how many rows broke each one?
+Four orders total **2,600**. A missing ID adds 700 and a negative order subtracts 100. Removing both brings the total to **2,000**.
 
-| Orders | Count | Revenue |
-|---|---:|---:|
-| All loaded | 4 | 2,600 |
-| Valid only | 2 | 2,000 |
-
-## The big picture
-
-An **expectation** is a named rule on a pipeline dataset. You choose what happens to a row that breaks it.
-
-| Decorator | Bad row | Pipeline run |
-|---|---|---|
-| `expect` | Kept, counted | Continues |
-| `expect_or_drop` | Removed, counted | Continues |
-| `expect_or_fail` | Not written | Stops |
+An **expectation** is a named rule on a Lakeflow pipeline dataset. The policy decides what the pipeline does when a row breaks the rule.
 
 ```mermaid
-flowchart LR
-    R["Rows"] --> E{"Expectation"}
-    E -->|passes| T["Table"]
-    E -->|fails: warn| T
-    E -->|fails: drop| D["Removed, counted"]
-    E -->|fails: fail| X["Run stops"]
+flowchart TD
+    A["4 rows · 2,600"] -->|Drop missing ID| B["3 rows · 1,900"]
+    B -->|Warn on negative| C["Run 1 · keep O3"]
+    B -->|Drop negative too| D["Run 2 · O1 and O2 · 2,000"]
 ```
 
-The **event log** is the pipeline's record of its runs, including these counts.
+| Policy | Failed row | Effect |
+|---|---|---|
+| `expect` | Keep and count it | Continue |
+| `expect_or_drop` | Exclude and count it | Continue |
+| `expect_or_fail` | Reject the update for that flow | Stop the affected flow |
 
-Dropping a row is not quarantine. The pipeline counts dropped rows but doesn't save them. This lab shows warn and drop; fail is described, not run.
+The lab runs the first two policies. The second run applies both drop rules together with `expect_all_or_drop`. The **event log** records the quality counts. To investigate rejected rows later, keep a separate quarantine table.
 
 ## What you need
 
 - A Databricks Free Edition workspace.
 - A new notebook for the data and checks.
 - No other active ETL pipeline.
-
----
 
 ## Exercise
 
@@ -57,9 +44,7 @@ The 4 orders are below. Predict how many reach `silver_orders` when a missing ID
 | `O3` | -100 | Negative amount |
 | (empty) | 700 | No order ID |
 
-1. Run **Cell 01**. It creates the source table.
-
-**Cell 01 · Create the source orders**
+1. Run **Cell 01 · Create the source orders**
 
 ```python
 spark.sql("CREATE SCHEMA IF NOT EXISTS workspace.tg117_0903")
@@ -94,15 +79,13 @@ def silver_orders():
 
 **Expected:** `has_order_id` shows 1 failing row and `positive_amount` shows 1.
 
-8. Run **Cell 03** in the notebook.
-
-**Cell 03 · Read Silver**
+8. In the notebook, run **Cell 03 · Read Silver**
 
 ```python
 display(spark.table("workspace.tg117_0903.silver_orders").orderBy("order_id"))
 ```
 
-**Expected:** 3 rows: `O1`, `O2`, and `O3`. The warned row is still there.
+**Expected:** `O1`, `O2` and `O3` remain. Their amounts add up to **1,500 + 500 − 100 = 1,900**. A warning keeps the row.
 
 ### Step 2 — Drop the bad amount too
 
@@ -126,9 +109,7 @@ def silver_orders():
 ```
 
 2. Click **Run pipeline**.
-3. Run **Cell 05** in the notebook.
-
-**Cell 05 · Count and total Silver**
+3. In the notebook, run **Cell 05 · Count and total Silver**
 
 ```python
 display(spark.sql("SELECT COUNT(*) AS rows, SUM(amount) AS revenue FROM workspace.tg117_0903.silver_orders"))
@@ -142,9 +123,7 @@ display(spark.sql("SELECT COUNT(*) AS rows, SUM(amount) AS revenue FROM workspac
 
 The event log keeps the counts of every run, so you can track quality over time and raise alerts.
 
-1. Run **Cell 06**. It reads the expectation results from the log.
-
-**Cell 06 · Query the expectation counts**
+1. Run **Cell 06 · Query the expectation counts**
 
 ```sql
 SELECT timestamp, e.name, e.passed_records, e.failed_records
@@ -220,7 +199,7 @@ dp.create_auto_cdc_flow(
 <details>
 <summary><b>Is an expectation the same as a table constraint?</b></summary>
 
-No. A `CHECK` constraint rejects a write. An expectation can warn, drop, or fail, and records the counts.
+No. A `CHECK` constraint rejects a write. An expectation can warn, drop or fail. Warn and drop record quality counts.
 
 </details>
 
@@ -229,3 +208,7 @@ No. A `CHECK` constraint rejects a write. An expectation can warn, drop, or fail
 - [Expectations](https://docs.databricks.com/aws/en/ldp/expectations)
 - [Python expectations reference](https://docs.databricks.com/aws/en/ldp/developer/ldp-python-ref-expectations)
 - [AUTO CDC](https://docs.databricks.com/aws/en/ldp/cdc)
+
+---
+
+**Next** · [10.01 — Jobs and task dependencies](../../10_lakeflow_jobs/01_jobs_and_task_dependencies/lesson.md)

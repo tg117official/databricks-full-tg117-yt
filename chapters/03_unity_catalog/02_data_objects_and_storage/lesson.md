@@ -2,43 +2,36 @@
 
 **Free Edition**
 
-## The table was dropped. Where did the file go?
+## If you drop the orders table, can you reload it?
 
-An engineer drops an `orders` table and expects to reload it from the original CSV. Whether the CSV still exists depends on where it was kept and who manages it. Which objects hold your data, and what does `DROP` remove?
+EcomSphere loads three orders from a CSV, then adds `O4` directly to the table. Which orders could you recover from the CSV alone?
 
-| Object dropped | Data removed |
-|---|---|
-| Managed table | The table, and later its files. You can undo the drop for a limited time |
-| External table | The table only; files stay |
-| View | The saved query only; no data |
+**Unity Catalog** gives you two choices. First, decide whether you need rows or files. Then decide who manages their storage.
 
-## The big picture
+| Data you need | Managed by Unity Catalog | External storage you control |
+|---|---|---|
+| Structured rows, queried by name | **Managed table** (Delta by default) | **External table** |
+| Files, read by path | **Managed volume** | **External volume** |
 
-A **table** holds rows. A **view** holds a query. A **volume** holds files.
+A **volume** can hold CSV, JSON, Parquet, images or documents. Use `/Volumes/catalog/schema/volume/file` to read a file.
 
-A volume is for files that aren't tables yet, or never will be: CSV, JSON, Parquet, documents, and images. You reach a file by its path, `/Volumes/catalog/schema/volume/file`, and Unity Catalog controls who can read or write it.
+A **view** stores a query. Dropping a view removes the query. Dropping an external object leaves the files in your storage. Unity Catalog manages cleanup for managed objects.
 
-**Managed** means Unity Catalog chooses the storage location and removes the data when you drop the object. **External** means you choose the location, and dropping the object leaves the files.
+## Three objects, three different roles
 
 ```mermaid
-flowchart LR
-    F["CSV in a volume"] -->|"load"| T["Table"] -->|"saved query"| V["View"]
+flowchart TD
+    F["landing / orders.csv · 3 rows"] -->|Load| T["orders · 3 rows"]
+    T -->|Insert O4| U["orders · 4 rows"]
+    U -->|Filter Pune| V["pune_orders · 3 rows"]
 ```
 
-| Object | Holds | Read it with |
-|---|---|---|
-| Managed table | Rows, Delta by default | Table name |
-| External table | Rows in your cloud path | Table name |
-| View | A query | View name |
-| Managed volume | Files | A `/Volumes/...` path |
-| External volume | Files in your cloud path | A `/Volumes/...` path |
+The view reads the table each time. The file keeps its original three rows.
 
 ## What you need
 
-- A Databricks Free Edition workspace.
+- A Databricks Free Edition workspace for the managed objects. The external storage example uses a paid workspace such as Azure Databricks and is for reference.
 - A new notebook. **Cell 01** creates the data. For a cell marked SQL, switch the cell language to **SQL**.
-
----
 
 ## Exercise
 
@@ -60,9 +53,7 @@ path = "/Volumes/workspace/tg117_0302/landing/orders.csv"
 dbutils.fs.put(path, "order_id,city,amount\nO1,Pune,1500\nO2,Delhi,500\nO3,Pune,9000\n", True)
 ```
 
-2. Run **Cell 02**. It reads the file by its path.
-
-**Cell 02 · Read the file**
+2. Run **Cell 02 · Read the file**
 
 ```python
 display(spark.read.option("header", True).csv(path))
@@ -80,9 +71,7 @@ display(spark.read.option("header", True).csv(path))
 
 The table is a copy of the file's rows, stored by Unity Catalog. The view shows only Pune orders and stores nothing. Predict: what happens to the view when a Pune order is added to the table?
 
-1. Run **Cell 03**. It creates the managed table and the view.
-
-**Cell 03 · Create a table and a view**
+1. Run **Cell 03 · Create a table and a view**
 
 ```sql
 CREATE OR REPLACE TABLE workspace.tg117_0302.orders AS
@@ -93,9 +82,7 @@ CREATE OR REPLACE VIEW workspace.tg117_0302.pune_orders AS
 SELECT * FROM workspace.tg117_0302.orders WHERE city = 'Pune';
 ```
 
-2. Run **Cell 04**. It adds a Pune order to the table and reads the view.
-
-**Cell 04 · Add an order and read the view**
+2. Run **Cell 04 · Add an order and read the view**
 
 ```sql
 INSERT INTO workspace.tg117_0302.orders VALUES ('O4', 'Pune', 700);
@@ -105,9 +92,7 @@ SELECT COUNT(*) AS rows, SUM(amount) AS total FROM workspace.tg117_0302.pune_ord
 
 **Expected:** 3 rows, total 11200. The view ran its query again, so it sees the new order.
 
-3. Run **Cell 05**. It shows what kind of object the table is.
-
-**Cell 05 · Describe the table**
+3. Run **Cell 05 · Describe the table**
 
 ```sql
 DESCRIBE TABLE EXTENDED workspace.tg117_0302.orders;
@@ -119,19 +104,15 @@ DESCRIBE TABLE EXTENDED workspace.tg117_0302.orders;
 
 **Work in** · Notebook · **Cells 06–08**
 
-Predict which of the view and the CSV file still work after the table is dropped.
+Predict which object still works after the drop. **The view query in Cell 07 is meant to fail.**
 
-1. Run **Cell 06**. It drops the table.
-
-**Cell 06 · Drop the managed table**
+1. Run **Cell 06 · Drop the managed table**
 
 ```sql
 DROP TABLE workspace.tg117_0302.orders;
 ```
 
-2. Run **Cell 07**. It reads the view.
-
-**Cell 07 · Read the view**
+2. Run **Cell 07 · Read the view**
 
 ```sql
 SELECT * FROM workspace.tg117_0302.pune_orders;
@@ -139,15 +120,15 @@ SELECT * FROM workspace.tg117_0302.pune_orders;
 
 **Expected:** an error that the view depends on something that does not exist (`UC_DEPENDENCY_DOES_NOT_EXIST`). The view still exists, but its source does not.
 
-3. Run **Cell 08**. It reads the file.
-
-**Cell 08 · Read the file again**
+3. Run **Cell 08 · Read the file again**
 
 ```python
 print(spark.read.option("header", True).csv(path).count())
 ```
 
-**Expected:** 3. The file is in the volume, not in the table. The row `O4` was only in the table.
+**Expected:** 3. Only the table received `O4`.
+
+![After dropping orders, the CSV still holds O1 to O3. The Pune view still exists but has lost its source.](assets/drop-result.svg)
 
 > [!TIP]
 > `DROP TABLE` doesn't delete a managed table's files at once. By default you can recover the table for 7 days with `UNDROP TABLE workspace.tg117_0302.orders;`.
@@ -165,22 +146,20 @@ spark.sql("DROP SCHEMA IF EXISTS workspace.tg117_0302 CASCADE")
 
 </details>
 
-## Go deeper
+## How external storage works
 
-<details>
-<summary><b>External tables and volumes (needs your own cloud storage)</b></summary>
-
-Free Edition has no custom storage, so this part is for a paid workspace such as Azure Databricks. An admin sets up two objects once:
-
-1. A **storage credential**: the identity Databricks uses to reach your storage.
-2. An **external location**: a storage path joined with that credential, with its own permissions.
+In a paid workspace, an admin connects a cloud path to a **storage credential**, the identity used to reach the files. The path and credential together form an **external location** with its own permissions.
 
 ```mermaid
-flowchart LR
-    SC["Storage credential"] --> EL["External location: a path"]
-    EL --> ET["External table"]
-    EL --> EV["External volume"]
+flowchart TD
+    C["Storage credential"] --> L["External location"]
+    P["Cloud path"] --> L
+    L --> T["External table"]
+    L --> V["External volume"]
 ```
+
+<details>
+<summary><b>Azure example with your own storage</b></summary>
 
 ```text
 CREATE TABLE sales.raw.orders (order_id STRING, amount INT)
@@ -215,3 +194,7 @@ It stores the result of its query and refreshes it, unlike a normal view. Chapte
 - [Volumes](https://docs.databricks.com/aws/en/volumes/)
 - [External locations](https://docs.databricks.com/aws/en/connect/unity-catalog/cloud-storage/external-locations)
 - [read_files](https://docs.databricks.com/aws/en/sql/language-manual/functions/read_files)
+
+---
+
+**Next** · [03.03 — Governance and lineage](../03_governance_and_lineage/lesson.md)

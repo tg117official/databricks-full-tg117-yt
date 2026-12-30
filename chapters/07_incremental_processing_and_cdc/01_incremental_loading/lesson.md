@@ -2,38 +2,33 @@
 
 **Free Edition**
 
-## Reloading a year to add one day
+## Why read every order to pick up two changes?
 
-The orders source has 3 rows on Monday and gets 2 more on Tuesday. A full load reads all 5 again, and in a year it would read millions of rows to add a few. How do you load only what is new, and load it once?
+On 1 December there are three orders. On 2 December `O2` changes and `O4` arrives. The source now has **four** rows. A full load reads all four. An **incremental load** needs just two.
 
-| Tuesday's run | Rows read | Rows that are new |
-|---|---:|---:|
-| Full load | 5 | 2 |
-| Incremental load | 2 | 2 |
+The **high-water mark** is the largest `updated_at` saved after a successful load. It tells you which source rows to select. Delta `MERGE` decides whether to update or insert each one.
 
-## The big picture
+| Run | Source rows | Rows selected | Target rows | Saved watermark |
+|---|---:|---|---:|---|
+| 1 Dec | 3 | O1, O2, O3 | 3 | 1 Dec 11:00 |
+| 2 Dec | 4 | O2, O4 | **4** | 2 Dec 10:00 |
+| Retry | 4 | None | **4** | 2 Dec 10:00 |
 
-A **full load** copies everything each time. An **incremental load** copies only new or changed rows. A **high-water mark**, or watermark, is the largest value already loaded, such as the latest `updated_at`.
+## When is it safe to move the watermark?
 
 ```mermaid
-flowchart LR
-    R["Read the watermark"] --> S["Source rows after it"] --> W["Write to target"] --> U["Save the new watermark"]
+flowchart TD
+    R["After 1 Dec 11:00 · O2 and O4"] --> M{"MERGE succeeds?"}
+    M -->|Yes| S["Save 2 Dec 10:00"]
+    M -->|No| K["Keep 1 Dec 11:00"]
 ```
 
-| Data | One row represents | Why it exists |
-|---|---|---|
-| `source_orders` | One order in the source system | Input |
-| `orders` | One loaded order | Output |
-| `watermark` | One table being loaded | Remembers where to continue |
-
-The simple watermark works when `updated_at` only increases and one run happens at a time. It misses rows saved late with an older time, and rows that were deleted.
+The `watermark` table keeps one position per source table. This simple design assumes one run at a time and increasing timestamps. A late row with an old time or a deleted row can escape the filter.
 
 ## What you need
 
 - A Databricks Free Edition workspace.
 - A new notebook. **Cell 01** creates the data. For a cell marked SQL, switch the cell language to **SQL**.
-
----
 
 ## Exercise
 
@@ -41,11 +36,9 @@ The simple watermark works when `updated_at` only increases and one run happens 
 
 **Work in** · Notebook · **Cell 01**
 
-Monday's source has 3 orders. The target is empty, and the watermark starts far in the past so that the first run takes everything.
+The source on 1 December has 3 orders. The target is empty, and the watermark starts far in the past so that the first run takes everything.
 
-1. Run **Cell 01**. It creates the three tables.
-
-**Cell 01 · Create the tables**
+1. Run **Cell 01 · Create the tables**
 
 ```sql
 CREATE SCHEMA IF NOT EXISTS workspace.tg117_0701;
@@ -69,9 +62,7 @@ SELECT 'orders' AS table_name, TIMESTAMP'1900-01-01 00:00:00' AS last_value;
 
 A run has three parts: read rows after the watermark, merge them, then move the watermark. You write the run once as a function.
 
-1. Run **Cell 02**. It defines the load.
-
-**Cell 02 · Define the incremental load**
+1. Run **Cell 02 · Define the incremental load**
 
 ```python
 from pyspark.sql import functions as F
@@ -98,7 +89,7 @@ def load_orders():
 
 The function saves the batch as a table first, so the merge and the new watermark use exactly the same rows even if the source changes during the run.
 
-2. Run **Cell 03**. This is Monday's run.
+2. Run **Cell 03**. This is the 1 December load.
 
 **Cell 03 · Run the load**
 
@@ -108,9 +99,7 @@ load_orders()
 
 **Expected:** `rows read: 3 | target rows: 3`.
 
-3. Run **Cell 04**. It shows the watermark.
-
-**Cell 04 · Show the watermark**
+3. Run **Cell 04 · Show the watermark**
 
 ```sql
 SELECT * FROM workspace.tg117_0701.watermark;
@@ -122,11 +111,9 @@ SELECT * FROM workspace.tg117_0701.watermark;
 
 **Work in** · Notebook · **Cells 05–07**
 
-Tuesday's source gets 2 changes: order `O2` changes to 2500, and `O4` is new. Predict how many rows the next run reads.
+On 2 December, `O2` changes to 2,500 and `O4` arrives. How many rows will the load read, and how many will it add?
 
-1. Run **Cell 05**. It changes the source.
-
-**Cell 05 · Change the source**
+1. Run **Cell 05 · Change the source**
 
 ```sql
 UPDATE workspace.tg117_0701.source_orders
@@ -135,7 +122,7 @@ SET amount = 2500, updated_at = TIMESTAMP'2026-12-02 09:00:00' WHERE order_id = 
 INSERT INTO workspace.tg117_0701.source_orders VALUES ('O4', 4000, TIMESTAMP'2026-12-02 10:00:00');
 ```
 
-2. Run **Cell 06**. This is Tuesday's run.
+2. Run **Cell 06**. This is the 2 December load.
 
 **Cell 06 · Run the load again**
 
@@ -150,9 +137,7 @@ load_orders()
 | `O2` | 2000 | 2500 |
 | `O4` | Not present | 4000 |
 
-3. Run **Cell 07**. It runs again with no change in the source.
-
-**Cell 07 · Run with nothing new**
+3. Run **Cell 07 · Run with nothing new**
 
 ```python
 load_orders()
@@ -210,3 +195,7 @@ No. A streaming watermark says how late an event may arrive before Spark stops w
 
 - [Upsert with MERGE](https://docs.databricks.com/aws/en/delta/merge)
 - [Incremental processing with streaming tables](https://docs.databricks.com/aws/en/ldp/streaming-tables)
+
+---
+
+**Next** · [07.02 — Change Data Capture](../02_change_data_capture/lesson.md)

@@ -2,51 +2,54 @@
 
 **Free Edition**
 
-## One bad price changes the whole column
+## Can one bad price change a whole column?
 
-Monday's price file loads `price` as a number. Tuesday's file has one value `unknown`, and the same code now loads all 3 prices as text, so sorting puts 500 after 1500. How do you read files the same way every day and write them without losing or repeating data?
+Spark reads three prices on Monday. On Tuesday, `P3` arrives with the price `unknown`. If Spark treats every price as text, `1500` sorts before `500`.
 
-| Day | Values in the file | Type Spark inferred |
-|---|---|---|
-| Monday | 1500, 500, 9000 | Number |
-| Tuesday | 1500, 500, unknown | Text |
+## Read the file with a predictable type
 
-## The big picture
+A Spark **DataFrame** holds rows with named columns. **Schema inference** guesses types from the file. An explicit **schema** sets the types before the read.
 
-A **DataFrame** is a table of rows and named columns that Spark processes. A **reader** turns a source into a DataFrame, and a **writer** saves it. A **schema** fixes the column names and types.
+| File | Input prices | Inferred `price` | Declared `price INT` in permissive mode |
+|---|---|---|---|
+| Monday | 1500, 500, 9000 | `int` | 1500, 500, 9000 |
+| Tuesday | 1500, 500, unknown | `string` | 1500, 500, **`NULL`** |
 
 ```mermaid
-flowchart LR
-    F["File"] -->|"spark.read + schema + options"| D["DataFrame"] -->|"write + mode"| T["Delta table"]
+flowchart TD
+    P["P3,unknown"] --> F{"Read mode"}
+    F -->|PERMISSIVE| N["Keep P3 · price NULL"]
+    F -->|FAILFAST| E["Stop the read"]
+    F -->|DROPMALFORMED| X["Skip the line"]
 ```
 
-| Write mode | What happens to existing rows |
-|---|---|
-| `append` | Kept; new rows are added |
-| `overwrite` | Replaced |
-| `errorifexists` (default) | The write fails if the table exists |
-| `ignore` | Nothing is written if the table exists |
+## Decide how to save the rows
 
-`overwrite` is safe to rerun only when each run holds the complete data set. When a run holds only new or changed rows, use `append` with a check for repeats, or `MERGE`.
+The reader produces a DataFrame. The writer decides what happens to existing rows in the Delta table.
+
+| Write mode | Effect on a table that already exists |
+|---|---|
+| `append` | Adds the incoming rows |
+| `overwrite` | Replaces the previous rows |
+| `errorifexists` (default) | Stops with an error |
+| `ignore` | Leaves the table alone |
+
+Use a full overwrite only when you have the complete replacement. For changes, check for repeats before appending or use `MERGE`.
 
 ## What you need
 
 - A Databricks Free Edition workspace.
 - A new notebook. **Cell 01** creates the files.
 
----
-
 ## Exercise
 
-### Step 1 — Approach 1: let Spark infer the schema
+### Step 1 — Approach 1 · Let Spark infer the schema
 
 **Work in** · Notebook · **Cells 01–02**
 
-**Schema inference** means Spark reads the data and guesses each type. Predict what type `price` gets on each day.
+Compare the type of `price` in the two files.
 
-1. Run **Cell 01**. It writes Monday's and Tuesday's files.
-
-**Cell 01 · Write two price files**
+1. Run **Cell 01 · Write two price files**
 
 ```python
 spark.sql("CREATE SCHEMA IF NOT EXISTS workspace.tg117_0502")
@@ -57,9 +60,7 @@ dbutils.fs.put(f"{root}/monday.csv", "product_id,price\nP1,1500\nP2,500\nP3,9000
 dbutils.fs.put(f"{root}/tuesday.csv", "product_id,price\nP1,1500\nP2,500\nP3,unknown\n", True)
 ```
 
-2. Run **Cell 02**. It infers the schema of both files.
-
-**Cell 02 · Infer both schemas**
+2. Run **Cell 02 · Infer both schemas**
 
 ```python
 for day in ["monday", "tuesday"]:
@@ -69,17 +70,11 @@ for day in ["monday", "tuesday"]:
 
 **Expected:** `price` is `int` for Monday and `string` for Tuesday. The type depends on the data.
 
-### Step 2 — Approach 2: declare the schema
+### Step 2 — Approach 2 · Declare the schema
 
 **Work in** · Notebook · **Cells 03–05**
 
 You state the type you expect. A reader then has to decide what to do with `unknown`, and you choose that with the `mode` option.
-
-| Read mode | A line that does not fit |
-|---|---|
-| `PERMISSIVE` (default) | The bad value becomes `NULL` |
-| `DROPMALFORMED` | The line is removed |
-| `FAILFAST` | The read stops with an error |
 
 1. Run **Cell 03**. It reads Tuesday's file in the default mode and keeps the bad line's text.
 
@@ -98,7 +93,7 @@ display(tuesday)
 
 **Expected:** 3 rows. `P3` has `price` `NULL` and `_bad_line` `P3,unknown`. The other rows have no bad line.
 
-2. Run **Cell 04**. It reads the same file in `FAILFAST` mode.
+2. Run **Cell 04**. Expect `FAILFAST` to stop at `P3,unknown`.
 
 **Cell 04 · Fail on the first bad line**
 
@@ -113,9 +108,7 @@ display(tuesday)
 
 **Expected:** an error that reading `tuesday.csv` failed. The job stops instead of loading a `NULL`.
 
-3. Run **Cell 05**. It reads Monday's file with the same schema.
-
-**Cell 05 · Read Monday's file**
+3. Run **Cell 05 · Read Monday's file**
 
 ```python
 monday = (spark.read
@@ -133,9 +126,7 @@ display(monday.orderBy("price"))
 
 Monday's 3 rows go into a table. Then the same job runs again, as after a retry. Predict the row count after each mode.
 
-1. Run **Cell 06**. It appends Monday twice.
-
-**Cell 06 · Append twice**
+1. Run **Cell 06 · Write Monday’s rows, then append the same rows once**
 
 ```python
 table = "workspace.tg117_0502.prices"
@@ -146,9 +137,7 @@ print(spark.table(table).count())
 
 **Expected:** 6. Each product appears twice.
 
-2. Run **Cell 07**. It overwrites twice.
-
-**Cell 07 · Overwrite twice**
+2. Run **Cell 07 · Overwrite twice**
 
 ```python
 monday.write.mode("overwrite").saveAsTable(table)
@@ -158,7 +147,7 @@ print(spark.table(table).count())
 
 **Expected:** 3.
 
-3. Run **Cell 08**. It writes without choosing a mode.
+3. Run **Cell 08**. Expect the default mode to reject the existing table.
 
 **Cell 08 · Write with the default mode**
 
@@ -170,10 +159,10 @@ monday.write.saveAsTable(table)
 
 **Check your result.**
 
-| Mode | Rows after two runs | Safe to retry |
-|---|---:|---|
-| `append` | 6 | No |
-| `overwrite` | 3 | Yes, but older data is replaced |
+| Retry mode | After first write | Same file again | Why |
+|---|---:|---:|---|
+| `append` | 3 | **6** | Each product appears twice |
+| `overwrite` | 3 | **3** | The file replaces the old rows |
 
 To add only new data safely, use `MERGE` or a tool that tracks loaded files, such as `COPY INTO`.
 
@@ -229,3 +218,7 @@ Not the full data. Spark reads it when an action such as `count`, `display`, or 
 
 - [CSV options](https://docs.databricks.com/aws/en/query/formats/csv)
 - [Selective overwrite](https://docs.databricks.com/aws/en/delta/selective-overwrite)
+
+---
+
+**Next** · [05.03 — Data transformation](../03_data_transformation/lesson.md)

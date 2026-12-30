@@ -2,37 +2,34 @@
 
 **Free Edition**
 
-## New orders keep arriving
+## Can you process only the orders that just arrived?
 
-A batch job reads all 3 orders, and later all 5, so it processes the first 3 again. Orders never stop arriving. How do you process each new row once without writing your own tracking?
+A full batch read sees three orders, then all five. A **Structured Streaming** query uses a **checkpoint** to remember its progress. Spark processes new data in small groups called **micro-batches**.
 
-| Run | Rows in the source | Rows a batch job reads | Rows that are new |
-|---|---:|---:|---:|
-| First | 3 | 3 | 3 |
-| Second | 5 | 5 | 2 |
+The source is a growing Delta table. The **sink** is the destination table, `large_orders`. It keeps amounts of **1,000 or more**.
 
-## The big picture
-
-**Structured Streaming** treats a source as a table that keeps growing. You write the same kind of transformation as for a batch, and Spark processes new rows in **micro-batches**, small batches one after another. A **checkpoint** records how far the stream has read.
+| Run | Source total | New input | Pass the filter | Target total |
+|---|---:|---|---|---:|
+| First | 3 | O1, O2, O3 | O1, O3 | 2 |
+| Second | 5 | O4, O5 | **O4** | **3** |
 
 ```mermaid
-flowchart LR
-    S["Source table"] -->|"new rows only"| Q["Streaming query"] --> T["Target table"]
-    Q --- C["Checkpoint"]
+flowchart TD
+    C["Checkpoint · first 3 processed"] --> N["Next run · 2 new orders"]
+    N --> A["O4 · 2,500"]
+    N --> B["O5 · 300"]
+    A --> D["Append to large_orders"]
+    B --> E["Below 1,000 · skip"]
 ```
 
-| | Batch | Streaming |
-|---|---|---|
-| Reads | Everything you point it at | What arrived since last time |
-| Ends | When the data is read | Depends on the trigger |
-| Remembers progress | No | Yes, in the checkpoint |
+## Progress and state
 
-| Term | Meaning |
+A **trigger** determines when work runs. A regular batch ends when its work finishes. A streaming query can stop and resume using its checkpoint.
+
+| Query | What Spark needs to remember |
 |---|---|
-| **Source** and **sink** | Where the stream reads from and writes to |
-| **Trigger** | When the stream processes the waiting data |
-| **Stateless** | Each row is handled alone, such as a filter |
-| **Stateful** | Earlier rows are remembered, such as a running total |
+| **Stateless** filter | Progress only. Each amount can be checked on its own. |
+| **Stateful** city total | Progress and the earlier sum for each city. Delhi goes from 800 to 1,000. |
 
 ## What you need
 
@@ -40,8 +37,6 @@ flowchart LR
 - A new notebook. **Cell 01** creates the data. For a cell marked SQL, switch the cell language to **SQL**.
 
 Free Edition uses serverless compute, where streams use the `availableNow` trigger: process everything that is waiting, then stop.
-
----
 
 ## Exercise
 
@@ -51,9 +46,7 @@ Free Edition uses serverless compute, where streams use the `availableNow` trigg
 
 The source starts with 3 orders. You create a volume to hold checkpoints.
 
-1. Run **Cell 01**. It creates the source table and the volume.
-
-**Cell 01 · Create the source**
+1. Run **Cell 01 · Create the source**
 
 ```python
 spark.sql("CREATE SCHEMA IF NOT EXISTS workspace.tg117_0801")
@@ -68,9 +61,7 @@ spark.sql("INSERT INTO workspace.tg117_0801.source VALUES ('O1','Pune',1500), ('
 
 `readStream` and `writeStream` replace `read` and `write`. The query keeps orders of 1,000 or more. Of the first 3 orders, 2 qualify.
 
-1. Run **Cell 02**. It defines the stream.
-
-**Cell 02 · Define the stream**
+1. Run **Cell 02 · Define the stream**
 
 ```python
 def load_large_orders():
@@ -85,9 +76,7 @@ def load_large_orders():
     print(spark.table("workspace.tg117_0801.large_orders").count())
 ```
 
-2. Run **Cell 03**.
-
-**Cell 03 · Run the stream**
+2. Run **Cell 03 · Run the stream**
 
 ```python
 load_large_orders()
@@ -103,9 +92,7 @@ load_large_orders()
 INSERT INTO workspace.tg117_0801.source VALUES ('O4','Mumbai',2500), ('O5','Delhi',300);
 ```
 
-4. Run **Cell 05**. It runs the same stream again.
-
-**Cell 05 · Run the stream again**
+4. Run **Cell 05 · Run the stream again**
 
 ```python
 load_large_orders()
@@ -125,9 +112,7 @@ The first stream only added rows. A total by city changes existing rows, so it n
 | `complete` | The whole result | Small aggregations |
 | `update` | Rows that changed | Aggregations to sinks that can update |
 
-1. Run **Cell 06**. It defines the total by city.
-
-**Cell 06 · Define the running total**
+1. Run **Cell 06 · Define the running total**
 
 ```python
 from pyspark.sql import functions as F
@@ -145,9 +130,7 @@ def load_city_totals():
     display(spark.table("workspace.tg117_0801.city_totals").orderBy("city"))
 ```
 
-2. Run **Cell 07**.
-
-**Cell 07 · Run the running total**
+2. Run **Cell 07 · Run the running total**
 
 ```python
 load_city_totals()
@@ -155,9 +138,7 @@ load_city_totals()
 
 **Expected:** Delhi 800, Mumbai 2500, Pune 10500.
 
-3. Run **Cell 08**. It adds a Delhi order and runs the total again.
-
-**Cell 08 · Add an order and update the total**
+3. Run **Cell 08 · Add an order and update the total**
 
 ```python
 spark.sql("INSERT INTO workspace.tg117_0801.source VALUES ('O6','Delhi',200)")
@@ -192,7 +173,7 @@ An order can arrive minutes after it happened. **Event time** is when it happene
     .agg(F.sum("amount")))
 ```
 
-Without a watermark, Spark would have to keep every window in memory for ever.
+Without a watermark, the state for old windows can keep growing.
 
 </details>
 
@@ -223,3 +204,7 @@ It still processes data incrementally and remembers its progress. You schedule i
 - [Structured Streaming](https://docs.databricks.com/aws/en/structured-streaming/)
 - [Serverless streaming](https://docs.databricks.com/aws/en/compute/serverless/streaming)
 - [Watermarks](https://docs.databricks.com/aws/en/structured-streaming/watermarks)
+
+---
+
+**Next** · [08.02 — Auto Loader](../02_auto_loader/lesson.md)
