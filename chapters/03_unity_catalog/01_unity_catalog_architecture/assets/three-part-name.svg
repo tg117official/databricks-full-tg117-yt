@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="232" viewBox="0 0 880 232" role="img" aria-labelledby="name desc">
+<title id="name">The three parts of a table name</title>
+<desc id="desc">Read tg117_dev.sales.orders from left to right. The catalog is tg117_dev. The schema is sales. The table is orders.</desc>
+<rect width="880" height="232" rx="16" fill="#f4f7fa"/>
+<g font-family="Arial, sans-serif" text-anchor="middle" fill="#12344b">
+<rect x="16" y="16" width="258" height="200" rx="12" fill="#d6f1e9"/>
+<rect x="311" y="16" width="258" height="200" rx="12" fill="#e2edfa"/>
+<rect x="606" y="16" width="258" height="200" rx="12" fill="#fff0cc"/>
+<g font-size="22" font-weight="bold">
+<text x="145" y="54" fill="#00685f">1   Catalog</text>
+<text x="440" y="54" fill="#245485">2   Schema</text>
+<text x="735" y="54" fill="#855009">3   Table</text>
+</g>
+<g font-size="30" font-family="Consolas, monospace" font-weight="bold">
+<text x="145" y="106">tg117_dev</text>
+<text x="440" y="106">sales</text>
+<text x="735" y="106">orders</text>
+</g>
+<circle cx="292.5" cy="102" r="5" fill="#12344b"/><circle cx="587.5" cy="102" r="5" fill="#12344b"/>
+<g stroke="#12344b" stroke-opacity="0.23"><path d="M39 132H251M334 132H546M629 132H841"/></g>
+<g font-size="20">
+<text x="145" y="166">Groups related</text><text x="145" y="191">schemas</text>
+<text x="440" y="166">Groups tables, views</text><text x="440" y="191">and volumes</text>
+<text x="735" y="166">Organizes data into</text><text x="735" y="191">rows and columns</text>
+</g></g></svg>
