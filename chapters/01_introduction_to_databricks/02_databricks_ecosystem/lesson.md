@@ -1,4 +1,4 @@
-# 01.03 — Databricks ecosystem and workspace tour
+# 01.02 — Databricks ecosystem and workspace tour
 
 ## Where do I go in Databricks?
 

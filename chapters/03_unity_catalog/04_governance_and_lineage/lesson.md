@@ -1,4 +1,4 @@
-# 03.03 — Governance and lineage
+# 03.04 — Governance and lineage
 
 **Free Edition**
 

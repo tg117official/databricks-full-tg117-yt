@@ -1,4 +1,4 @@
-# 01.02 — Understanding Databricks
+# 01.01 — Understanding Databricks
 
 ## What does Databricks manage for you?
 
@@ -51,4 +51,4 @@ In **Free Edition**, Databricks manages the serverless compute. With classic com
 
 ---
 
-[Course map](../../../README.md) · **Next** · [01.03 — Databricks ecosystem and workspace tour](../03_databricks_ecosystem/lesson.md)
+[Course map](../../../README.md) · **Next** · [01.02 — Databricks ecosystem and workspace tour](../02_databricks_ecosystem/lesson.md)

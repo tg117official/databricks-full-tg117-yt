@@ -1,4 +1,4 @@
-# 03.02 — Data objects and storage
+# 03.03 — Data objects and storage
 
 **Free Edition**
 
@@ -200,4 +200,4 @@ It stores the result of its query and refreshes it, unlike a normal view.
 
 ---
 
-[Course map](../../../README.md) · **Next** · [03.03 — Governance and lineage](../03_governance_and_lineage/lesson.md)
+[Course map](../../../README.md) · **Next** · [03.04 — Governance and lineage](../04_governance_and_lineage/lesson.md)

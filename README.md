@@ -4,7 +4,7 @@ Learn one Databricks component at a time. Pick a topic below to see what it does
 
 **Start anywhere in Chapters 01–11.** Each lab supplies its own sample data. A concept lesson needs no account. For hands-on work, use a Databricks Free Edition workspace and a basic understanding of Python, SQL and PySpark.
 
-[Start with the platform](chapters/01_introduction_to_databricks/01_evolution_of_data_platforms/lesson.md) · [Set up Free Edition](chapters/02_workspace_compute_notebooks/01_workspace_setup/lesson.md) · [Open the final project](projects/cedarcart/README.md)
+[Start with the platform](chapters/01_introduction_to_databricks/01_understanding_databricks/lesson.md) · [Set up Free Edition](chapters/02_workspace_compute_notebooks/01_workspace_setup/lesson.md) · [Open the final project](projects/cedarcart/README.md)
 
 ## How to use a lesson
 
@@ -19,9 +19,8 @@ Learn one Databricks component at a time. Pick a topic below to see what it does
 
 Understand what Databricks provides and where to find its tools.
 
-- [01.01 — Evolution of data platforms](chapters/01_introduction_to_databricks/01_evolution_of_data_platforms/lesson.md) · Concept
-- [01.02 — Understanding Databricks](chapters/01_introduction_to_databricks/02_understanding_databricks/lesson.md) · Concept
-- [01.03 — Databricks ecosystem and workspace tour](chapters/01_introduction_to_databricks/03_databricks_ecosystem/lesson.md) · UI tour
+- [01.01 — Understanding Databricks](chapters/01_introduction_to_databricks/01_understanding_databricks/lesson.md) · Concept
+- [01.02 — Databricks ecosystem and workspace tour](chapters/01_introduction_to_databricks/02_databricks_ecosystem/lesson.md) · UI tour
 
 ### 02 · Workspace, compute and notebooks
 
@@ -35,9 +34,10 @@ Choose compute and run Python and SQL in one notebook.
 
 Organize data, check access and trace dependencies.
 
-- [03.01 — Unity Catalog architecture](chapters/03_unity_catalog/01_unity_catalog_architecture/lesson.md) · Tour + POC
-- [03.02 — Data objects and storage](chapters/03_unity_catalog/02_data_objects_and_storage/lesson.md) · Tour + POC
-- [03.03 — Governance and lineage](chapters/03_unity_catalog/03_governance_and_lineage/lesson.md) · Tour + POC
+- [03.01 — Evolution of data platforms](chapters/03_unity_catalog/01_evolution_of_data_platforms/lesson.md) · Concept
+- [03.02 — Unity Catalog architecture](chapters/03_unity_catalog/02_unity_catalog_architecture/lesson.md) · Tour + POC
+- [03.03 — Data objects and storage](chapters/03_unity_catalog/03_data_objects_and_storage/lesson.md) · Tour + POC
+- [03.04 — Governance and lineage](chapters/03_unity_catalog/04_governance_and_lineage/lesson.md) · Tour + POC
 
 ### 04 · Delta Lake
 

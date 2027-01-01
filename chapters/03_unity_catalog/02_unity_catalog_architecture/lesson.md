@@ -1,4 +1,4 @@
-# 03.01 — Unity Catalog architecture
+# 03.02 — Unity Catalog architecture
 
 **Free Edition**
 
@@ -213,4 +213,4 @@ It is the older, workspace-level table catalog that some existing workspaces sti
 
 ---
 
-[Course map](../../../README.md) · **Next** · [03.02 — Data objects and storage](../02_data_objects_and_storage/lesson.md)
+[Course map](../../../README.md) · **Next** · [03.03 — Data objects and storage](../03_data_objects_and_storage/lesson.md)

@@ -196,4 +196,4 @@ No. It stores a query, not data, and it disappears when your session ends.
 
 ---
 
-[Course map](../../../README.md) · **Next** · [03.01 — Unity Catalog architecture](../../03_unity_catalog/01_unity_catalog_architecture/lesson.md)
+[Course map](../../../README.md) · **Next** · [03.01 — Evolution of data platforms](../../03_unity_catalog/01_evolution_of_data_platforms/lesson.md)

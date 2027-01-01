@@ -1,4 +1,4 @@
-# 01.01 — Evolution of data platforms
+# 03.01 — Evolution of data platforms
 
 ## Why do teams use both files and tables?
 
@@ -48,4 +48,4 @@ A lakehouse is an architecture. Databricks is a platform you can use to build on
 
 ---
 
-[Course map](../../../README.md) · **Next** · [01.02 — Understanding Databricks](../02_understanding_databricks/lesson.md)
+[Course map](../../../README.md) · **Next** · [03.02 — Unity Catalog architecture](../02_unity_catalog_architecture/lesson.md)
