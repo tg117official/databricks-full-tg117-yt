@@ -1,158 +1,168 @@
 # 02.02 — Compute architecture
 
-**Free Edition**
+## What runs your code?
 
-## What runs a Spark command?
+A notebook saves your code. A table stores your data. When you ask for a total, something has to read the rows, add the values and return the answer.
 
-**Compute** supplies memory and processing power. When you ask Apache Spark to add up ten million values, it splits the rows into groups called **partitions**. Different tasks can work on different partitions at the same time.
+**Compute** is the processing power and memory that do this work. You can stop the compute and still keep the saved notebook and table.
 
-In this example each value represents an order worth 10. Five categories get equal shares. What should each category total?
+![A notebook uses interactive compute, a scheduled Python task uses jobs compute, a table refresh uses pipeline compute, and a dashboard query uses a SQL warehouse.](assets/compute-by-task.svg)
 
-```mermaid
-flowchart TD
-    D["Driver · plan the work"] --> A["Task · one partition"]
-    D --> B["Task · another partition"]
-    A --> S["Combine sums by category"]
-    B --> S
-    S --> R["5 totals of 20,000,000"]
-```
-
-The **driver** plans the tasks. **Executors** run them on machines called **workers**. The diagram shows two example tasks. Spark chooses how many to use.
-
-For each category, **10,000,000 ÷ 5 = 2,000,000 rows**. At 10 per row, that gives **20,000,000**.
-
-## Choose compute for the work
-
-| Work | What runs it | What starts it |
-|---|---|---|
-| Explore data in a notebook | Serverless or classic all-purpose compute | You |
-| Load data on a schedule | Serverless jobs or a classic job cluster | A job run |
-| Build related tables | Serverless or classic pipeline compute | A pipeline update |
-| Query a report or dashboard | SQL warehouse (serverless, pro or classic) | A query or a user |
+The **workload** is the work you want to run. **Serverless** and **classic** describe how the machines are managed. A scheduled job and an interactive notebook can both use serverless compute.
 
 ## Who manages the machines?
 
-**Serverless** runs in Databricks’ cloud account. Databricks starts and sizes the machines. This is what you use on Free Edition.
+With **serverless compute**, Databricks starts the machines, chooses their size and adjusts capacity as demand changes. You choose what to run. Databricks manages the servers.
 
-**Classic compute** runs in your cloud account. In a paid workspace such as Azure Databricks, your team chooses the following settings.
+With **classic compute**, your team configures a **cluster**. A cluster can use one virtual machine (VM) or several machines working together. The environment where these machines process your data is the **compute plane**.
 
-| Classic setting | Decision |
+![Azure Databricks sends work to the serverless compute plane managed by Databricks or to classic compute in your Azure subscription. Both can access a saved table with the right permissions.](assets/azure-compute-planes.svg)
+
+| Decision | Serverless compute | Classic compute |
+|---|---|---|
+| Which machines run the code? | Databricks selects them | Your team chooses machine types within workspace rules |
+| How does capacity change? | Databricks scales it automatically | Choose a fixed worker count or set a range for autoscaling |
+| Which software runs Spark? | Databricks manages the runtime | Choose a supported Databricks Runtime version |
+| When does it make sense? | You want to run supported code with little setup | You need a specific runtime, machine type or cluster setting |
+
+**Databricks Runtime** is the software installed on a cluster. It includes Apache Spark and libraries for working with data. **LTS** means long-term support.
+
+## What changes between Free Edition and paid workspaces?
+
+Free Edition uses serverless compute and has usage quotas. A paid workspace can offer both serverless and classic resources. Your cloud region, workspace settings, permissions and compute policies determine which options you see.
+
+| Workload | Free Edition | Paid workspace, including Azure Databricks |
+|---|---|---|
+| Interactive notebooks | Serverless, with limits on size and usage | Serverless or classic all-purpose compute |
+| Lakeflow Jobs | Serverless, up to 5 job tasks running at once per account | Serverless or classic jobs compute for supported tasks |
+| Lakeflow Spark Declarative Pipelines | Serverless, one active pipeline per pipeline type | Serverless or classic pipeline compute |
+| SQL queries and dashboards | One serverless SQL warehouse, size `2X-Small` | Serverless, Pro or Classic SQL warehouses with configurable capacity |
+| Custom Spark clusters | Unavailable | Configurable machine types, runtimes and scaling, subject to policy |
+
+A paid workspace can still use serverless compute. For a notebook that needs the R language or Spark’s low-level RDD interface, a compatible classic cluster gives you those options.
+
+## Why use separate compute for a notebook and a job?
+
+Suppose you write a Python notebook and run its cells several times while you work. Tomorrow, the same notebook needs to run once at 6 AM.
+
+The code can stay the same. **How long you need the machines** changes.
+
+![Classic all-purpose compute can stay ready between commands. A classic jobs cluster shared by two tasks terminates after the last task finishes.](assets/classic-compute-lifetime.svg)
+
+- **All-purpose compute** supports interactive work. You can run a cell, inspect the result and run another cell on the same cluster. Auto-termination stops the cluster after a period of inactivity.
+- **Jobs compute** supports automated runs. Several tasks in one run can share a classic jobs cluster. It starts when the first of those tasks needs it and terminates after the last one finishes.
+- **Pipeline compute** refreshes tables and views defined in a pipeline. The pipeline works out which datasets depend on others and manages the update.
+
+A **Lakeflow Job** coordinates tasks. Each task can use the compute that suits it.
+
+```mermaid
+flowchart TD
+    J["One scheduled job"] --> N["Python notebook task"]
+    J --> P["Pipeline task"]
+    J --> Q["SQL task"]
+    N --> A["Jobs compute"]
+    P --> B["Pipeline compute"]
+    Q --> C["SQL warehouse"]
+```
+
+For example, the SQL task can use a Serverless or Pro SQL warehouse. A pipeline task uses the settings saved with that pipeline. A notebook task can also use an existing classic all-purpose cluster, though jobs compute is generally a better fit for scheduled runs.
+
+<details>
+<summary><b>What can reduce startup time or idle costs?</b></summary>
+
+An **instance pool** keeps virtual machines ready for classic clusters. A cluster can start faster when the pool has spare machines. Your cloud provider can still charge for idle machines in the pool.
+
+**Autoscaling** changes the number of workers while a cluster is running. **Auto-termination** stops an idle cluster. They solve different problems.
+
+For supported serverless jobs and pipelines, **Standard** performance mode can reduce cost when the work can wait a little longer. **Performance optimized** prioritizes faster results.
+
+Databricks measures compute usage in **Databricks units (DBUs)**. Classic clusters can also incur separate cloud charges for virtual machines.
+
+</details>
+
+## What is a SQL warehouse?
+
+A **SQL warehouse** runs SQL queries. A SQL editor, a SQL-only notebook and a dashboard can all send queries to the same warehouse.
+
+```mermaid
+flowchart TD
+    E["SQL Editor"] --> W["SQL warehouse"]
+    N["SQL notebook"] --> W
+    D["Dashboard"] --> W
+    W -->|Reads| T["Saved tables"]
+```
+
+The warehouse supplies the processing power. The saved tables remain in storage when the warehouse stops.
+
+| Warehouse type | When it fits | How it handles queries |
+|---|---|---|
+| **Serverless** | Dashboards and analysis with changing demand | Intelligent Workload Management adjusts how competing queries use capacity |
+| **Pro** | Serverless is unavailable or the network needs a custom setup | Runs in your cloud account and uses Predictive IO to speed up reads |
+| **Classic** | Basic SQL analysis when the other choices are unavailable | Runs in your cloud account with the core SQL engine |
+
+All three support **Photon**, the Databricks execution engine that speeds up supported queries. Serverless and Pro also support **Predictive IO**, which reduces the work needed to read data.
+
+**Lakehouse Real-Time** is a specialized serverless SQL warehouse in Public Preview. It targets many simultaneous read queries that need a response in less than a second. Availability varies by workspace and region.
+
+## How does Spark divide the work?
+
+Imagine counting rows in four parts of a dataset. Spark calls each part a **partition**. Spark divides the calculation into **stages**. A stage is a set of tasks that can run in parallel. In the counting stage, each task handles one partition.
+
+![The driver schedules four tasks. Two worker machines each host an executor. Each executor handles two partitions in this example.](assets/spark-driver-workers.svg)
+
+| Term | What it does |
 |---|---|
-| Nodes and size | Use a single node or a driver with workers. Fix the worker count or let it scale. |
-| Databricks Runtime | Choose a version of Spark, Delta Lake and bundled libraries. Long-term support (LTS) releases change less often. |
-| Access mode | Standard isolates users on shared compute. Dedicated assigns compute to a user or group. |
-| Auto-termination | Set how long idle compute can run before it stops. |
+| **Driver** | Plans the work and schedules tasks |
+| **Worker** | Provides a machine with CPU and memory |
+| **Executor** | Runs on a worker and processes tasks |
+| **Task** | Processes one partition in a stage |
 
-Databricks measures usage in Databricks units (DBUs). With classic compute, your cloud provider also bills for machines. A job cluster that ends with the run avoids keeping idle machines on all day.
+If the workers can run only two tasks at a time, Spark runs the four tasks in pairs. It then combines the partial counts to get one total.
 
-## What you need
+### Which cluster settings matter?
 
-- A Databricks Free Edition workspace.
-- A new notebook connected to **Serverless**.
+| Choice | First option | Second option |
+|---|---|---|
+| Machine layout | **Single node** runs Spark locally on one machine for small workloads | **Multi-node** uses a driver and worker machines for distributed processing |
+| Access mode | **Standard** lets multiple users share compute with isolation | **Dedicated** assigns compute to one user or group |
+| Worker count | **Fixed size** keeps a set number of workers | **Autoscaling** adjusts the count within a range |
 
-Free Edition has serverless compute only, so classic clusters are explained here but not created.
-
-## Exercise
-
-### Step 1 — Run work that Spark splits
-
-**Work in** · Notebook · **Cells 01–03**
-
-`spark.range` makes a numbered table without any files. You make 10 million rows, group them into 5 categories, and add them up.
-
-1. Run **Cell 01 · Define 10 million rows**
-
-```python
-from pyspark.sql import functions as F
-
-orders = (spark.range(0, 10_000_000)
-          .withColumn("category", F.col("id") % 5)
-          .withColumn("amount", F.lit(10)))
-```
-
-**Expected:** the cell finishes almost at once. Nothing has been computed yet: Spark only recorded the steps. This is **lazy evaluation**.
-
-2. Run **Cell 02 · Add the amounts by category**
-
-```python
-totals = orders.groupBy("category").agg(F.sum("amount").alias("total")).orderBy("category")
-display(totals)
-```
-
-**Expected:** 5 rows, each with a total of 20,000,000. An operation that asks for a result is an **action**; the earlier steps are **transformations**.
-
-3. Run **Cell 03 · Show the plan**
-
-```python
-totals.explain()
-```
-
-**Expected:** a plan with steps that have `ShuffleExchange` in their names. An exchange, also called a **shuffle**, moves rows between tasks so that equal categories meet.
-
-### Step 2 — Look at the compute options
-
-**Work in** · Sidebar and notebook
-
-Different work needs different compute. You look at what your workspace offers.
-
-1. Click the compute selector at the top right of the notebook.
-
-**Expected:** **Serverless** is available.
-
-2. In the left sidebar, click **Compute**.
-3. Open the **SQL warehouses** tab.
-
-**Expected:** one small warehouse. A **SQL warehouse** is compute made for SQL queries and dashboards.
-
-4. In the notebook, run **Cell 04 · Show the Spark version**
-
-```python
-print(spark.version)
-```
-
-**Expected:** a version number. Serverless is updated by Databricks, so the number changes over time.
-
-## Go deeper
+These are separate decisions. A multi-node cluster can be dedicated to one team. The word *dedicated* describes who can use it.
 
 <details>
-<summary><b>Creating a classic cluster (Azure Databricks)</b></summary>
+<summary><b>What runs machine learning models, applications and databases?</b></summary>
 
-On a paid workspace, open **Compute** → **Create compute** to see runtime, node type and worker settings. Set auto-termination to limit idle charges.
+Some Databricks services manage their own compute. A **GPU** is a processor that can perform many calculations at once. It can help train large models. An **endpoint** is an address an application can call to request a result.
 
-On classic compute, open the **Spark UI** to inspect jobs, stages and tasks. On serverless compute, use the query profile.
+| Work | Compute or service | Free Edition |
+|---|---|---|
+| Train or fine-tune a model | **AI Runtime** supplies serverless GPUs. Supported paid workspaces can also use classic GPU clusters with Databricks Runtime ML | Limited AI Runtime access after eligible account verification |
+| Request a prediction from a trained model | **Model Serving** runs the model behind an endpoint using CPU or GPU resources | Limited endpoints, no GPU serving |
+| Run a web application | **Databricks Apps** hosts the application on serverless infrastructure | Up to three apps per account, with a time limit per start |
+| Search an index for related content | **AI Search** uses a search endpoint | One endpoint with one search unit |
+| Run a PostgreSQL application database | **Lakebase** provides database compute that can scale down to zero when idle | One project per account |
+
+Training changes a model. Serving uses the trained model to answer requests. Access to GPUs for training does not automatically give you a GPU serving endpoint.
 
 </details>
 
-<details>
-<summary><b>Jobs, stages, and tasks</b></summary>
+## Which compute would you choose?
 
-An action usually starts one or more Spark **jobs**. The job is split into **stages** at each shuffle, and each stage into one task per partition.
-
-</details>
-
-## Review
-
-<details>
-<summary><b>Check your understanding</b></summary>
-
-1. What does the driver do, and what do executors do?
-2. Why did Cell 01 finish at once?
-3. Which compute would you use for a nightly job?
-
-</details>
-
-<details>
-<summary><b>Does serverless mean there are no servers?</b></summary>
-
-No. Servers exist, but Databricks starts, sizes, and stops them for you.
-
-</details>
+| If you need to… | Start with… | Why |
+|---|---|---|
+| Explore a table using Python | Serverless notebook compute | You can work interactively without choosing machines |
+| Run that notebook every morning | Serverless jobs compute | The run starts on schedule without keeping a development cluster active |
+| Run a task that requires a specific Spark runtime | Classic jobs compute | You can select the required supported version |
+| Keep several related tables up to date | Pipeline compute | The pipeline manages dependencies and refreshes |
+| Serve SQL queries from a dashboard | A serverless SQL warehouse | It handles changing query demand |
 
 ## References
 
-- [Compute](https://docs.databricks.com/aws/en/compute/)
-- [Serverless compute limitations](https://docs.databricks.com/aws/en/compute/serverless/limitations)
-- [High-level architecture](https://docs.databricks.com/aws/en/getting-started/high-level-architecture)
+- [Databricks compute](https://docs.databricks.com/aws/en/compute/) · [Free Edition limits](https://docs.databricks.com/aws/en/getting-started/free-edition-limitations)
+- [Choosing compute in Azure Databricks](https://learn.microsoft.com/en-us/azure/databricks/compute/choose-compute) · [Compute planes](https://learn.microsoft.com/en-us/azure/databricks/getting-started/high-level-architecture)
+- [Classic compute settings](https://docs.databricks.com/aws/en/compute/configure) · [Spark cluster architecture](https://spark.apache.org/docs/latest/cluster-overview.html) · [Instance pools](https://docs.databricks.com/aws/en/compute/pools)
+- [Compute for job tasks](https://docs.databricks.com/aws/en/jobs/compute) · [SQL warehouse types](https://learn.microsoft.com/en-us/azure/databricks/compute/sql-warehouse/warehouse-types)
+- [AI Runtime](https://docs.databricks.com/aws/en/machine-learning/ai-runtime/) · [Model Serving](https://docs.databricks.com/aws/en/machine-learning/model-serving/) · [Apps](https://docs.databricks.com/aws/en/dev-tools/databricks-apps) · [AI Search](https://docs.databricks.com/aws/en/ai-search/ai-search) · [Lakebase](https://docs.databricks.com/aws/en/oltp/projects/architecture)
 
 ---
 

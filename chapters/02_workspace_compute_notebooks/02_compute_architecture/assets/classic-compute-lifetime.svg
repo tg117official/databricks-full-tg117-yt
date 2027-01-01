@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="302" viewBox="0 0 880 302" role="img" aria-labelledby="title desc">
+<title id="title">How long does classic compute run?</title><desc id="desc">The same all-purpose cluster can remain available between commands. Classic jobs compute ends once its assigned tasks finish.</desc>
+<rect width="880" height="302" rx="16" fill="#f4f7fa"/>
+<g font-family="Arial, sans-serif">
+<text x="24" y="37" fill="#11324a" font-size="24" font-weight="700" text-anchor="start">Two ways to run the same notebook</text>
+<text x="24" y="87" fill="#00685f" font-size="21" font-weight="700" text-anchor="start">All-purpose</text>
+<text x="24" y="113" fill="#456178" font-size="18" font-weight="400" text-anchor="start">Interactive use</text>
+<rect x="192" y="62" width="123" height="60" rx="8" fill="#d6f1e9"/>
+<text x="253.5" y="99" fill="#12344b" font-size="19" font-weight="700" text-anchor="middle">Start</text>
+<rect x="320" y="62" width="130" height="60" rx="8" fill="#d6f1e9"/>
+<text x="385.0" y="99" fill="#12344b" font-size="19" font-weight="700" text-anchor="middle">Run cell</text>
+<rect x="455" y="62" width="112" height="60" rx="8" fill="#fff0cc"/>
+<text x="511.0" y="99" fill="#12344b" font-size="19" font-weight="700" text-anchor="middle">Idle</text>
+<rect x="572" y="62" width="128" height="60" rx="8" fill="#d6f1e9"/>
+<text x="636.0" y="99" fill="#12344b" font-size="19" font-weight="700" text-anchor="middle">Run cell</text>
+<rect x="705" y="62" width="151" height="60" rx="8" fill="#d6f1e9"/>
+<text x="780.5" y="99" fill="#12344b" font-size="19" font-weight="700" text-anchor="middle">Idle timeout</text>
+<text x="192" y="148" fill="#456178" font-size="19" font-weight="400" text-anchor="start">Stays available between cells until stopped or timed out.</text>
+<text x="24" y="201" fill="#245485" font-size="21" font-weight="700" text-anchor="start">Jobs compute</text>
+<text x="24" y="227" fill="#456178" font-size="18" font-weight="400" text-anchor="start">Automated run</text>
+<rect x="192" y="176" width="123" height="60" rx="8" fill="#e2edfa"/>
+<text x="253.5" y="213" fill="#12344b" font-size="19" font-weight="700" text-anchor="middle">Start</text>
+<rect x="320" y="176" width="170" height="60" rx="8" fill="#e2edfa"/>
+<text x="405.0" y="213" fill="#12344b" font-size="19" font-weight="700" text-anchor="middle">Task A</text>
+<rect x="495" y="176" width="200" height="60" rx="8" fill="#e2edfa"/>
+<text x="595.0" y="213" fill="#12344b" font-size="19" font-weight="700" text-anchor="middle">Task B</text>
+<rect x="700" y="176" width="156" height="60" rx="8" fill="#e2edfa"/>
+<text x="778.0" y="213" fill="#12344b" font-size="19" font-weight="700" text-anchor="middle">Terminate</text>
+<text x="192" y="262" fill="#456178" font-size="19" font-weight="400" text-anchor="start">One cluster shared by two tasks in this run.</text>
+<path d="M24 162H856" stroke="#b7cbd6" stroke-width="1"/>
+</g></svg>

@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="397" viewBox="0 0 880 397" role="img" aria-labelledby="title desc">
+<title id="title">One Spark stage on two workers</title><desc id="desc">The driver schedules four tasks. Two executors on two worker machines each process two partitions in this example.</desc>
+<rect width="880" height="397" rx="16" fill="#f4f7fa"/>
+<g font-family="Arial, sans-serif">
+<rect x="245" y="16" width="390" height="68" rx="10" fill="#11324a"/>
+<text x="440" y="43" fill="white" font-size="23" font-weight="700" text-anchor="middle">Driver</text>
+<text x="440" y="68" fill="#d4edf9" font-size="19" font-weight="400" text-anchor="middle">Plans work and schedules tasks</text>
+<path d="M440 84V105 M225 105H655" stroke="#456178" stroke-width="3" fill="none"/>
+<path d="M225 105V124" stroke="#456178" stroke-width="3"/><path d="M218 122l7 11 7 -11Z" fill="#456178"/>
+<rect x="20" y="136" width="410" height="172" rx="10" fill="#d6f1e9"/>
+<text x="225" y="165" fill="#00685f" font-size="22" font-weight="700" text-anchor="middle">Worker 1   ·   machine</text>
+<rect x="35" y="180" width="380" height="114" rx="10" fill="white"/>
+<text x="225" y="207" fill="#11324a" font-size="20" font-weight="700" text-anchor="middle">Executor   ·   Spark process</text>
+<rect x="46" y="219" width="174" height="64" rx="10" fill="#d6f1e9"/>
+<text x="133" y="245" fill="#12344b" font-size="20" font-weight="700" text-anchor="middle">Task 1</text>
+<text x="133" y="270" fill="#12344b" font-size="19" font-weight="400" text-anchor="middle">Partition 1</text>
+<rect x="230" y="219" width="174" height="64" rx="10" fill="#d6f1e9"/>
+<text x="317" y="245" fill="#12344b" font-size="20" font-weight="700" text-anchor="middle">Task 2</text>
+<text x="317" y="270" fill="#12344b" font-size="19" font-weight="400" text-anchor="middle">Partition 2</text>
+<path d="M655 105V124" stroke="#456178" stroke-width="3"/><path d="M648 122l7 11 7 -11Z" fill="#456178"/>
+<rect x="450" y="136" width="410" height="172" rx="10" fill="#e2edfa"/>
+<text x="655" y="165" fill="#245485" font-size="22" font-weight="700" text-anchor="middle">Worker 2   ·   machine</text>
+<rect x="465" y="180" width="380" height="114" rx="10" fill="white"/>
+<text x="655" y="207" fill="#11324a" font-size="20" font-weight="700" text-anchor="middle">Executor   ·   Spark process</text>
+<rect x="476" y="219" width="174" height="64" rx="10" fill="#e2edfa"/>
+<text x="563" y="245" fill="#12344b" font-size="20" font-weight="700" text-anchor="middle">Task 3</text>
+<text x="563" y="270" fill="#12344b" font-size="19" font-weight="400" text-anchor="middle">Partition 3</text>
+<rect x="660" y="219" width="174" height="64" rx="10" fill="#e2edfa"/>
+<text x="747" y="245" fill="#12344b" font-size="20" font-weight="700" text-anchor="middle">Task 4</text>
+<text x="747" y="270" fill="#12344b" font-size="19" font-weight="400" text-anchor="middle">Partition 4</text>
+<text x="440" y="346" fill="#11324a" font-size="23" font-weight="700" text-anchor="middle">4 partitions  →  4 tasks in this stage</text>
+<text x="440" y="375" fill="#456178" font-size="19" font-weight="400" text-anchor="middle">The number of available CPU cores affects how many tasks can run at once.</text>
+</g></svg>

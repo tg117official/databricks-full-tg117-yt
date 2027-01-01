@@ -28,7 +28,7 @@ Understand what Databricks provides and where to find its tools.
 Choose compute and run Python and SQL in one notebook.
 
 - [02.01 — Workspace setup](chapters/02_workspace_compute_notebooks/01_workspace_setup/lesson.md) · Tour + POC
-- [02.02 — Compute architecture](chapters/02_workspace_compute_notebooks/02_compute_architecture/lesson.md) · Tour + POC
+- [02.02 — Compute architecture](chapters/02_workspace_compute_notebooks/02_compute_architecture/lesson.md) · Concept
 - [02.03 — Working with notebooks](chapters/02_workspace_compute_notebooks/03_working_with_notebooks/lesson.md) · POC
 
 ### 03 · Unity Catalog

@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="363" viewBox="0 0 880 363" role="img" aria-labelledby="title desc">
+<title id="title">Where does Azure Databricks run your code?</title><desc id="desc">A request through the workspace can use the serverless compute plane or the classic compute plane. Both can access governed data.</desc>
+<rect width="880" height="363" rx="16" fill="#f4f7fa"/>
+<g font-family="Arial, sans-serif">
+<rect x="20" y="16" width="840" height="52" rx="10" fill="#11324a"/>
+<text x="440" y="49" fill="white" font-size="23" font-weight="700" text-anchor="middle">Azure Databricks workspace   ·   Submit work</text>
+<path d="M225 68V90" stroke="#456178" stroke-width="3"/><path d="M218 88l7 11 7 -11Z" fill="#456178"/>
+<rect x="20" y="102" width="410" height="156" rx="10" fill="#d6f1e9"/>
+<text x="225" y="139" fill="#00685f" font-size="25" font-weight="700" text-anchor="middle">Serverless</text>
+<text x="225" y="174" fill="#12344b" font-size="19" font-weight="400" text-anchor="middle">Databricks manages the infrastructure</text>
+<text x="225" y="206" fill="#12344b" font-size="19" font-weight="400" text-anchor="middle">Databricks selects and scales machines</text>
+<text x="225" y="237" fill="#00685f" font-size="18" font-weight="700" text-anchor="middle">Serverless compute plane</text>
+<path d="M225 258V280" stroke="#456178" stroke-width="3"/><path d="M218 278l7 11 7 -11Z" fill="#456178"/>
+<path d="M655 68V90" stroke="#456178" stroke-width="3"/><path d="M648 88l7 11 7 -11Z" fill="#456178"/>
+<rect x="450" y="102" width="410" height="156" rx="10" fill="#e2edfa"/>
+<text x="655" y="139" fill="#245485" font-size="25" font-weight="700" text-anchor="middle">Classic</text>
+<text x="655" y="174" fill="#12344b" font-size="19" font-weight="400" text-anchor="middle">VMs run in your Azure subscription</text>
+<text x="655" y="206" fill="#12344b" font-size="19" font-weight="400" text-anchor="middle">Your team sets the cluster configuration</text>
+<text x="655" y="237" fill="#245485" font-size="18" font-weight="700" text-anchor="middle">Classic compute plane</text>
+<path d="M655 258V280" stroke="#456178" stroke-width="3"/><path d="M648 278l7 11 7 -11Z" fill="#456178"/>
+<rect x="20" y="292" width="840" height="52" rx="10" fill="#11324a"/>
+<text x="440" y="325" fill="white" font-size="21" font-weight="700" text-anchor="middle">With permission, either can read the same saved table</text>
+</g></svg>
