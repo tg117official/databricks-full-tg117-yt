@@ -2,23 +2,25 @@
 
 **Free Edition**
 
-## Why can two JSON records become three rows?
+## What is data ingestion?
 
-**Ingestion** brings data from a source into Databricks. A CSV usually has one record per line. A JSON record can contain a list. Expanding that list changes the number of rows.
+Your data starts somewhere else, such as a database, a website’s API or a folder of files. **Ingestion** is the work of bringing it into Databricks.
 
-The source tells you where to connect. The format tells Spark how to read what arrives.
+Two questions shape how you do it. The **source** tells you where to connect, and the **format** tells Spark how to read what arrives.
 
-| Source | Data you receive | Way into Databricks |
+| If your data comes from… | You receive | Start with |
 |---|---|---|
-| Relational database (RDBMS) | Customer rows | Lakeflow Connect or a JDBC read |
-| REST API | Responses such as JSON | Call the API and save the responses |
-| One-time upload | CSV, JSON or Parquet | Upload to a Unity Catalog volume |
-| Cloud storage folder | New files over time | `COPY INTO` or Auto Loader |
-| Event stream such as Kafka | Individual events | Structured Streaming |
+| A relational database | Rows, such as customers | Lakeflow Connect or a JDBC read |
+| A REST API | Responses, often JSON | Call the API and save the responses |
+| A one-time upload | CSV, JSON or Parquet files | Upload to a Unity Catalog volume |
+| A cloud storage folder | New files over time | `COPY INTO` or Auto Loader |
+| An event stream such as Kafka | Individual events | Structured Streaming |
 
-**Lakeflow Connect** provides built-in connectors for databases and business applications. You configure the connection. In this lab Spark reads sample files from a volume.
+**Lakeflow Connect** offers ready-made connectors for databases and business applications. You set up the connection. In this lab Spark reads sample files from a volume.
 
-## Look inside the JSON
+## How can two records become three rows?
+
+A CSV usually has one record per line. A JSON record can hold a list. Here two orders contain three item lines between them.
 
 ```mermaid
 flowchart TD
@@ -27,9 +29,16 @@ flowchart TD
     D["O2 · Delhi"] --> E["P3 · qty 1"]
 ```
 
-The **grain** tells you what one row represents. Each order contains a list of items. After `explode`, each row represents one item line. A quantity of two still fits on one line.
+The function `explode` turns each item in a list into its own row. So **2 order records become 3 rows**. A quantity of two still fits on one line.
 
-A **batch** processes data together at a point in time. An **incremental** load processes only new or changed data. A **direct** load writes straight to a table. A **staged** load keeps the raw files so you can replay them.
+What one row stands for is called the **grain**. It changes here from one order to one item in an order.
+
+| Term | Meaning |
+|---|---|
+| Batch load | Process a set of data at one point in time |
+| Incremental load | Process only new or changed data |
+| Direct load | Write straight to a table |
+| Staged load | Keep the raw files first, so you can load them again |
 
 ## What you need
 

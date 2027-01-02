@@ -2,11 +2,19 @@
 
 **Free Edition**
 
-## How do you select only new and changed rows?
+## What is incremental loading?
 
-A source starts with three rows. One changes and another arrives. A full load reads all four rows. An **incremental load** can select just the two changes using an update timestamp.
+A source table has three orders today. Tomorrow one of them changes and a new one arrives. Do you need to copy everything again?
 
-The **high-water mark** is the largest `updated_at` saved after a successful load. It tells you which source rows to select. Delta `MERGE` decides whether to update or insert each one.
+A **full load** reads every row each time. An **incremental load** reads only what is new or changed since the last successful run.
+
+| Term | Meaning | In this lesson |
+|---|---|---|
+| `updated_at` | When a source row was last changed | A column on each order |
+| High-water mark | The latest `updated_at` you have loaded | Saved in the `watermark` table |
+| `MERGE` | Update rows that match and insert new ones | Applies the selected rows |
+
+Read the **watermark** as a bookmark. The next run takes only the rows changed after it.
 
 | Run | Source rows | Rows selected | Target rows | Saved watermark |
 |---|---:|---|---:|---|
@@ -16,6 +24,8 @@ The **high-water mark** is the largest `updated_at` saved after a successful loa
 
 ## When is it safe to move the watermark?
 
+Only after the new rows are saved. If the `MERGE` fails, keep the old mark so the next run picks up those rows again.
+
 ```mermaid
 flowchart TD
     R["After 1 Dec 11:00 · O2 and O4"] --> M{"MERGE succeeds?"}
@@ -23,7 +33,7 @@ flowchart TD
     M -->|No| K["Keep 1 Dec 11:00"]
 ```
 
-The `watermark` table keeps one position per source table. This simple design assumes one run at a time and increasing timestamps. A late row with an old time or a deleted row can escape the filter.
+This simple design keeps one mark per source table and assumes one run at a time, with timestamps that keep increasing. It can miss a late row with an old time, or a deleted row.
 
 ## What you need
 
@@ -73,7 +83,7 @@ SELECT 'orders' AS table_name, TIMESTAMP'1900-01-01 00:00:00' AS last_value;
 
 **Work in** · Notebook · **Cells 02–04**
 
-A run has three parts: read rows after the watermark, merge them, then move the watermark. You write the run once as a function.
+Each run does three things. It reads the rows changed after the watermark, merges them and then moves the watermark. You write these steps once as a function.
 
 1. Run **Cell 02 · Define the incremental load**
 

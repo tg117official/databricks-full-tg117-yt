@@ -2,11 +2,25 @@
 
 **Free Edition**
 
-## How do you detect a deleted row?
+## What is Change Data Capture?
 
-Once key `C2` disappears, a timestamp filter on the current table cannot find it. **Change Data Capture (CDC)** provides a separate event for each insert, update or delete.
+A customer is deleted from a shop’s database. If you only look at the rows that are still there, how would you know?
 
-This lab simulates full-row events. The sequence number `seq` tells you which event happened last. The event log keeps the changes. The Delta target keeps only the current customers.
+**Change Data Capture (CDC)** solves this by sending a separate **event** for each change, including deletes.
+
+| Term | Meaning | In this lesson |
+|---|---|---|
+| Event | A record of one change | Customer `C2` was deleted |
+| `op` | The kind of change | `I` insert, `U` update, `D` delete |
+| `seq` | The order in which changes happened | A higher number is later |
+| Event log | The list of events received | The `events` table |
+| Target | The current state you keep | The `customers` table |
+
+This lab uses made-up events, each carrying the values of the whole row.
+
+## What if you ignore the kind of change?
+
+The five events cover four customers.
 
 ```mermaid
 flowchart TD
@@ -17,9 +31,11 @@ flowchart TD
     D --> Y["C1, C3 and C4 remain"]
 ```
 
-## Why sequence matters
+A **blind upsert** updates or inserts without reading `op`, so a delete never removes anything.
 
-`C4` arrives in Chennai at sequence 3 and moves to Kochi at sequence 4. Keeping the last event gives **Kochi**, even if the source rows arrive out of order within this batch.
+## Why does the order matter?
+
+`C4` is added in Chennai at `seq` 3 and moves to Kochi at `seq` 4. Keeping the event with the highest `seq` gives **Kochi**, even if the events in this batch arrive in the wrong order.
 
 ## What you need
 
@@ -77,7 +93,7 @@ AS t(seq, op, customer_id, city);
 
 **Work in** · Notebook · **Cell 02**
 
-This ignores `op`. It works on a copy, so the real table stays unchanged.
+First, see what goes wrong when `op` is ignored. This runs on a copy, so the real table stays unchanged.
 
 1. Run **Cell 02 · Upsert without reading the operation**
 
@@ -103,7 +119,7 @@ SELECT * FROM lab_0602.tg117_0602.customers_upsert_only ORDER BY customer_id;
 
 **Work in** · Notebook · **Cells 03–05**
 
-The merge deletes on `D`, and does not insert a row for a delete of an unknown key. Predict how many rows remain.
+Now the merge reads `op`. It deletes the row for a `D`, and doesn't insert anything for a delete of an unknown key. How many rows will remain?
 
 1. Run **Cell 03 · Apply CDC with MERGE**
 

@@ -2,11 +2,32 @@
 
 **Free Edition**
 
+## How do you build a declarative pipeline?
+
+A shop sends order files. You want to load them, fix the data types, keep the valid rows and total the sales by city.
+
+In **Lakeflow Spark Declarative Pipelines**, you define each of those results. The pipeline works out the order. It also uses Auto Loader to find new files, and looks after the checkpoint and schema location for you.
+
+## What are you going to define?
+
+| Object | Dataset type | What it does |
+|---|---|---|
+| `bronze_orders` | Streaming table | Adds new input |
+| `typed_orders` | Temporary view | Converts values inside the pipeline |
+| `silver_orders` | Streaming table | Keeps rows with positive amounts |
+| `gold_city_sales` | Materialized view | Stores totals for Pune and Delhi |
+
+| Dataset type | Think of it as… |
+|---|---|
+| Streaming table | A table that processes new rows as they arrive |
+| Temporary view | A named step used only inside the pipeline |
+| Materialized view | A saved result that is refreshed when the pipeline runs |
+
+A normal view runs its query each time you read it. A **materialized view** stores the result, and can process just the changes when possible.
+
 ## Which datasets update when one new file arrives?
 
-A JSON file has two rows worth **1,500** and **500**. A second file adds **9,000**. Follow one new row through the pipeline and check that the total reaches **11,000**.
-
-**Lakeflow Spark Declarative Pipelines** uses Auto Loader to discover files. The pipeline manages the checkpoint and schema location.
+The first file has two orders worth **1,500** and **500**. A second file adds **9,000**, so the total should reach **11,000**.
 
 ```mermaid
 flowchart TD
@@ -17,16 +38,7 @@ flowchart TD
     S --> G[["gold_city_sales · 11,000"]]
 ```
 
-| Object | Dataset type | Role |
-|---|---|---|
-| `bronze_orders` | Streaming table | Append new input |
-| `typed_orders` | Temporary view | Convert values inside the pipeline |
-| `silver_orders` | Streaming table | Keep rows with positive amounts |
-| `gold_city_sales` | Materialized view | Store totals for Pune and Delhi |
-
-A normal view runs its saved query when you read it. A **materialized view** stores results and refreshes them when the pipeline runs. It can process just the changes when possible.
-
-A full refresh rebuilds from the original files. Keep them available.
+A **full refresh** rebuilds the tables from the original files, so keep those files available.
 
 ## What you need
 
@@ -70,7 +82,7 @@ dbutils.fs.put(f"{root}/orders/orders_01.json",
 
 **Work in** · Workspace sidebar and pipeline editor · **Cell 02**
 
-The `cloudFiles` source reads the first two orders. Follow the four definitions from the file reader to the city totals.
+The `cloudFiles` source, which is Auto Loader, reads the first two orders. As you paste the code, follow the four definitions from the file reader to the city totals.
 
 1. In the left sidebar, click **New**, then **ETL pipeline**.
 2. Name it `tg117_0802_pipeline`.
@@ -124,7 +136,7 @@ def gold_city_sales():
 
 **Work in** · Notebook for **Cell 03**, then the pipeline editor
 
-File 2 holds 1 order for Pune worth 9,000. Predict how many rows the input table processes in the next run.
+File 2 holds 1 order for Pune worth 9,000. How many rows will the input table process in the next run?
 
 1. Run **Cell 03 · Add file 2**
 

@@ -2,17 +2,31 @@
 
 **Free Edition**
 
-## What happens when the same batch runs twice?
+## What does MERGE do?
 
-Start with three keys. A batch changes one key and adds a new one. An append adds both rows on every run, so the row count goes from **3 to 5 to 7**. Only four keys should remain.
+A batch says that order `O2` has shipped and order `O4` is new. If you simply add both rows, `O2` is now in the table twice. Run the job again and you get even more copies.
+
+**`MERGE`** compares incoming rows with the rows already saved. It can update the ones that match and insert the ones that are new. That pattern is called an **upsert**.
+
+| Term | Meaning | In this lesson |
+|---|---|---|
+| Source | The incoming rows | `updates` |
+| Target | The table being changed | `orders` |
+| Key | The value used to match rows | `order_id` |
+| Idempotent | Running it again leaves the same result | A retry adds no rows |
+
+## What happens when the same batch runs twice?
 
 ![Append stores O2 three times and O4 twice. The guarded MERGE keeps one row for each of four order IDs.](assets/retry-rows.svg)
 
-Append grows from **3 → 5 → 7** rows. The Delta `MERGE` below gives **3 → 4 → 4**. When a retry leaves the same result, the operation is **idempotent**.
+The table starts with three orders, and only four should exist afterwards.
 
-## Match each change to an order
+| Method | Start → first run → retry |
+|---|---|
+| Append | **3 → 5 → 7** rows |
+| `MERGE` in this lab | **3 → 4 → 4** rows |
 
-`MERGE` compares the incoming **source** (`updates`) with the saved **target** (`orders`) using `order_id`. Updating an existing row or inserting a new one is an **upsert**.
+## How does MERGE decide?
 
 ```mermaid
 flowchart TD
@@ -22,7 +36,7 @@ flowchart TD
     N -->|Same date on retry| K["Keep current row"]
 ```
 
-A match can also trigger a delete. Here we keep one change per key and update only when the source is newer. Those conditions make this merge safe to repeat.
+Two things make this merge safe to repeat. The batch has one change for each key, and a row is updated only when the incoming one is newer. A `MERGE` can also delete matched rows.
 
 ## What you need
 
@@ -95,7 +109,7 @@ FROM lab_0405.tg117_0405.orders_appended;
 
 **Work in** · Notebook · **Cells 03–05**
 
-The merge matches on `order_id`. It updates only when the source row is newer, and inserts when there is no match. Predict: how many rows will it update and insert?
+The merge matches on `order_id`. It updates a row only when the source row is newer, and inserts one when there is no match. How many rows will it update and insert?
 
 1. Run **Cell 03 · Merge the batch**
 

@@ -2,11 +2,23 @@
 
 **Free Edition**
 
-## Should an invalid row stop a pipeline?
+## What is a data quality expectation?
 
-Four rows total **2,600**. One with a missing ID adds 700. A negative row subtracts 100. Keeping, dropping or rejecting rows gives different results. Dropping both leaves **2,000**.
+An order arrives with no ID. Another has a negative amount. Should the pipeline keep them, remove them or stop?
 
-An **expectation** is a named rule on a Lakeflow pipeline dataset. The policy decides what the pipeline does when a row breaks the rule.
+An **expectation** is a named rule on a pipeline dataset, such as “the amount must be above 0”. You also choose what happens to a row that breaks it.
+
+| If a bad row should… | Use | What happens |
+|---|---|---|
+| Stay, but be counted | `expect` | The row is kept and the run continues |
+| Be left out | `expect_or_drop` | The row is excluded and counted, and the run continues |
+| Stop the load | `expect_or_fail` | The update for that flow fails |
+
+A **flow** is the part of a pipeline that loads one dataset.
+
+## How does the choice change the total?
+
+Four orders add up to **2,600**. The one with no ID is worth 700, and the negative one is −100.
 
 ```mermaid
 flowchart TD
@@ -15,13 +27,9 @@ flowchart TD
     B -->|Drop negative too| D["Run 2 · O1 and O2 · 2,000"]
 ```
 
-| Policy | Failed row | Effect |
-|---|---|---|
-| `expect` | Keep and count it | Continue |
-| `expect_or_drop` | Exclude and count it | Continue |
-| `expect_or_fail` | Reject the update for that flow | Stop the affected flow |
+The lab first combines `expect` with `expect_or_drop`. The second run drops rows that break either rule, using `expect_all_or_drop`.
 
-The lab runs the first two policies. The second run applies both drop rules together with `expect_all_or_drop`. The **event log** records the quality counts. To investigate rejected rows later, keep a separate quarantine table.
+The **event log** is the pipeline’s record of what happened, including how many rows passed and failed each rule. It doesn’t keep the rejected rows. To look at those later, save them in a separate **quarantine** table.
 
 ## What you need
 
@@ -48,7 +56,7 @@ Use a private practice catalog. If the name already exists, reuse it only for th
 
 **Work in** · Notebook for **Cell 01**, then the pipeline editor for **Cell 02**
 
-The 4 orders are below. Predict how many reach `silver_orders` when a missing ID drops the row and a negative amount only warns.
+Here are the 4 orders. A missing ID will drop the row, while a negative amount will only warn. How many rows will reach `silver_orders`?
 
 | order_id | amount | Problem |
 |---|---:|---|
@@ -104,7 +112,7 @@ display(spark.table("lab_0803.tg117_0803.silver_orders").orderBy("order_id"))
 
 **Work in** · Pipeline editor for **Cell 04**, then notebook
 
-A negative amount makes the report wrong, so warning is not enough.
+A warning isn't enough here, because a negative amount makes the report wrong.
 
 1. In the source file, replace the definition with **Cell 04**.
 
@@ -134,7 +142,7 @@ display(spark.sql("SELECT COUNT(*) AS rows, SUM(amount) AS revenue FROM lab_0803
 
 **Work in** · Notebook · **Cell 06**
 
-The event log keeps the counts of every run, so you can track quality over time and raise alerts.
+The event log keeps these counts for each run, so you can track quality over time.
 
 1. Run **Cell 06 · Query the expectation counts**
 

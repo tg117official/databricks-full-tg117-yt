@@ -2,25 +2,40 @@
 
 **Free Edition**
 
-## When should a table keep the old value?
+## What is a slowly changing dimension?
 
-A customer moves from Pune to Mumbai. A sale of 5,000 happened before the move. To report the city at the time of the sale, you need to know when each address was valid.
+A customer buys something while living in Pune, then moves to Mumbai. Which city should a report show for that sale?
 
-## Which customer version should the report use?
+A **dimension** is a table that describes something, such as a customer or a product. Its details change now and then. A **slowly changing dimension (SCD)** is a rule for what to keep when they do.
 
-A **dimension** describes a customer or product. A **slowly changing dimension (SCD)** defines what you keep when a value changes. Use **Type 0** to keep the original value forever.
+| Type | What happens on a change | Use it to… |
+|---|---|---|
+| Type 0 | Keep the original value forever | Remember a first value |
+| Type 1 | Overwrite the old value | Correct a typo |
+| Type 2 | Close the old row and add a new one | Keep past reports accurate |
 
-| For customer `C1` | Type 1 · overwrite | Type 2 · keep versions |
+## Which city does the sale belong to?
+
+Customer `C1` has a sale of 5,000 on 10 November and moves on 1 December.
+
+| For customer `C1` | Type 1 | Type 2 |
 |---|---|---|
 | Rows after the move | Mumbai | Pune and Mumbai |
 | City on a report for 10 November | Mumbai | **Pune** |
-| Best use | Correct a typo | Keep historical reports accurate |
 
 ![Type 1 assigns all C1 sales to Mumbai. Type 2 assigns the 10 November sale to Pune and starts the Mumbai version on 1 December.](assets/customer-history.svg)
 
-For a Type 2 join, match the customer and the date. Include `start_date` and exclude `end_date`. Each customer has one open row with `is_current` set to true.
+Type 2 needs to know when each row was true.
 
-The **natural key** `customer_id` identifies the customer. A **surrogate key** can identify one version. Here you use dates in the Delta tables.
+| Column | Meaning |
+|---|---|
+| `start_date` | The first day this version applies. It is included |
+| `end_date` | The day it stops applying. It is not included |
+| `is_current` | `true` for the one open row of each customer |
+
+To find the right version, match the customer and check that the sale date falls in that range.
+
+The **natural key**, `customer_id`, identifies the customer. A **surrogate key** is an extra ID that can identify one version. This lab uses dates instead.
 
 > [!NOTE]
 > This lesson builds Type 2 with two statements. If the second fails, a customer can be left without a current row. Run both again, or use AUTO CDC in a pipeline.
@@ -99,7 +114,7 @@ Type 1 is right for corrections, such as a misspelled name.
 
 **Work in** · Notebook · **Cells 03–05**
 
-Type 2 needs two actions: close the current row of a changed customer, then add the new version. Predict how many rows the table will have.
+Type 2 takes two actions. Close the current row of a customer who changed, then add the new version. How many rows will the table have?
 
 1. Run **Cell 03 · Close the changed version**
 

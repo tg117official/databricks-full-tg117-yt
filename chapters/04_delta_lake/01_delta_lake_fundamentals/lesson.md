@@ -2,15 +2,23 @@
 
 **Free Edition**
 
-## How do you find the write that doubled a row count?
+## What is Delta Lake?
 
-Write the same four rows twice. A Parquet folder and a Delta table both return **8** rows. The difference becomes clear when you look for a record of each write.
+Imagine a job saves four order lines, fails somewhere later and is run again. Now your table has eight rows. Which write added the extra four, and what did the table hold before it?
 
-**Parquet** stores data by column. **Delta Lake** keeps the data in Parquet files and adds a **transaction log**. Each committed change creates a numbered table version.
+A folder of files can’t easily tell you. **Delta Lake** can, because it keeps a record of every change to a table.
 
-## What a Delta reader sees
+| Term | Meaning | In this lesson |
+|---|---|---|
+| Parquet | A file format that stores data column by column | The files that hold your order lines |
+| Transaction log | A list of the changes made to a table | The `_delta_log` folder |
+| Version | The table as it stood after one change | Version 0, then version 1 |
 
-These are short labels for the files in the exercise. The actual file names are longer.
+Put simply, a Delta table is **Parquet files plus a transaction log**.
+
+## What does the log tell a reader?
+
+Write the same four rows twice. The names below are shortened to keep the picture clear. The actual file names are longer.
 
 ```mermaid
 flowchart TD
@@ -21,15 +29,17 @@ flowchart TD
     L --> Y["1.json · add B"]
 ```
 
-| Read | Files used | Rows returned |
+| What you read | Files used | Rows returned |
 |---|---|---:|
 | Plain Parquet after both writes | Both data files in the folder | 8 |
 | Delta version 0 | A | **4** |
 | Delta version 1 | A and B | **8** |
 
-The log records which files belong to a version. It also lets Delta handle `UPDATE` and `DELETE`. For example, a later update could replace A with C. The current version would then use **B and C** even while A remains available for older reads.
+Both formats return 8 rows today. Delta can also show you the 4 rows from before the second write.
 
-You’ll inspect the folders first, then check the history of a managed table.
+The log lists which files belong to each version. That also makes `UPDATE` and `DELETE` possible. For example, an update could replace file A with a new file C. The current version would then use **B and C**, while A stays available for older reads.
+
+You’ll look inside the folders first, then check the history of a table.
 
 ## What you need
 

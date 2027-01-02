@@ -2,11 +2,19 @@
 
 **Free Edition**
 
+## What is schema management?
+
+Your orders table has four columns. One day the incoming data has a fifth, called `coupon`. Should the table accept it?
+
+A **schema** is the list of column names and their types. **Schema management** means deciding which changes to that list are allowed.
+
+| Term | Meaning | Example |
+|---|---|---|
+| Schema drift | The incoming fields have changed | `coupon` appears one day |
+| Schema enforcement | Delta blocks a write that doesn’t fit the table | The first `coupon` write fails |
+| Schema evolution | You allow the table’s schema to change | Add `coupon` with `mergeSchema` |
+
 ## What happens when a new column arrives?
-
-A Delta table has four columns. The next two rows have a fifth column called `coupon`. Can a write change the table definition on its own?
-
-A **schema** lists column names and types. A change in the incoming fields is **schema drift**. The schema used to read the batch can differ from the table schema.
 
 ```mermaid
 flowchart TD
@@ -16,13 +24,13 @@ flowchart TD
     D -->|Approve with mergeSchema| E["4 rows · 5 columns"]
 ```
 
-**Schema enforcement** blocks the first write. **Schema evolution** lets you accept the new field after you check it.
+The table stays safe until you check the new field and decide to accept it.
 
-| Change | Decision |
+| If the change is… | What to do |
 |---|---|
-| A confirmed new column | Allow `mergeSchema` for this write. |
-| A bad amount such as `'free'` | Correct the value. A wider numeric type still cannot store this text. |
-| A planned type change or removal | Use `overwriteSchema` for a controlled rebuild. Some numeric conversions are already safe. |
+| A new column you have confirmed | Allow `mergeSchema` for this write |
+| A bad value such as `'free'` in an amount | Correct the value. A wider number type still can’t hold this text |
+| A planned type change or removed column | Use `overwriteSchema` for a controlled rebuild. Some number conversions are already safe |
 
 ## What you need
 
@@ -87,7 +95,7 @@ SELECT COUNT(*) AS rows FROM lab_0404.tg117_0404.orders;
 
 **Work in** · Notebook · **Cells 04–05**
 
-The team confirms that `coupon` is a real new field. You allow it for this write. Predict: what will `coupon` hold for Monday's two rows?
+The team confirms that `coupon` is a real new field, so you allow it for this write. What will `coupon` hold for Monday's two rows?
 
 1. Run **Cell 04**. It appends with `mergeSchema`.
 

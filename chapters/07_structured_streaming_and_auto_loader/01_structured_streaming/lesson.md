@@ -2,13 +2,24 @@
 
 **Free Edition**
 
+## What is Structured Streaming?
+
+New orders keep arriving in a table. You want each run to process only the ones it hasn’t seen.
+
+**Structured Streaming** is Spark’s way of processing data that keeps arriving. You write it much like ordinary DataFrame code, and Spark keeps track of how far it has read.
+
+| Term | Meaning | In this lesson |
+|---|---|---|
+| Source | Where the data comes from | A Delta table that grows |
+| Sink | Where the results go | The `large_orders` table |
+| Checkpoint | The saved record of progress | A folder in a volume |
+| Trigger | When the work runs | `availableNow` |
+
 ## How does a stream know where to resume?
 
-A batch read sees three rows, then all five. A **Structured Streaming** query records its progress in a **checkpoint**. After a restart it can pick up just the two new rows.
+It reads the **checkpoint**. The stream here keeps orders of **1,000 or more**.
 
-The source is a growing Delta table. The **sink** is the destination table, `large_orders`. It keeps amounts of **1,000 or more**.
-
-| Run | Source total | New input | Pass the filter | Target total |
+| Run | Orders in the source | New input | Pass the filter | Orders in the target |
 |---|---:|---|---|---:|
 | First | 3 | O1, O2, O3 | O1, O3 | 2 |
 | Second | 5 | O4, O5 | **O4** | **3** |
@@ -22,14 +33,16 @@ flowchart TD
     B --> E["Below 1,000 · skip"]
 ```
 
-## Progress and state
+A regular batch job ends when its work is done. A streaming query can stop and later resume from its checkpoint.
 
-A **trigger** determines when work runs. A regular batch ends when its work finishes. A streaming query can stop and resume using its checkpoint.
+## What else does Spark need to remember?
 
-| Query | What Spark needs to remember |
-|---|---|
-| **Stateless** filter | Progress only. Each amount can be checked on its own. |
-| **Stateful** city total | Progress and the earlier sum for each city. Delhi goes from 800 to 1,000. |
+That depends on the question you ask.
+
+| Query | Example | What Spark remembers |
+|---|---|---|
+| **Stateless** | Is this order 1,000 or more? | Only its progress. Each row is judged on its own |
+| **Stateful** | What is the total for each city? | Its progress and the earlier total. Delhi goes from 800 to 1,000 |
 
 ## What you need
 
@@ -72,7 +85,7 @@ spark.sql("INSERT INTO lab_0701.tg117_0701.source VALUES ('O1','Pune',1500), ('O
 
 **Work in** · Notebook · **Cells 02–05**
 
-`readStream` and `writeStream` replace `read` and `write`. The query keeps orders of 1,000 or more. Of the first 3 orders, 2 qualify.
+A stream uses `readStream` and `writeStream` where a batch uses `read` and `write`. This one keeps orders of 1,000 or more, so 2 of the first 3 qualify.
 
 1. Run **Cell 02 · Define the stream**
 
@@ -117,7 +130,7 @@ load_large_orders()
 
 **Work in** · Notebook · **Cells 06–08**
 
-The first stream only added rows. A total by city changes existing rows, so it needs another **output mode**.
+The first stream only added rows. A total by city changes rows that are already there, so it needs a different **output mode**, the setting for what gets written.
 
 | Output mode | What is written each time | Typical use |
 |---|---|---|

@@ -2,11 +2,28 @@
 
 **Free Edition**
 
-## How do you restart after a file changes shape?
+## What makes a stream reliable?
 
-The first file loads two rows. File 2 adds `coupon`. File 3 sends `"amount":"free"`. Auto Loader needs to handle two different problems, a new column and a value of the wrong type.
+Files keep arriving, and sooner or later one looks different. A stream also stops and has to start again. A reliable stream handles both without losing track of its work.
 
-Auto Loader stores the column names and types in the **schema location**. The **checkpoint** records progress. The **Delta table** holds the orders.
+Auto Loader relies on three things that stay saved between runs.
+
+| What is saved | What it holds |
+|---|---|
+| **Schema location** | The column names and types |
+| **Checkpoint** | Which files have been processed |
+| **Delta table** | The loaded orders |
+
+## What if a file changes shape?
+
+The first file loads two rows. Then two different problems arrive.
+
+| What arrives | What happens | What to look for |
+|---|---|---|
+| File 2 has a new column, `coupon` | The stream stops once. Restart it with the same checkpoint | `O3` loads with its coupon |
+| File 3 sends `"amount":"free"` | The stream keeps running | `O4` has a `NULL` amount, and the text is kept |
+
+Adding a new column to the tracked schema is called **schema evolution**. A value that doesn’t fit its type is kept in the `_rescued_data` column, along with the file path, so you can check it.
 
 ```mermaid
 flowchart TD
@@ -17,12 +34,7 @@ flowchart TD
     E --> F["File 3 · 4 rows, free rescued"]
 ```
 
-| Input change | What to look for |
-|---|---|
-| New column | **Schema evolution** adds `coupon` to the tracked schema. Restart from the same checkpoint to load `O3`. |
-| Unexpected value | `O4` gets a `NULL` amount. `_rescued_data` keeps `free` and its source path for investigation. |
-
-A checkpoint tracks files. If two different files contain the same order, both copies can reach the table.
+A checkpoint tracks files, not orders. If two different files contain the same order, both copies can reach the table.
 
 ## What you need
 
@@ -94,7 +106,7 @@ load_orders()
 
 **Work in** · Notebook · **Cell 04**
 
-A job that failed or was stopped is simply started again. Predict the count.
+To recover a job that failed or was stopped, you start it again. What count will you see?
 
 1. Run **Cell 04 · Restart the load**
 

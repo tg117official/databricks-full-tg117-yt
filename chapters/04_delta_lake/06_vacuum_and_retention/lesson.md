@@ -2,18 +2,24 @@
 
 **Free Edition**
 
-## Why can deleted data still use storage?
+## What does VACUUM do?
 
-Delete two of three rows from a Delta table. A normal query sees only one row. Older versions can still need the original files. **VACUUM** removes unreferenced files after the retention period.
+Delete two of three orders from a Delta table and a query shows one. The old files can still be in storage, holding all three.
+
+Delta keeps them so you can read earlier versions. **`VACUUM`** is the command that removes files the table no longer uses, once they’re old enough.
 
 | After deleting 2 of 3 orders | Count |
 |---|---:|
 | Rows a query returns | 1 |
 | Rows still stored in old files | 3 |
 
-## Which customer version should the report use?
+| Term | Meaning |
+|---|---|
+| Active file | A file the current version needs |
+| Obsolete file | A file the current version no longer needs, though older versions may |
+| Retention period | The least time an obsolete file is kept |
 
-Delta can keep old files after a change. An **obsolete file** is one the current version no longer needs. Older versions may still depend on it.
+## When is a file removed?
 
 ```mermaid
 flowchart TD
@@ -24,9 +30,9 @@ flowchart TD
     E -->|VACUUM| F["Permanently removed"]
 ```
 
-**Retention** sets the minimum time before unused files qualify for cleanup. The clock starts when the file becomes obsolete. Active files stay in use regardless of age.
+The retention clock starts when a file becomes obsolete. Active files stay, however old they are.
 
-A history entry can outlast the files it describes. Reading an old version requires the log, the data files and a permitted time range.
+The history can still list a version whose files are gone. To read an old version you need its log entries, its data files and a time within the allowed range.
 
 | Table property | Default | Controls |
 |---|---|---|
@@ -92,7 +98,7 @@ DESCRIBE HISTORY lab_0406.tg117_0406.orders;
 
 **Work in** · Notebook · **Cell 04**
 
-A **dry run** lists what `VACUUM` would remove, and removes nothing. Predict: how many files will it list, when the delete happened a minute ago?
+A **dry run** shows what `VACUUM` would remove without removing anything. The delete happened a minute ago. How many files will it list?
 
 1. Run **Cell 04**. It previews the cleanup.
 

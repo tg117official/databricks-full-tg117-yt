@@ -2,25 +2,31 @@
 
 **Free Edition**
 
-## Can a table reject a whole batch?
+## What does ACID mean?
 
-One row in a batch of three has a quantity of **0**. A **Delta Lake constraint** can require every quantity to be positive. Predict how many rows the table will accept when one fails.
+Suppose you load three order lines and one of them has a quantity of **0**. Should the table keep the two good lines, or none of them?
 
-| Batch of 3 lines, 1 bad | Rows added | Bad rows in the table |
-|---|---:|---:|
-| Table without rules | 3 | 1 |
-| With a positive quantity rule | 0 | 0 |
+A Delta table treats one write as a **transaction**, which is a change that succeeds or fails as a whole. Transactions come with four guarantees, known as **ACID**.
 
-## How Delta Lake protects a write
-
-A **transaction** is one change that happens as a whole. Delta tables give four guarantees, known as **ACID**.
-
-| Guarantee | Meaning | In this lesson |
+| Guarantee | In plain words | In this lesson |
 |---|---|---|
 | **Atomicity** | All of a change is saved, or none of it | A batch with one bad line adds no rows |
-| **Consistency** | Saved data obeys the table's rules | A constraint rejects quantity 0 |
+| **Consistency** | Saved data follows the table’s rules | A rule rejects quantity 0 |
 | **Isolation** | Readers never see half a change | A query sees the old or the new version |
-| **Durability** | A committed change survives a restart | The data files and transaction log persist |
+| **Durability** | A saved change survives a restart | The data files and transaction log remain |
+
+You’ll also use the four everyday actions on data, known as **CRUD**.
+
+| CRUD action | SQL command |
+|---|---|
+| Create | `INSERT` |
+| Read | `SELECT` |
+| Update | `UPDATE` |
+| Delete | `DELETE` |
+
+## What happens to a bad batch?
+
+A **constraint** is a rule stored on the table, such as “quantity must be above 0”. Without it, the bad line gets in. With it, the whole batch is turned away.
 
 ```mermaid
 flowchart TD
@@ -30,11 +36,14 @@ flowchart TD
     C --> F["O5 fails · still 2 rows"]
 ```
 
-The rejected write demonstrates **atomicity** and **consistency**. Isolation and durability explain what other readers and later sessions can rely on.
+| Batch of 3 lines, 1 bad | Rows added | Bad rows in the table |
+|---|---:|---:|
+| Table without rules | 3 | 1 |
+| Table with a positive quantity rule | 0 | 0 |
 
-**CRUD** means create, read, update and delete. The SQL commands are `INSERT`, `SELECT`, `UPDATE` and `DELETE`.
+The rejected batch shows **atomicity** and **consistency** at work.
 
-In Delta, `NOT NULL` and `CHECK` constraints are enforced. Primary and foreign keys in Unity Catalog are information only: they don't block bad rows.
+Delta enforces `NOT NULL` and `CHECK` constraints. Primary and foreign keys in Unity Catalog are information only. They don’t block bad rows.
 
 ## What you need
 
@@ -157,7 +166,7 @@ DELETE FROM lab_0402.tg117_0402.orders WHERE order_id IN ('O4', 'O5', 'O6');
 
 **Work in** · Notebook · **Cells 08–10**
 
-A **constraint** is a rule stored on the table. It applies to every writer. Cell 07 removed the test batch. The table is back to 2 rows before you send the same batch of 3. Predict: how many rows will it have afterwards?
+The constraint applies to everyone who writes to the table. Cell 07 removed the test batch. The table is back to 2 rows before you send the same batch of 3. Predict: how many rows will it have afterwards?
 
 1. Run **Cell 08 · Add a CHECK constraint**
 

@@ -2,11 +2,21 @@
 
 **Free Edition**
 
-## Which version should you recover after a delete?
+## What is time travel?
 
-A Delta table had five rows. One row changed, then a `DELETE` without a `WHERE` clause removed all five. You need the version just after the update, when the total was **15,000**.
+Imagine someone runs a `DELETE` and forgets the `WHERE` clause. Every order is gone. You want the table back as it was a minute earlier.
 
-## Find the last good Delta version
+A Delta table keeps a numbered **version** for each change. **Time travel** means reading the table as it was at an earlier version or time.
+
+| If you want to… | Use | Does it change current data? |
+|---|---|---|
+| See who changed the table and when | `DESCRIBE HISTORY` | No |
+| Look at an earlier version | `SELECT ... VERSION AS OF` | No |
+| Make an earlier version current again | `RESTORE` | Yes, it writes a new version |
+
+## Which version should you go back to?
+
+A table starts with five orders worth **15,000**. One order is marked as shipped, then all five are deleted by mistake.
 
 ```mermaid
 flowchart TD
@@ -16,16 +26,10 @@ flowchart TD
     B -. "Use V1 data" .-> D
 ```
 
-Both V0 and V1 give the right total. Only **V1** also has the correct shipping update. These version numbers assume a fresh table.
-
-| Question | Delta operation | Changes current data? |
-|---|---|---|
-| Who changed the table and when? | `DESCRIBE HISTORY` | No |
-| Does `O1` show `shipped`? | Time travel with `SELECT ... VERSION AS OF` | No |
-| How do I make that result current? | `RESTORE` | Yes, writes a new version |
+V0 and V1 have the same total. Only **V1** also has the shipping update, so that’s the one you want. These version numbers assume a new table.
 
 > [!NOTE]
-> A restore affects the entire table. If there are later changes you want to keep, read the lost rows from an earlier version and insert just those rows.
+> A restore replaces the whole table. If there are later changes you want to keep, read the lost rows from an earlier version and insert just those rows.
 
 ## What you need
 
@@ -130,7 +134,7 @@ display(spark.sql(f"SELECT * FROM lab_0403.tg117_0403.orders VERSION AS OF {good
 
 **Work in** · Notebook · **Cells 07–09**
 
-`RESTORE` makes the good version current. Predict: will the history get shorter or longer?
+`RESTORE` makes the good version current again. Will the history get shorter or longer?
 
 1. Run **Cell 07 · Restore the good version**
 

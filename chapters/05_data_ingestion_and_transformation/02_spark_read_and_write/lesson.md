@@ -2,18 +2,24 @@
 
 **Free Edition**
 
-## How can a single value change a column type?
+## How does Spark read and write data?
 
-Spark reads three prices. A new file includes `unknown` in the price column. If Spark reads prices as text, `1500` sorts before `500`. How can you keep the type predictable?
+Spark reads a file into a **DataFrame**, which holds rows with named columns. You then write that DataFrame somewhere, such as a Delta table.
 
-## Read the file with a predictable type
+You make one choice at each end. When reading, you decide what type each column should be. When writing, you decide what happens to rows that are already there.
 
-A Spark **DataFrame** holds rows with named columns. **Schema inference** guesses types from the file. An explicit **schema** sets the types before the read.
+## Why declare the column types?
+
+A **schema** lists the column names and types. **Schema inference** lets Spark guess the types from the file. An explicit schema tells Spark what you expect before it reads.
+
+Guessing can change from day to day. One `unknown` in a price column turns the whole column into text, and as text `1500` sorts before `500`.
 
 | File | Input prices | Inferred `price` | Declared `price INT` in permissive mode |
 |---|---|---|---|
 | Monday | 1500, 500, 9000 | `int` | 1500, 500, 9000 |
 | Tuesday | 1500, 500, unknown | `string` | 1500, 500, **`NULL`** |
+
+With a declared schema, you also choose what to do with a line that doesn’t fit.
 
 ```mermaid
 flowchart TD
@@ -23,18 +29,16 @@ flowchart TD
     F -->|DROPMALFORMED| X["Skip the line"]
 ```
 
-## Decide how to save the rows
+## What happens to the rows already saved?
 
-The reader produces a DataFrame. The writer decides what happens to existing rows in the Delta table.
+| Write mode | On a table that already exists | When you might use it |
+|---|---|---|
+| `append` | Adds the incoming rows | Every row is new |
+| `overwrite` | Replaces the previous rows | You have the complete replacement |
+| `errorifexists` (default) | Stops with an error | The table should not exist yet |
+| `ignore` | Leaves the table alone | Create it only once |
 
-| Write mode | Effect on a table that already exists |
-|---|---|
-| `append` | Adds the incoming rows |
-| `overwrite` | Replaces the previous rows |
-| `errorifexists` (default) | Stops with an error |
-| `ignore` | Leaves the table alone |
-
-Use a full overwrite only when you have the complete replacement. For changes, check for repeats before appending or use `MERGE`.
+If some rows may already be there, check for repeats before you append, or use `MERGE`.
 
 ## What you need
 
@@ -87,7 +91,7 @@ for day in ["monday", "tuesday"]:
 
 **Work in** · Notebook · **Cells 03–05**
 
-You state the type you expect. A reader then has to decide what to do with `unknown`, and you choose that with the `mode` option.
+Now you tell Spark that `price` is a number. It still has to handle `unknown`, and the `mode` option says how.
 
 1. Run **Cell 03**. It reads Tuesday's file in the default mode and keeps the bad line's text.
 
@@ -137,7 +141,7 @@ display(monday.orderBy("price"))
 
 **Work in** · Notebook · **Cells 06–08**
 
-Monday's 3 rows go into a table. Then the same job runs again, as after a retry. Predict the row count after each mode.
+Monday's 3 rows go into a table. Then the same job runs again, as it might after a retry. What row count will each mode give?
 
 1. Run **Cell 06 · Write Monday’s rows, then append the same rows once**
 
