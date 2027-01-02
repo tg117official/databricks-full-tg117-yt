@@ -2,53 +2,65 @@
 
 **Concept**
 
-## How do you know which code is running?
+## How a change reaches production
 
-Someone changes a notebook directly in production. A week later the next deployment replaces that edit. How could you keep a record of the change, test it and release exactly the version you reviewed?
+A notebook accepts readings above 100 by mistake. You fix it in your own copy. The job still uses the old copy. If you edit the live job by hand, the next release could undo your fix.
 
-Use a **Git folder** to work on a branch in Databricks. Commit the change and request review in your Git provider. A release can then refer to that specific revision. Follow the diagram without creating any paid resources.
+**Deployment** is the process of putting a chosen version of the code and its settings into an environment. You want the version you tested to be the version that runs for everyone.
+
+## Three places to run the same code
+
+| Environment | What happens here | Example catalog |
+|---|---|---|
+| Development (Dev) | You try the change on a few sample rows | `sensor_dev` |
+| Test | A job checks the change with realistic sample data | `sensor_test` |
+| Production (Prod) | The approved job processes real readings | `sensor_prod` |
+
+In each catalog you can use the same schema and table names. Separate permissions keep a test run from writing to production. Some teams also use a separate production workspace.
+
+## Follow one change
+
+**Git** records versions of your files. In a Databricks **Git folder**, work on a branch so you can try a change separately. Save it as a commit and ask a teammate to review it.
+
+**Continuous integration (CI)** runs checks on the change. **Continuous delivery (CD)** moves the reviewed version into each environment when the checks and approvals are in place.
 
 ```mermaid
 flowchart TD
-    A["Dev · change code in Git"] --> B["Review and CI checks"]
-    B --> D["Test · deploy and run"]
-    D --> E{"Approved?"}
-    E -->|Yes| F["Deploy to Production"]
-    E -->|No| G["Revise in Dev"]
+    B["Dev · Git review"] --> C["CI · run tests"]
+    C -->|Pass| D["Test · deploy and run"]
+    C -->|Fail| R["Revise in Dev"]
+    D --> E["Approved?"]
+    E -->|Yes| F["Prod · same version"]
+    E -->|No| R
+    style F fill:#d6f1e9,stroke:#20776c,color:#12344b
+    style R fill:#fce3da,stroke:#b05a3a,color:#7d301a
 ```
 
-## What moves between environments?
+For our rule, **99 and 100 should pass**. **101 should fail**. Testing 100 catches a common mistake. A condition that rejects `>= 100` also rejects the last valid reading.
 
-| Component | Responsibility |
-|---|---|
-| Git | Keeps the notebook change and its review history |
-| Declarative Automation Bundles | Describe jobs, pipelines and target settings in files alongside the code. The former name was Databricks Asset Bundles. |
-| Continuous integration (CI) | Tests the code and validates the bundle |
-| Continuous delivery (CD) | Deploys the reviewed revision to Test and, after approval, Production |
-| Service principal | Gives automation a non-human identity. The deployment identity updates resources. The job’s `run_as` identity needs access to the data. |
+## What moves with the code?
 
-The notebook holds the code. The bundle describes how to deploy and run the job.
+A **Declarative Automation Bundle** keeps notebooks or scripts together with files that describe the jobs and pipelines to deploy. You may also see the older name **Databricks Asset Bundles**.
 
-## Separate the environments
+A **target** holds the settings for one environment. The same job can read a different folder and write to a different catalog for each target.
 
-A common Unity Catalog layout uses one catalog for each environment, with the same schema names.
+```mermaid
+flowchart TD
+    A["One reviewed version<br/>Notebook + job definition"] --> B["Dev settings"]
+    A --> C["Test settings"]
+    A --> D["Prod settings"]
+    B --> E["sensor_dev<br/>Sample folder"]
+    C --> F["sensor_test<br/>Test folder"]
+    D --> G["sensor_prod<br/>Live folder"]
+    style G fill:#e2edfa,stroke:#37648a,color:#12344b
+```
 
-| Environment | Catalog | Who changes it | Data |
-|---|---|---|---|
-| Dev | `sensor_dev` | Developers | Small or sample |
-| Test | `sensor_test` | Deployment automation | Realistic, no sensitive data |
-| Production | `sensor_prod` | Deployment automation | Real |
-
-Larger organizations also use a separate workspace for production.
-
-## What does a deployment change?
-
-A **Declarative Automation Bundle** keeps the job definition and its code together. Each target supplies environment settings. Here is a shortened example showing only how a catalog changes.
+The deployment updates code and settings. Each environment keeps its own data. A job can pass the target catalog to the notebook as a parameter.
 
 <details>
 <summary><b>Compare three targets in databricks.yml</b></summary>
 
-This fragment leaves out the job definition and workspace settings. A job can pass the catalog variable into its notebook as a parameter.
+This example shows just the catalog variable. A full bundle also contains the job definition and workspace settings.
 
 ```yaml
 bundle:
@@ -70,16 +82,9 @@ targets:
 
 </details>
 
-Suppose a change rejects readings above 100. Keep the revision fixed as it moves through these checks.
-
-| Stage | Evidence to inspect |
-|---|---|
-| Dev | Tests accept 99 and 100 and reject 101 |
-| CI | The tests pass and the bundle configuration validates |
-| Test | Deploy the revision and run it on sample data. Check the rows in `sensor_test` |
-| Production | Approve the same revision, deploy it and monitor its first run |
-
 ## Who needs access?
+
+A **service principal** is an identity an application can use to do work. A team can give one identity permission to deploy a job and another permission to run it. The job’s **Run as** setting chooses the identity that runs its tasks.
 
 ```mermaid
 flowchart TD
@@ -89,8 +94,11 @@ flowchart TD
 
 A deployment can succeed and a run can still fail. If the job starts but cannot write its table, check the **Run as** identity and its catalog permissions. Give each identity only the access its work requires. Store credentials outside Git.
 
+**One last check** · After the first production run, check which revision was deployed, which catalog received the results and whether 100 was accepted while 101 was rejected.
+
 ## References
 
+- [Run identity for bundles](https://docs.databricks.com/aws/en/dev-tools/bundles/run-as)
 - [Declarative Automation Bundles](https://docs.databricks.com/aws/en/dev-tools/bundles/)
 - [CI/CD on Databricks](https://docs.databricks.com/aws/en/dev-tools/ci-cd/)
 - [Service principals](https://docs.databricks.com/aws/en/admin/users-groups/service-principals)

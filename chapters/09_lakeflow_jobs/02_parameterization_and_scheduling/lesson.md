@@ -2,17 +2,41 @@
 
 **Free Edition**
 
-## How can the same job take a different path on the next run?
+## Change the input without editing the notebook
 
-Suppose a reading above a limit needs review. The limit may change each run. A **job parameter** supplies the limit, a **task value** holds the result and an **If/else condition** decides whether to start another task.
+If a notebook always compares readings with `10`, you have to edit the code to try `7`. A **parameter** is a named input. **Lakeflow Jobs** lets you save a default value and choose another value for one run.
+
+Take three readings, **4, 7 and 9**. We want to count readings strictly above the limit.
+
+| Limit | Readings above it | Count |
+|---|---|---:|
+| 10 | None | 0 |
+| 7 | Only 9 | 1 |
+
+The reading 7 equals the second limit, so it stays out of the count.
+
+## How a value moves through a job
 
 ```mermaid
 flowchart TD
-    A["Job parameter · limit"] --> B["check · compare 4, 7 and 9"]
-    B --> C{"Count > 0?"}
-    C -->|True| D["review · print a message"]
-    C -->|False| E["Finish without review"]
+    A["Job parameter · limit = 7"] --> C["Widget reads 7<br/>Compare 4, 7 and 9"]
+    C --> D["Task value · above = 1"]
+    D --> E["Condition · above > 0"]
+    E -->|Yes| F["Run review"]
+    E -->|No| G["Skip review"]
+    style A fill:#e2edfa,stroke:#37648a,color:#12344b
+    style D fill:#ddf3ef,stroke:#19736a,color:#12344b
 ```
+
+| Name | What it does | Example |
+|---|---|---|
+| Job parameter | Supplies an input to tasks that accept key-value pairs | `limit` |
+| Task parameter | Supplies an input to one task | A file name for one notebook |
+| Widget | Lets the notebook read an input by name | `dbutils.widgets.get("limit")` |
+| Task value | Saves a result for other tasks in this run | `above` |
+| Dynamic value reference | Asks Databricks to fill in a value at run time | `{{tasks.check.values.above}}` or `{{job.run_id}}` |
+
+Here `check` produces the count. The **If/else condition** reads it and chooses a path. The job parameter already supplies `limit` to the notebook. You can leave the task’s own parameters empty.
 
 ## What you need
 
@@ -67,7 +91,21 @@ Only 9 is above 7. The saved job default remains 10.
 
 **Work in** · Job details → **Schedules & Triggers** → **Add trigger**
 
-A scheduled trigger follows a clock. An event trigger can react to a change such as a new file arriving in a monitored location.
+A **trigger** starts a job. A **condition** chooses a path inside a run that has already started.
+
+```mermaid
+flowchart LR
+    A["Trigger<br/>When to start"] --> B["Job run"] --> C["Condition<br/>Which task runs next"]
+```
+
+| Trigger | When the job starts | What it needs |
+|---|---|---|
+| Scheduled | At a time you choose | A schedule and time zone |
+| File arrival | When a new file arrives | An accessible volume or external location in Unity Catalog |
+| Table update | When a monitored table changes | A supported Unity Catalog table and read access |
+| Continuous | Starts another run when the previous run ends | A job without task dependencies and enough compute for repeated runs |
+
+Use **Scheduled** for this Free Edition lab. The other options depend on the workspace and source. A continuous job can use up your quota quickly.
 
 1. Choose **Scheduled**. For a specific time, choose the advanced schedule and set every day at 06:00 in your time zone.
 2. Save and check the next run time against your time zone.
@@ -84,6 +122,7 @@ Leave the trigger paused. Check that the saved limit is 10 and use **Run now** w
 
 ## References
 
+- [Continuous jobs](https://docs.databricks.com/aws/en/jobs/continuous) · [File arrival](https://docs.databricks.com/aws/en/jobs/file-arrival-triggers) · [Table updates](https://docs.databricks.com/aws/en/jobs/trigger-table-update)
 - [Run a job with different settings](https://docs.databricks.com/aws/en/jobs/run-now)
 - [Job parameters](https://docs.databricks.com/aws/en/jobs/parameters)
 - [Task values](https://docs.databricks.com/aws/en/jobs/task-values)

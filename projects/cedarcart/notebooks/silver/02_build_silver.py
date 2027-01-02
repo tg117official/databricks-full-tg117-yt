@@ -116,3 +116,15 @@ for source in ["customers", "products", "orders"]:
     rows.append((source, bronze, silver, quarantine, bronze - silver - quarantine))
 
 display(spark.createDataFrame(rows, ["source", "bronze", "silver", "quarantine", "duplicates_or_older"]))
+
+# COMMAND ----------
+
+# Cell 09 · Check the order lines against Bronze
+bronze_orders = spark.table("cedarcart.cedarcart_bronze.orders")
+groups = bronze_orders.groupBy(*business_columns).count()
+repeats = groups.selectExpr("coalesce(sum(count - 1), 0) AS extra").first()["extra"]
+accepted = spark.table("cedarcart.cedarcart_silver.orders").count()
+rejected = spark.table("cedarcart.cedarcart_silver.orders_quarantine").count()
+print(accepted, rejected, repeats)
+if accepted + rejected + repeats != bronze_orders.count():
+    raise ValueError("Some order lines are missing or counted twice")

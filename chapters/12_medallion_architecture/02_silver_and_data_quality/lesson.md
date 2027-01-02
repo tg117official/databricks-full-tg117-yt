@@ -6,7 +6,7 @@
 
 Bronze holds **1,030** order lines. A filter returns **1,000**. Before using that result, CedarCart needs to explain every missing line.
 
-**Silver** keeps one valid row per key. A **quarantine table** keeps rejected rows with a reason in `dq_reason`. Duplicates and older versions are counted separately.
+**Silver** prepares rows for the report. We need one current row per customer, one row per product and one valid copy of each order line. A **quarantine table** keeps rejected rows with a reason in `dq_reason`. We count exact copies and older customer versions separately.
 
 | Source | Bronze | Silver | Quarantine | Repeats or older versions |
 |---|---:|---:|---:|---:|
@@ -18,7 +18,20 @@ Bronze holds **1,030** order lines. A filter returns **1,000**. Before using tha
 
 ![Remove ten duplicate lines and quarantine twenty failures to reach 1,000 trusted lines. Five lines fail each of four rules.](assets/order-checks.svg)
 
-Spark first standardizes customer and product fields, checks required values and keeps the latest valid records. Orders depend on both tables.
+## Why customers and products come first
+
+To check an order, we need to know whether its customer and product exist. Build those two tables first.
+
+```mermaid
+flowchart TD
+    C["Clean customers<br/>100 IDs"] --> O["Check each order line"]
+    P["Clean products<br/>50 IDs"] --> O
+    B["Bronze orders<br/>Remove exact repeats"] --> O
+    O --> S["Pass · Silver orders"]
+    O --> Q["Fail · Save the row and reason"]
+    style S fill:#d6f1e9,stroke:#20776c,color:#12344b
+    style Q fill:#fce3da,stroke:#b05a3a,color:#7d301a
+```
 
 Each order line needs a real date, a positive quantity and matching customer and product IDs. Each failed rule accounts for **5 lines**. You’ll compare a strict cast, a filter and a full rebuild that keeps the reasons.
 
@@ -45,7 +58,7 @@ SELECT order_id, CAST(order_ts AS TIMESTAMP) AS order_ts
 FROM cedarcart.cedarcart_bronze.orders;
 ```
 
-**Expected:** the cell fails with a cast error that shows the value `2026-13-45 10:00:00`. One impossible date stops all 1,030 lines.
+**Expected** · the cell fails with a cast error that shows the value `2026-13-45 10:00:00`. One impossible date stops all 1,030 lines.
 
 Databricks checks casts strictly. This setting is called **ANSI mode**.
 
@@ -55,7 +68,7 @@ Databricks checks casts strictly. This setting is called **ANSI mode**.
 
 `try_cast` returns an empty value (`NULL`) when a value can't be converted, so the query keeps running. You can then filter out the bad lines and remove repeats.
 
-Predict first: how many of the 1,030 lines will be left?
+Try the filter. Can the count alone explain which 30 lines went missing?
 
 1. Run **Cell 02 · Filter the bad lines and count**
 
@@ -70,7 +83,7 @@ SELECT COUNT(*) AS rows FROM (
 );
 ```
 
-**Expected:** 1,000 rows. The query works, but 30 lines are gone and nothing records which ones or why.
+**Expected** · 1,000 rows. The query works, but 30 lines are gone and nothing records which ones or why.
 
 A `LEFT SEMI JOIN` keeps a line only when a match exists, without adding columns.
 
@@ -78,19 +91,27 @@ A `LEFT SEMI JOIN` keeps a line only when a match exists, without adding columns
 
 **Work in** · Notebook · **Cells 03–05**
 
-**Approach 3** standardizes the values and checks the rules. It saves failed rows separately and keeps the latest valid row per customer. Orders depend on those customer IDs.
+Now keep a reason for every rejected row. First, clean the values and check the rules. Keep the latest valid version of each customer.
 
 A valid row has no `dq_reason`. A failed check leaves a reason for the quarantine table.
 
 | Raw row | Problem | What happens |
 |---|---|---|
-| `C001`, `"  MEERA.KHAN1@EXAMPLE.COM "` | Spaces and capitals | Fixed: `meera.khan1@example.com` |
-| `C009`, country `"INDIA "` | Spelling | Fixed: `India` |
+| `C001`, email with spaces and capitals | Extra spaces and mixed case | Trim the spaces and use lowercase |
+| `C009`, country `"INDIA "` | Extra space and capitals | Fixed: `India` |
 | `C021` twice: Pune (1 Nov) and Kochi (1 Oct) | Two versions | The Pune row is newer and wins |
 | Empty `customer_id` | No key | Quarantine · `missing_customer_id` |
-| `C901`, `test.record.example.com` | No `@` | Quarantine · `invalid_email` |
+| `C901`, incomplete email | No `@` | Quarantine · `invalid_email` |
 
-Standardize first, so that a fixable value is not rejected.
+```mermaid
+flowchart TD
+    A["C009 · INDIA with a space"] -->|Trim and standardize| B["India"]
+    C["C021 · Kochi in October<br/>Pune in November"] -->|Keep latest valid row| D["Pune"]
+    E["Missing customer ID"] -->|Save the reason| F["Quarantine"]
+    style F fill:#fce3da,stroke:#b05a3a,color:#7d301a
+```
+
+Spaces can be fixed. A missing ID needs a decision at the source. That’s why these rows take different paths.
 
 1. Run **Cell 03 · Standardize and check customers**
 
@@ -137,7 +158,7 @@ print(spark.table("cedarcart.cedarcart_silver.customers").count(),
       spark.table("cedarcart.cedarcart_silver.customers_quarantine").count())
 ```
 
-**Expected:** `100 2`. The 105 Bronze rows are 100 customers, 2 rejected rows, and 3 older versions.
+**Expected** · `100 2`. The 105 Bronze rows are 100 customers, 2 rejected rows, and 3 older versions.
 
 ### Step 4 — Build Silver products
 
@@ -174,13 +195,21 @@ print(spark.table("cedarcart.cedarcart_silver.products").count(),
       spark.table("cedarcart.cedarcart_silver.products_quarantine").count())
 ```
 
-**Expected:** `50 2`.
+**Expected** · `50 2`.
 
 ### Step 5 — Build Silver order lines
 
 **Work in** · Notebook · **Cells 07–09**
 
 An order line is identified by `order_id` and `order_line`. Order `O00281`, line 1, appears twice with identical values, so one copy is removed.
+
+| Before the check | After the check |
+|---|---|
+| `O00281`, line 1, product `P024`, amount 4,780, twice | Keep one copy |
+| `O00281`, lines 2 and 3, different products | Keep both lines |
+| `O90011`, quantity zero | Keep the row in quarantine with its reason |
+
+The code compares all eight order fields. It leaves out the file path and load time. Two rows with the same line number but different prices would need a separate rule to decide which version to keep.
 
 The other rules reject a line. A reference check asks whether the customer or product exists in Silver. This is called **referential integrity**.
 
@@ -190,6 +219,17 @@ The other rules reject a line. A reference check asks whether the customer or pr
 | `O90011` | `quantity` = 0 | `non_positive_quantity` |
 | `O90001` | `customer_id` = `C999` | `unknown_customer` |
 | `O90006` | `product_id` = `P999` | `unknown_product` |
+
+```mermaid
+flowchart TD
+    B["Valid date and positive quantity?"]
+    B -->|Yes| C["Customer and product both found?"]
+    B -->|No| Q["Quarantine with dq_reason"]
+    C -->|No| Q
+    C -->|Yes| S["Silver · ready for reporting"]
+    style S fill:#d6f1e9,stroke:#20776c,color:#12344b
+    style Q fill:#fce3da,stroke:#b05a3a,color:#7d301a
+```
 
 1. Run **Cell 07 · Remove duplicates and check the rules**
 
@@ -213,6 +253,15 @@ orders_checked = (spark.table("cedarcart.cedarcart_bronze.orders")
 ```
 
 2. Run **Cell 08**. It saves the rejected lines and the good lines.
+
+Look at `O00007`, line 2. Its status in the file is `"CANCELLED "`, with an extra space. Cell 08 uses `trim` to remove the space and `lower` to make the text lowercase.
+
+| Status in Bronze | Status in Silver | Why it matters |
+|---|---|---|
+| `"CANCELLED "` | `cancelled` | The revenue rule now catches this line |
+| `"SHIPPED "` | `shipped` | Both spellings count as the same status |
+
+That cancelled line has two items at 4,940 each. If we compared the original text with `cancelled`, we could count **9,880** as revenue by mistake.
 
 **Cell 08 · Save Silver orders and quarantine**
 
@@ -244,13 +293,13 @@ GROUP BY dq_reason
 ORDER BY dq_reason;
 ```
 
-**Expected:** four reasons with 5 rows each, 20 in total.
+**Expected** · four reasons with 5 rows each, 20 in total.
 
 ### Step 6 — Reconcile every Bronze row
 
-**Work in** · Notebook · **Cell 10**
+**Work in** · Notebook · **Cells 10 and 10A**
 
-**Reconciliation** means proving that the rows going in equal the rows accounted for. Removed duplicates and older versions are whatever is neither in Silver nor in quarantine.
+**Reconciliation** means proving that the rows going in equal the rows accounted for. First calculate the gap. Then count the repeated order lines directly to see if they explain it.
 
 1. Run **Cell 10 · Reconcile Bronze with Silver and quarantine**
 
@@ -265,7 +314,7 @@ for source in ["customers", "products", "orders"]:
 display(spark.createDataFrame(rows, ["source", "bronze", "silver", "quarantine", "duplicates_or_older"]))
 ```
 
-**Expected:**
+**Expected**
 
 | source | bronze | silver | quarantine | duplicates_or_older |
 |---|---:|---:|---:|---:|
@@ -275,10 +324,26 @@ display(spark.createDataFrame(rows, ["source", "bronze", "silver", "quarantine",
 
 Read each row across. **1,030 order lines = 1,000 accepted + 20 quarantined + 10 duplicates.** Across the three files, the row counts balance at 1,187 = 1,150 + 24 + 13. Only order lines enter the sales calculation.
 
-> [!NOTE]
-> This table proves that the counts add up. It does not prove that the right rows were rejected; the reasons in Step 5 and the rule tests do that.
+### Count the repeats directly
 
-The same cleaning is saved as a project notebook: [02_build_silver.py](../../../projects/cedarcart/notebooks/silver/02_build_silver.py). Keep your tables. The Gold lesson reads them.
+If we lost a row by mistake, the subtraction in Cell 10 would treat it as another duplicate. Check the original rows separately. For each group of identical lines, keep one copy and count the rest. For example, two copies of `O00281` line 1 give **2 − 1 = 1** repeat.
+
+**Cell 10A · Check the order lines against Bronze**
+
+```python
+bronze_orders = spark.table("cedarcart.cedarcart_bronze.orders")
+groups = bronze_orders.groupBy(*business_columns).count()
+repeats = groups.selectExpr("coalesce(sum(count - 1), 0) AS extra").first()["extra"]
+accepted = spark.table("cedarcart.cedarcart_silver.orders").count()
+rejected = spark.table("cedarcart.cedarcart_silver.orders_quarantine").count()
+print(accepted, rejected, repeats)
+if accepted + rejected + repeats != bronze_orders.count():
+    raise ValueError("Some order lines are missing or counted twice")
+```
+
+**Expected** · `1000 20 10`. This time we counted all three groups separately. If the counts disagree, check for lost rows or extra matches in a join. Even when they agree, inspect the reasons in Step 5 to see whether the right rows went into quarantine.
+
+You can also run the cleaning and count check in [02_build_silver.py](../../../projects/cedarcart/notebooks/silver/02_build_silver.py). Keep your tables. The Gold lesson reads them.
 
 <details>
 <summary><b>Restart the lab</b></summary>
@@ -316,7 +381,7 @@ Not every unusual value is an error. A very large quantity may be real. Keep suc
 <details>
 <summary><b>Check your understanding</b></summary>
 
-1. Why does Approach 2 give a correct count and still fail as a design?
+1. What information did the filter in Step 2 lose?
 2. Why are emails standardized before they are checked?
 3. Which tables must exist before order lines can be checked?
 

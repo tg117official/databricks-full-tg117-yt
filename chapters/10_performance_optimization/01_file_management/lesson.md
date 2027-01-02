@@ -2,22 +2,46 @@
 
 **Free Edition**
 
-## Why does the number of files matter?
+## Why small files slow down a read
 
-A full scan has to open every file it reads. With one small write per row, a Delta table can end up with many tiny files. Can you reduce the file count and keep all 20 rows?
+A **Delta table** keeps its rows in data files. Its **transaction log** tells Databricks which files belong to the current version of the table. These are the **active files**.
 
-**Compaction** combines small files into larger ones. On Delta tables, `OPTIMIZE` changes which files the table reads.
+Imagine 20 orders arrive one at a time. If each write creates a file, a query that needs all 20 orders has to open 20 files. Opening and checking a file takes time, even when it contains just one row.
 
-![Each of 20 files holds one order. OPTIMIZE combines the 20 orders into one active file. The total stays 21,000.](assets/file-layout.svg)
+```mermaid
+flowchart LR
+    Q["Query"] --> L["Delta log"]
+    L --> F["Open active files"]
+    F --> R["Read rows"]
+    style F fill:#ffedc2,stroke:#9b6818,color:#563800
+```
 
-The file counts are the expected layout for this lab. The exact number of files can vary with compute and data size.
+**Compaction** combines small files into larger ones. The Delta command `OPTIMIZE` can do this without changing the rows.
 
-| Feature | When it helps |
+![Example of compaction. Twenty orders worth 21,000 move from 20 active files into one.](assets/file-layout.svg)
+
+The picture shows one possible result. The actual file count depends on the data and how Databricks writes it.
+
+## When does Databricks combine files?
+
+```mermaid
+flowchart TD
+    A["New rows"] --> B["Optimized writes<br/>Group rows before writing"]
+    B --> C["Write files"]
+    C --> D["Auto compaction<br/>Combine small files after a write"]
+    C --> E["OPTIMIZE<br/>Reorganize existing files"]
+    F["Predictive optimization"] -->|Can start| E
+    style C fill:#e2edfa,stroke:#37648a,color:#12344b
+```
+
+| Feature | What it does |
 |---|---|
-| Optimized writes | While writing, to avoid creating many small files |
-| Auto compaction | After a write, when small files accumulate |
-| `OPTIMIZE` | When you run it manually or on a schedule |
-| Predictive optimization | Databricks handles maintenance on supported managed tables |
+| Optimized writes | Tries to create fewer small files in the first place |
+| Auto compaction | Checks for enough small files to combine after a write |
+| `OPTIMIZE` | Rewrites files when you run the command or schedule it |
+| Predictive optimization | Chooses when to run maintenance on supported Unity Catalog managed tables |
+
+The lab uses 20 separate writes to make small files easy to see. In everyday work, write rows in batches.
 
 ## What you need
 
@@ -43,7 +67,7 @@ Use a private practice catalog. If the name already exists, reuse it only for th
 
 **Work in** · Notebook · **Cells 01–03**
 
-You insert 20 rows one at a time. The table turns off automatic compaction, so that you can see the problem.
+You insert 20 rows one at a time. The table settings ask Databricks to turn off optimized writes and auto compaction. Managed tables can still receive automatic maintenance.
 
 1. Run **Cell 01 · Create the table**
 
@@ -72,13 +96,15 @@ def show_files():
 show_files()
 ```
 
-**Expected:** `numFiles` is 20.
+Write down `numFiles` and `sizeInBytes`. With one file per write you may see **20 files**. If you see fewer, use your actual count.
+
+Before running `OPTIMIZE`, copy the SQL from **Cell 06** below and run it once. The 20 amounts are 100, 200, …, 2,000. They add up to **21,000**.
 
 ### Step 2 — Compact the files
 
 **Work in** · Notebook · **Cells 04–07**
 
-Predict: will the row count change?
+If two files become one, how many orders should you still have?
 
 1. Run **Cell 04 · Run OPTIMIZE**
 
@@ -86,7 +112,7 @@ Predict: will the row count change?
 OPTIMIZE lab_1001.tg117_1001.orders;
 ```
 
-**Expected:** metrics showing 20 files removed and 1 added.
+**Expected** · Look for the files removed and added. For example, replacing 20 small files with one larger file removes 20 and adds 1. If the layout is already compact, the command may leave it alone.
 
 2. Run **Cell 05 · Count the files again**
 
@@ -94,7 +120,7 @@ OPTIMIZE lab_1001.tg117_1001.orders;
 show_files()
 ```
 
-**Expected:** `numFiles` is 1, and `sizeInBytes` is much smaller, because each tiny file carried its own overhead.
+Compare `numFiles` with your first result. If files were combined, the count falls. The active data size can also change because each file carries some overhead.
 
 3. Run **Cell 06 · Check the rows**
 
@@ -102,7 +128,7 @@ show_files()
 SELECT COUNT(*) AS rows, SUM(amount) AS total FROM lab_1001.tg117_1001.orders;
 ```
 
-**Expected:** 20 rows, total 21000. The same orders now fit in fewer active files.
+**Expected** · 20 rows and a total of 21,000, just as before.
 
 4. Run **Cell 07 · Show the history**
 
@@ -110,22 +136,22 @@ SELECT COUNT(*) AS rows, SUM(amount) AS total FROM lab_1001.tg117_1001.orders;
 DESCRIBE HISTORY lab_1001.tg117_1001.orders;
 ```
 
-**Expected:** an `OPTIMIZE` version at the top.
+Look for a recent `OPTIMIZE` entry if files were rewritten. Open its operation metrics to compare files added and removed.
 
-**Check your result.**
+**Check your result**
 
 | | Before | After |
 |---|---:|---:|
-| Files | 20 | 1 |
+| Active files, example | 20 | 1 |
 | Rows | 20 | 20 |
 | Total amount | 21,000 | 21,000 |
 
-The 20 old files remain until `VACUUM` removes them, so storage does not shrink at once.
+Old files can stay in storage after a rewrite. `VACUUM` can remove them once the retention period has passed. The active file count and the total storage used can change at different times.
 
 <details>
 <summary><b>Restart the lab</b></summary>
 
-Run this cell, then start again at Step 1.
+This removes everything in the practice schema. Check that it contains only this lab, then run the cell and start again at Step 1.
 
 **Cell 08 · Drop the lab schema**
 
@@ -144,7 +170,7 @@ spark.sql("DROP SCHEMA IF EXISTS lab_1001.tg117_1001 CASCADE")
 2. Leave predictive optimization on for managed tables.
 3. Where it is off, schedule `OPTIMIZE` for tables with frequent small writes.
 
-`OPTIMIZE` uses compute, so running it after every write costs more than it saves. A common target file size is up to 1 GB, and Databricks tunes it by table size.
+Running `OPTIMIZE` after every write can waste compute. Databricks tunes file sizes for managed tables. Check the layout and query history before scheduling extra work.
 
 </details>
 

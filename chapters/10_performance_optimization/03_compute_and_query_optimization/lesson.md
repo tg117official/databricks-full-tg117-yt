@@ -2,29 +2,58 @@
 
 **Free Edition**
 
-## Which side of a join should Spark move?
+## How Databricks runs a query
 
-One table has a million rows. The other has ten. A **shuffle** moves rows across the network to bring matching keys together. A **broadcast join** sends a copy of the small table to each worker so the large side can stay in place.
+You ask for the total sales of each product. Databricks has to decide which columns to read, how to match each order to a product and where to add the amounts. These choices affect how much work the query does.
+
+A **query plan** shows the steps Spark chooses. A **query profile** shows what happened when the query ran.
 
 ```mermaid
 flowchart TD
-    A["1,000,000 orders + 10 products"] --> S["Sort merge · shuffle both sides"]
-    A --> B["Broadcast · copy 10 products"]
-    S --> R["10 product totals"]
-    B --> R
+    B["Logical plan<br/>Join orders and products, then sum"]
+    B --> C["Optimizer<br/>Can we read fewer columns?"]
+    C --> D["Physical plan<br/>Choose how to join and add"]
+    D -->|Run| F["Query profile<br/>Check rows, time and data moved"]
+    style D fill:#e2edfa,stroke:#37648a,color:#12344b
+    style F fill:#d6f1e9,stroke:#20776c,color:#12344b
 ```
 
-## Read the plan, then check the run
+Use `EXPLAIN` in SQL or `.explain()` in PySpark to inspect a plan. You can see the chosen operations before you ask for the result.
 
-| Question | Databricks tool | What to look for |
-|---|---|---|
-| Which join is planned? | Spark query plan | Sort merge join and `Exchange` on both sides, or a broadcast hash join |
-| What actually happened? | Query profile | Rows, shuffle data and time for each operator |
-| Is the answer still correct? | Notebook results | Both queries return 10 totals of 1,000,000 |
+## Two ways to match the same rows
 
-A broadcast can avoid shuffling orders for the join. Grouping by product can still move rows. Adaptive query execution can change the plan during a run, and operator names vary.
+A **worker** does part of the calculation. Imagine a million orders spread across workers and a list of only ten products. Each order needs the matching product name.
 
-**Photon** accelerates supported queries on serverless compute and SQL warehouses. Use the profile to check how the query actually ran.
+### Sort-merge join
+
+A **shuffle** moves rows between workers so matching keys meet. In this example Spark groups both sides by product ID and sorts the keys before matching them.
+
+```mermaid
+flowchart TD
+    A["Orders · IDs 1 and 2"] -->|ID 1| W["Worker A · ID 1"]
+    A -->|ID 2| X["Worker B · ID 2"]
+    B["Products · IDs 1 and 2"] -->|Product 1| W
+    B -->|Product 2| X
+    style W fill:#e2edfa,stroke:#37648a,color:#12344b
+    style X fill:#ddf3ef,stroke:#19736a,color:#12344b
+```
+
+### Broadcast hash join
+
+**Broadcast** means sending a copy of the small product list to each worker. Each worker looks up a product by ID for the orders it already holds. The list must fit comfortably in memory.
+
+```mermaid
+flowchart TD
+    P["Copy ten products"] --> A["Worker A<br/>Local orders + product list"]
+    P --> B["Worker B<br/>Local orders + product list"]
+    A --> C["Combine totals by product"]
+    B --> C
+    style P fill:#ffedc2,stroke:#9b6818,color:#563800
+```
+
+The join can now leave the orders in place. Adding the results by product can still move data.
+
+**Adaptive Query Execution (AQE)** can change the plan as Spark learns how much data each step actually produced. **Photon** is the Databricks engine that processes batches of column values for supported operations. It runs on serverless compute and SQL warehouses.
 
 ## What you need
 
@@ -51,6 +80,8 @@ Use a private practice catalog. If the name already exists, reuse it only for th
 ### Step 1 — Read the plan
 
 **Work in** · Notebook · **Cells 01–03**
+
+Each product appears in 100,000 orders. Each order has an amount of 10, so both queries should return **10 products**, each with a total of **1,000,000**.
 
 1. Run **Cell 01 · Create orders and products**
 
@@ -81,7 +112,7 @@ slow = orders.join(products.hint("merge"), "product_id").groupBy("product_name")
 slow.explain()
 ```
 
-**Expected:** a plan with a sort merge join and an `Exchange` on both sides. `Exchange` is a shuffle.
+Look for `SortMergeJoin` and an `Exchange` with hash partitioning on each input. Those exchanges show where rows would move between workers.
 
 3. Run **Cell 03 · Plan with a broadcast join**
 
@@ -90,9 +121,9 @@ fast = orders.join(F.broadcast(products), "product_id").groupBy("product_name").
 fast.explain()
 ```
 
-**Expected:** a broadcast hash join, with no shuffle of `orders` for the join.
+Look for `BroadcastHashJoin` and `BroadcastExchange` on the products side. This plan avoids shuffling `orders` for the join.
 
-Spark often picks a broadcast join for a small table by itself. You use the hints here to compare the two.
+A hint asks Spark to try a strategy. Operator names can vary. Read `slow` and `fast` as labels for the two examples. Only the actual runs can show which took less time.
 
 ### Step 2 — Read the query profile
 
@@ -105,13 +136,21 @@ display(slow.orderBy("product_name"))
 display(fast.orderBy("product_name"))
 ```
 
-**Expected:** the same 10 rows from both, each with total 1,000,000.
+**Expected** · the same 10 rows from both, each with total 1,000,000.
 
 2. Under a result, click **See performance**.
 3. In the run history, open the statement to see its query details and profile.
-4. Find the join step and the shuffle steps.
+4. Find the join step and the shuffle steps. You can also open **Query History** in the sidebar and select the matching run.
+5. Repeat for the second query. Compare the same operations in both profiles.
 
-**Expected:** each step shows rows and time. If Spark used the hinted joins, look for more data moving at the first join. Compare the actual metrics before deciding which query performed better.
+| Look at | What to compare |
+|---|---|
+| Scan | How many rows did the query read? |
+| Join | Which side moved? How much data crossed the network? |
+| Group by | Was there another shuffle after the join? |
+| Result | Do both results have the same ten totals? |
+
+**Expected** · each step shows rows and time. If Spark used the hinted joins, look for more data moving at the first join. Compare the actual metrics before deciding which query performed better.
 
 With tables this small, the time difference can be tiny. Read the steps and the rows moved, not only the duration.
 
@@ -129,12 +168,12 @@ print(one.count())
 one.explain()
 ```
 
-**Expected:** 100000, and a plan whose scan lists only the needed columns and a pushed filter.
+You should get **100,000**. In the plan, look for `product_id` and `amount` in the scan. Check whether the reader can apply the filter as it reads the files. A small result alone cannot tell you how much data Spark read.
 
 <details>
 <summary><b>Restart the lab</b></summary>
 
-Run this cell, then start again at Step 1.
+Check that the schema contains only this exercise. This cell removes everything in it. Start again at Step 1.
 
 **Cell 06 · Drop the lab schema**
 
@@ -144,29 +183,26 @@ spark.sql("DROP SCHEMA IF EXISTS lab_1003.tg117_1003 CASCADE")
 
 </details>
 
+## Where is the extra work?
+
+| What you see | What to check first |
+|---|---|
+| Many rows read, few returned | Can the filter rule out files earlier? |
+| A large shuffle | Are you moving extra columns or joining more rows than needed? |
+| Spill to disk | A step ran out of working memory and wrote temporary data to disk |
+| One task takes much longer | Check for **skew**, where one key has far more rows than the others |
+
 ## Choose compute with cost in mind
 
 | Need | Reasonable choice |
 |---|---|
-| Scheduled pipeline or job | Serverless or job compute, which stops afterwards |
+| Scheduled pipeline or job | Serverless for supported tasks, or job compute for a scheduled notebook |
 | Many SQL users and dashboards | A SQL warehouse sized to the load, with auto-stop |
 | Interactive development | Serverless, or a small all-purpose cluster with auto-termination |
 
 First fix the query, then the data layout, and only then make compute larger.
 
 ## Go deeper
-
-<details>
-<summary><b>Signs to look for in a profile</b></summary>
-
-| Sign | Likely cause |
-|---|---|
-| Far more rows read than returned | Filter not applied early, or poor layout |
-| Much time in shuffle | Large joins or aggregations |
-| Spill to disk | Not enough memory for a step |
-| One task far slower than the rest | **Skew**: one key has much more data |
-
-</details>
 
 <details>
 <summary><b>Photon on classic compute (Azure Databricks)</b></summary>
@@ -180,7 +216,7 @@ On classic clusters you choose whether to use Photon. It has a higher price per 
 <details>
 <summary><b>Check your understanding</b></summary>
 
-1. What does `Exchange` mean in a plan?
+1. Which exchange moves rows by key and which sends copies to workers?
 2. When is a broadcast join a good choice?
 3. What is the difference between a plan and a profile?
 
@@ -195,6 +231,7 @@ Serverless compute does not support the cache commands. Databricks caches data f
 
 ## References
 
+- [Adaptive Query Execution](https://docs.databricks.com/aws/en/optimizations/aqe)
 - [Query profile](https://docs.databricks.com/aws/en/sql/user/queries/query-profile)
 - [Join hints](https://docs.databricks.com/aws/en/sql/language-manual/sql-ref-syntax-qry-select-hints)
 - [Photon](https://docs.databricks.com/aws/en/compute/photon)

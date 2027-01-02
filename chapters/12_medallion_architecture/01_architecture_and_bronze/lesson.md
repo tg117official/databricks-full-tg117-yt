@@ -2,47 +2,54 @@
 
 **Free Edition**
 
-## How do three files become a sales dashboard?
+## From three CSV files to a sales dashboard
 
-**CedarCart** is a fictional online shop. This project starts here. It uses three CSV files and its own schemas, so you can begin with an empty Free Edition workspace.
+**CedarCart** is a fictional online shop. At the end of November, the team wants to see daily revenue, compare product categories and check sales by city. An order can contain several products. Some lines appear twice and some orders were cancelled.
 
-| Part | What you build | How you check it |
-|---|---|---|
-| 12.01 · Bronze | A volume and three raw Delta tables | Load the same files twice and compare counts |
-| 12.02 · Silver | Clean tables and a place for rejected rows | Account for all 1,030 order lines |
-| 12.03 · Gold | Daily totals, a five-task job and a dashboard | Compare sales across tables and charts |
+Here’s the report you’ll build. The total should stay the same if you load the same files again.
 
-Keep the tables until the end of 12.03. Use the lesson cells for the first build. The [project notebooks](../../../projects/cedarcart/README.md) let you automate that build later.
+![November sales. Revenue is 6,109,390 from 902 included lines. Another 98 lines were cancelled.](../03_gold_and_data_modeling/assets/november-sales.svg)
 
-## Can you rerun yesterday’s load safely?
+## What comes from each file?
 
-CedarCart needs daily sales by city and category. Before anyone calculates sales, the team must be able to trace each order line to its file and retry a failed load.
+| File | Rows | What one row tells you |
+|---|---:|---|
+| `customers.csv` | 105 | A customer’s details at one point in time, including their city |
+| `products.csv` | 52 | A product name, category and price |
+| `orders.csv` | 1,030 | One product on an order, its quantity, price and status |
 
-| Same `orders.csv` | First load | Retry with no new file |
-|---|---:|---:|
-| Append every row | 1,030 | **2,060** |
-| `COPY INTO` the same Delta table | 1,030 | **1,030** |
+Take order `O00001`, line 1. The orders file gives us customer `C006`, product `P005` and the price paid. We use those IDs to look up the city and category. A second line on the same order can have a different product.
 
-## Build the Bronze layer
+## How the pieces fit together
 
-A **medallion architecture** gives each layer one job. Bronze preserves what arrived. Silver checks the rows. Gold applies the sales rules.
+A **medallion architecture** separates three jobs. **Bronze** keeps the original values. **Silver** checks which rows we can trust. **Gold** uses those rows to calculate what the report should show.
 
 ```mermaid
 flowchart TD
-    V["Unity Catalog volume · 3 CSV files"] -->|COPY INTO| B["Bronze · 3 Delta tables"]
-    B --> S["Silver · validate and remove repeats"]
-    S --> G["Gold · daily revenue"]
+    A["Three CSV files in a Unity Catalog volume"] -->|COPY INTO| B["Bronze · keep the original rows"]
+    B --> S["Silver · clean and check"]
+    S --> Q["Quarantine<br/>Rows that failed a check"]
+    S --> G["Gold · apply the revenue rule"]
+    G --> D["SQL warehouse → AI/BI dashboard"]
+    J["Lakeflow Jobs"] -.-> B
+    J -.-> S
+    J -.-> G
+    style B fill:#ffe3c9,stroke:#a15b25,color:#603710
+    style S fill:#e7ecf2,stroke:#60758c,color:#1d3549
+    style G fill:#fff1b8,stroke:#a67b0b,color:#574000
+    style Q fill:#fce3da,stroke:#b05a3a,color:#7d301a
 ```
 
-Use a notebook to load each folder in the `source_files` volume into its own table in `cedarcart.cedarcart_bronze`.
+| Component | How you use it here |
+|---|---|
+| Unity Catalog and a volume | Organize the tables and store the three files |
+| `COPY INTO` and Delta tables | Load new files and keep the rows in tables |
+| PySpark | Check IDs, remove repeats and save rejected rows |
+| SQL | Join related rows and calculate revenue |
+| Lakeflow Jobs | Run the notebooks in order and check the results |
+| SQL warehouse and AI/BI dashboard | Run the report queries and explore the totals |
 
-| File → Bronze table | Rows | What one source row describes |
-|---|---:|---|
-| `customers.csv` → `customers` | 105 | One customer version, linked by `customer_id` |
-| `products.csv` → `products` | 52 | One product record, linked by `product_id` |
-| `orders.csv` → `orders` | 1,030 | One line on an order, including its customer and product |
-
-An order can have several lines. Keep every source value as text, including mistakes. Add the file path and load time so a bad row can be traced later.
+Start with **12.01** to load Bronze. Keep the files and tables for **12.02** (Silver) and **12.03** (Gold, the job and the dashboard). You can start this project in an empty workspace.
 
 ## What you need
 
@@ -112,9 +119,26 @@ for source, expected in [("customers", 105), ("products", 52), ("orders", 1030)]
     print(source, rows, "OK" if rows == expected else f"expected {expected}")
 ```
 
-**Expected:** `customers 105 OK`, `products 52 OK`, and `orders 1030 OK`.
+**Expected** · `customers 105 OK`, `products 52 OK`, and `orders 1030 OK`.
 
-### Step 2 — Let Spark guess the types
+## What happens if you load the same file twice?
+
+An upload can finish just before your connection drops. If you try again, will you get a second copy of every row?
+
+```mermaid
+flowchart TD
+    A["orders.csv · 1,030 lines"] --> B["Append twice"]
+    A --> C["COPY INTO twice<br/>Same file and target table"]
+    B --> D["2,060 rows"]
+    C --> E["1,030 rows"]
+    style D fill:#fce3da,stroke:#b05a3a,color:#7d301a
+    style E fill:#d6f1e9,stroke:#20776c,color:#12344b
+```
+
+The two comparisons below use their own practice tables. You can go straight to Step 4 to build Bronze.
+
+<details>
+<summary><b>Step 2 · Try automatic types with a practice table</b></summary>
 
 **Work in** · Notebook · **Cell 04**
 
@@ -134,11 +158,14 @@ orders.write.mode("overwrite").saveAsTable("cedarcart.cedarcart_bronze.orders_in
 orders.printSchema()
 ```
 
-**Expected:** `order_ts` is a string because some values are not real dates. `unit_price` is a double, which is a poor type for money.
+**Expected** · `order_ts` is a string because some values are not real dates. `unit_price` is a double, which is a poor type for money.
 
 The types depend on whatever the file holds that day. The table also can't tell you which file a row came from or when it arrived.
 
-### Step 3 — Fix the types and add metadata
+</details>
+
+<details>
+<summary><b>Step 3 · Add file details and see what a second append does</b></summary>
 
 **Work in** · Notebook · **Cells 05–07**
 
@@ -176,13 +203,15 @@ GROUP BY _ingest_ts
 ORDER BY _ingest_ts;
 ```
 
-**Expected:** two load times with 1,030 rows each, 2,060 in total. You can now trace a row, but a rerun still duplicates the file.
+**Expected** · two load times with 1,030 rows each, 2,060 in total. You can now trace a row, but a rerun still duplicates the file.
+
+</details>
 
 ### Step 4 — Load each file once with COPY INTO
 
 **Work in** · Notebook · **Cells 08–12**
 
-`COPY INTO` is a SQL command that remembers which files it has loaded into a table and skips them. A load that gives the same result when repeated is called **idempotent**. You create the three Bronze tables with their columns, then load them.
+`COPY INTO` is a SQL command that remembers which files it has loaded into a table and skips them. A load that gives the same result when repeated is called **idempotent**. Create three Bronze tables and load each folder into its own table. Store the source fields as text so a bad date can still be inspected later. Add `_source_file` for the file path and `_ingest_ts` for the load time.
 
 1. Run **Cell 08 · Create the Bronze tables**
 
@@ -237,7 +266,7 @@ FILEFORMAT = CSV
 FORMAT_OPTIONS ('header' = 'true');
 ```
 
-**Expected:** `num_inserted_rows` is 105.
+**Expected** · `num_inserted_rows` is 105.
 
 3. Run **Cell 10 · Load products**
 
@@ -253,7 +282,7 @@ FILEFORMAT = CSV
 FORMAT_OPTIONS ('header' = 'true');
 ```
 
-**Expected:** `num_inserted_rows` is 52.
+**Expected** · `num_inserted_rows` is 52.
 
 4. Run **Cell 11 · Load orders**
 
@@ -269,7 +298,7 @@ FILEFORMAT = CSV
 FORMAT_OPTIONS ('header' = 'true');
 ```
 
-**Expected:** `num_inserted_rows` is 1,030.
+**Expected** · `num_inserted_rows` is 1,030.
 
 5. Run **Cell 12 · Check the Bronze counts**
 
@@ -281,7 +310,7 @@ UNION ALL
 SELECT 'orders', COUNT(*), COUNT(_source_file) FROM cedarcart.cedarcart_bronze.orders;
 ```
 
-**Expected:** 105, 52, and 1,030 rows. `rows_with_source` matches `rows`, so every row can be traced to a file.
+**Expected** · 105, 52, and 1,030 rows. `rows_with_source` matches `rows`, so every row can be traced to a file.
 
 <details>
 <summary><b>Optional: see the bad rows that Bronze kept</b></summary>
@@ -296,7 +325,7 @@ FROM cedarcart.cedarcart_bronze.customers
 WHERE customer_id IS NULL OR email NOT LIKE '%@%';
 ```
 
-**Expected:** 2 rows. Bronze keeps them; you deal with them in Silver.
+**Expected** · 2 rows. Bronze keeps them; you deal with them in Silver.
 
 </details>
 
@@ -304,7 +333,7 @@ WHERE customer_id IS NULL OR email NOT LIKE '%@%';
 
 **Work in** · Notebook · **Cells 13–14**
 
-This is the test that Approach 2 failed. No new file has arrived, so nothing should be added.
+Run the orders load again with the same file and target. The second run should add zero rows.
 
 1. Run **Cell 13 · Load orders again**
 
@@ -320,7 +349,7 @@ FILEFORMAT = CSV
 FORMAT_OPTIONS ('header' = 'true');
 ```
 
-**Expected:** `num_inserted_rows` is 0.
+**Expected** · `num_inserted_rows` is 0.
 
 2. Run **Cell 14 · Count orders after the rerun**
 
@@ -328,9 +357,9 @@ FORMAT_OPTIONS ('header' = 'true');
 SELECT COUNT(*) AS rows FROM cedarcart.cedarcart_bronze.orders;
 ```
 
-**Expected:** 1,030 rows, so the rerun added nothing.
+**Expected** · 1,030 rows, so the rerun added nothing.
 
-**Check your result.**
+**Check your result**
 
 | Load method | Orders after two runs | Traceable to a file |
 |---|---:|---|
@@ -340,12 +369,12 @@ SELECT COUNT(*) AS rows FROM cedarcart.cedarcart_bronze.orders;
 
 Overwrite also avoids duplicates, but it replaces what the table held before. `COPY INTO` keeps earlier loads and adds only new files.
 
-The full Bronze load is also saved as a project notebook: [01_ingest_bronze.py](../../../projects/cedarcart/notebooks/bronze/01_ingest_bronze.py). Keep your tables. The Silver lesson reads them.
+You can also run this load with the [project guide](../../../projects/cedarcart/README.md) and [01_ingest_bronze.py](../../../projects/cedarcart/notebooks/bronze/01_ingest_bronze.py). Keep your tables. The Silver lesson reads them.
 
 <details>
 <summary><b>Restart the lab</b></summary>
 
-Run this cell, then start again at Step 2. Dropping a table also clears its `COPY INTO` load history.
+Run this cell only when you are ready to rebuild Bronze. Start again at Step 4, or repeat the optional comparisons first. Dropping a table also clears its `COPY INTO` load history.
 
 **Cell 15 · Drop the tables from this lesson**
 

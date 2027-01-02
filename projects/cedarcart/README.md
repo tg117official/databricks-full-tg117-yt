@@ -21,9 +21,10 @@ Use a private practice catalog. If the name already exists, reuse it only for th
 
 ```mermaid
 flowchart TD
-    A["3 CSV files"] --> B["Bronze · 1,030 order lines"]
+    B["3 CSV files → Bronze · 1,030 order lines"]
     B --> C["Silver · 1,000 valid lines"]
-    C --> D["Gold · 902 included lines"]
+    C --> Q["Check at least 1,000 accepted lines"]
+    Q --> D["Gold · 902 included lines"]
     D --> E["November revenue · 6,109,390"]
 ```
 
@@ -46,14 +47,16 @@ Three synthetic files in `datasets/`. Running `generate_datasets.py` again write
 
 ## Pipeline notebooks
 
-Run them in this order, after the setup.
+Run these five notebooks in order after setup. In Lakeflow Jobs, make each task depend on the one above it. Keep **Run if** set to **All succeeded**.
 
 | Notebook | What it does |
 |---|---|
 | `notebooks/bronze/01_ingest_bronze.py` | Loads the files into Bronze with `COPY INTO` |
 | `notebooks/silver/02_build_silver.py` | Cleans, checks, and quarantines |
+| `orchestration/10_check_quality.py` | Stops the job before Gold if fewer than 1,000 order lines pass |
 | `notebooks/gold/03_build_gold.py` | Builds `sales` and `daily_sales` |
-| `orchestration/10_check_quality.py` | Checks row counts, used as a job task |
 | `orchestration/11_check_revenue.py` | Compares Gold revenue with Silver, used as a job task |
+
+After both checks pass, open the dashboard steps in [12.03](../../chapters/12_medallion_architecture/03_gold_and_data_modeling/lesson.md). Use `sold_lines` for revenue and `line_counts` for the two line counts.
 
 Business queries for the Gold tables are in [analytics_queries.sql](analytics/analytics_queries.sql).
