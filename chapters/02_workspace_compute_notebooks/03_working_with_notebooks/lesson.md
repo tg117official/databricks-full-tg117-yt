@@ -4,9 +4,17 @@
 
 ## How can one notebook accept different inputs?
 
-If the city is written directly into your code, each change means another edit. A **parameter** lets the same code run for any city you select.
+A **notebook** is a document made of **cells** that you can run one at a time. Suppose yours reports sales for Pune. If `Pune` is typed into the code, you have to edit the code to report on Delhi.
 
-A **notebook** is a document made of runnable **cells**. A **widget** is the box at the top where you enter a parameter by hand. In a scheduled run, a job can supply the value to the notebook task.
+A **parameter** is a named input, so the same code can run for whichever city you choose.
+
+| Term | Meaning | In this lesson |
+|---|---|---|
+| Cell | One block of code or notes | Each numbered step |
+| Parameter | An input you can change without editing code | `city` |
+| Widget | The box at the top where you type the value | The **City** box |
+
+When a job runs the notebook on a schedule, it can supply the value for you.
 
 ![The same six orders give Pune 3 orders worth 10,800 and Delhi 2 orders worth 1,200. Only the city parameter changes.](assets/city-widget.svg)
 
@@ -97,6 +105,8 @@ city_orders = orders.where(F.col("city") == city)
 print(city, city_orders.count(), city_orders.agg(F.sum("amount")).first()[0])
 ```
 
+Read `dbutils.widgets.get("city")` as “give me whatever is in the City box.” The value always arrives as text.
+
 **Expected:** `Pune 3 10800`.
 
 3. Type `Delhi` in the **City** box.
@@ -120,7 +130,7 @@ display(spark.sql(
 
 **Work in** · Notebook · **Cell 07**
 
-A job could report success for a city with no orders. **Cell 07 deliberately fails** for Chennai so the missing data is visible.
+If you type a city that has no orders, a job could still report success. A check in the code prevents that. **Cell 07 deliberately fails** for Chennai so the missing data is visible.
 
 1. Type `Chennai` in the **City** box.
 2. Run **Cell 07 · Fail on an unknown city**
