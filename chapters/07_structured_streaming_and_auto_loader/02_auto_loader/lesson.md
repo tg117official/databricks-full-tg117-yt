@@ -2,15 +2,17 @@
 
 **Free Edition**
 
-## How can you read only the new files?
+## What is Auto Loader?
 
-Start with one file holding two rows. Two more files arrive with three rows between them. Reading the whole folder again would repeat the first two rows.
+Imagine a shop that drops a new order file into a folder several times a day. You want each file in your table. Reading the whole folder every time would load the older orders again.
 
-**Auto Loader** is the Databricks streaming source `cloudFiles`. It discovers new files and remembers progress across runs.
+**Auto Loader** is the Databricks tool that picks up new files from cloud storage and remembers which ones it has already processed. In code, you use it as a streaming source called `cloudFiles`.
+
+For example, one file holds two orders. Later, two more files arrive with three orders between them. The next run reads only those two files, so the table grows from **2 rows to 5**.
 
 ![Run 1 adds two orders. Run 2 loads one order from file 2 and two from file 3. A retry leaves the total at five.](assets/file-arrivals.svg)
 
-## What persists when the stream stops?
+## How does it remember what it has read?
 
 ```mermaid
 flowchart TD
@@ -20,11 +22,25 @@ flowchart TD
     A --> T["orders_bronze"]
 ```
 
-The **schema location** keeps column names and types. The **checkpoint** tracks which files the stream has processed. The Delta table holds the rows.
+| Part | What it keeps | In this lab |
+|---|---|---|
+| Landing folder | The files that arrive | `landing` |
+| Schema location | The column names and types | `schema` |
+| Checkpoint | Which files the stream has processed | `checkpoint` |
+| Delta table | The loaded rows | `orders_bronze` |
 
-Use **`COPY INTO`** for a modest scheduled file load in SQL. Choose **Auto Loader** for growing folders and schema changes. Both leave the cleaning and reporting rules to your code.
+When the stream stops, these stay saved. The next run uses the checkpoint to skip files it has already processed.
 
-On Free Edition, `availableNow` processes the files waiting at the start of a run and then stops.
+## When should you use it?
+
+| If you want to… | Start with |
+|---|---|
+| Load a modest number of files on a schedule using SQL | `COPY INTO` |
+| Load from a folder that keeps growing, or handle changing columns | **Auto Loader** |
+
+Both load the files. You still write the rules for cleaning and reporting.
+
+A **trigger** tells a stream when to process data. This lab uses `availableNow` on Free Edition. It processes the files waiting at the start of a run and then stops.
 
 ## What you need
 
@@ -50,7 +66,7 @@ Use a private practice catalog. If the name already exists, reuse it only for th
 
 **Work in** · Notebook · **Cell 01**
 
-The first file holds 2 orders, one JSON object on each line.
+The first file holds 2 orders, one JSON object on each line. The cell also creates a **volume**, a Unity Catalog folder for files.
 
 1. Run **Cell 01 · Create the landing folder and file 1**
 
@@ -67,7 +83,9 @@ dbutils.fs.put(f"{root}/landing/orders_01.json",
 
 **Work in** · Notebook · **Cells 02–04**
 
-The load reads JSON, records the source file, and writes a Delta table. JSON columns are read as text unless you ask Auto Loader to infer types.
+Cell 02 only defines the load as a function. Nothing is read until you call it in Cell 03.
+
+The load reads JSON, records the source file and writes a Delta table. Auto Loader reads JSON columns as text unless you ask it to work out the types. The `inferColumnTypes` option does that, so `amount` arrives as a number.
 
 1. Run **Cell 02 · Define the Auto Loader load**
 
@@ -106,11 +124,13 @@ display(spark.table("lab_0702.tg117_0702.orders_bronze").orderBy("order_id"))
 
 **Expected:** `order_id`, `city`, `amount` as a number, `_source_file` ending in `orders_01.json`, and an extra column `_rescued_data` that is empty.
 
+`_rescued_data` is where Auto Loader can keep data that doesn’t fit the expected columns or types. These clean orders leave it empty.
+
 ### Step 3 — Add more files
 
 **Work in** · Notebook · **Cells 05–07**
 
-Two more files arrive, with 1 order and 2 orders. Predict the count after the next run.
+Two more files arrive, with 1 order and 2 orders. What count do you expect after the next run?
 
 1. Run **Cell 05 · Add two files**
 

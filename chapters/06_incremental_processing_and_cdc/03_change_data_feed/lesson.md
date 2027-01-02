@@ -2,13 +2,23 @@
 
 **Free Edition**
 
-## Can two versions have the same row count and different data?
+## What is Change Data Feed?
 
-A Delta table has three rows before and after a write sequence. One row changed, one disappeared and one arrived. A count alone hides all three changes.
+Suppose you copy a table of orders into a report every night. By the next night, some orders have changed. If you can find just those changes, you don’t have to copy the whole table again.
 
-**Change Data Capture (CDC)** brings changes from a source system. **Change Data Feed (CDF)** exposes row changes committed to a Delta table. Table history lists the operations. The feed tells you which rows they affected.
+**Change Data Feed (CDF)** is a Delta Lake feature that records which rows changed in a table. You can read the inserts, updates and deletes made after you turn it on.
 
-## Read both sides of the update
+Counting rows isn’t enough to spot changes. A table can have three rows before and three rows after, even though one was updated, one deleted and one added.
+
+| Term | What it tells you | Example |
+|---|---|---|
+| Table history | Which operations ran on the table | An `UPDATE` ran |
+| Change Data Feed | Which rows those operations changed | `O1` went from 1,000 to 1,100 |
+| Change Data Capture (CDC) | The wider practice of collecting changes, often from a source system | A shop database sends its changes to Databricks |
+
+## What does the feed record?
+
+Start with three orders, `O1`, `O2` and `O3`. Then update `O1`, delete `O2` and add `O4`.
 
 ```mermaid
 flowchart TD
@@ -18,14 +28,22 @@ flowchart TD
     F["O4 · insert"] --> G["Add 4,000"]
 ```
 
-| Change | `_change_type` | Effect on total |
-|---|---|---:|
-| Old O1 | `update_preimage` | −1,000 |
-| New O1 | `update_postimage` | +1,100 |
-| Removed O2 | `delete` | −2,000 |
-| New O4 | `insert` | +4,000 |
+Each row in the feed has a column called `_change_type` that says what happened.
 
-That makes **four feed rows for three keys**. The net change is **+2,100**. A consumer reads from the version after its last successful read.
+| Feed row | `_change_type` | Effect on total |
+|---|---|---:|
+| `O1` before the update | `update_preimage` | −1,000 |
+| `O1` after the update | `update_postimage` | +1,100 |
+| `O2` removed | `delete` | −2,000 |
+| `O4` added | `insert` | +4,000 |
+
+Read **preimage** as “the row before” and **postimage** as “the row after”.
+
+That makes **four feed rows for three orders**, because an update gives two. The net change is **+2,100**. `O3` didn’t change, so it isn’t in the list.
+
+## Where do you start reading next time?
+
+Every change to a Delta table creates a numbered **version**. A **consumer** is the job or query that reads the changes. It notes the last version it finished and starts from the next one.
 
 ## What you need
 
@@ -51,7 +69,7 @@ Use a private practice catalog. If the name already exists, reuse it only for th
 
 **Work in** · Notebook · **Cells 01–03**
 
-The table starts with 3 orders. The feed records changes only from the moment it is enabled, so you enable it when you create the table.
+The table starts with 3 orders. The feed records changes only from the moment you turn it on, so you turn it on while creating the table.
 
 1. Run **Cell 01 · Create orders with Change Data Feed**
 
@@ -63,6 +81,8 @@ TBLPROPERTIES (delta.enableChangeDataFeed = true);
 
 INSERT INTO lab_0603.tg117_0603.orders VALUES ('O1', 1000), ('O2', 2000), ('O3', 3000);
 ```
+
+The `TBLPROPERTIES` line is the switch that turns on the feed.
 
 2. Run **Cell 02 · Update, delete, and insert**
 
@@ -84,7 +104,7 @@ DESCRIBE HISTORY lab_0603.tg117_0603.orders;
 
 **Work in** · Notebook · **Cells 04–05**
 
-A consumer has already processed the first insert, version 1. It now needs everything from version 2. Predict how many change rows it gets.
+Imagine your consumer has already processed the first insert, version 1. It now needs everything from version 2. How many change rows will it get?
 
 1. Run **Cell 04 · Read the changes from version 2**
 
@@ -93,6 +113,8 @@ SELECT order_id, amount, _change_type, _commit_version
 FROM table_changes('lab_0603.tg117_0603.orders', 2)
 ORDER BY _commit_version, _change_type;
 ```
+
+Read `table_changes(..., 2)` as “show the row changes from version 2 onwards.”
 
 **Expected:**
 
@@ -103,7 +125,7 @@ ORDER BY _commit_version, _change_type;
 | `O2` | 2000 | `delete` |
 | `O4` | 4000 | `insert` |
 
-`_commit_version` shows which change each row came from, in the order update, delete, insert.
+`_commit_version` shows which version each row came from, in the order update, delete, insert.
 
 2. Run **Cell 05 · Total change in amount**
 
@@ -111,6 +133,8 @@ ORDER BY _commit_version, _change_type;
 SELECT SUM(CASE WHEN _change_type IN ('insert', 'update_postimage') THEN amount ELSE -amount END) AS change
 FROM table_changes('lab_0603.tg117_0603.orders', 2);
 ```
+
+The query adds new values and subtracts old ones: 1,100 + 4,000 − 1,000 − 2,000.
 
 **Expected:** 2100. The old total was 6000 and the new total is 8100.
 
@@ -121,7 +145,7 @@ FROM table_changes('lab_0603.tg117_0603.orders', 2);
 
 **Work in** · Notebook · **Cells 06–08**
 
-Remembering version numbers by hand is error-prone. A **streaming read** keeps that position in a **checkpoint**, a folder it manages. The `availableNow` trigger processes what is waiting and then stops.
+Noting version numbers by hand is easy to get wrong. A **streaming read** can keep track for you. It saves its place in a **checkpoint**, a folder it manages. The `availableNow` trigger processes what is waiting and then stops.
 
 1. Run **Cell 06 · Define a change consumer**
 
