@@ -46,6 +46,19 @@ flowchart TD
 - A Databricks Free Edition workspace.
 - A new notebook. **Cell 01** creates the data. For a cell marked SQL, switch the cell language to **SQL**.
 
+Create `lab_1002` in Catalog Explorer before running the first cell. Reserve `tg117_1002` inside it for this exercise.
+
+<details>
+<summary><b>Create the lab_1002 catalog in the web interface</b></summary>
+
+1. Open **Catalog** → **Quick access** → **Catalogs** → **Create catalog**.
+2. Choose **Standard**, enter `lab_1002` and check the managed storage setting.
+3. Click **Create**. Refresh **Catalog** and open `lab_1002`. Leave the workspace default unchanged.
+
+Use a private practice catalog. If the name already exists, reuse it only for this exercise. You need `CREATE CATALOG` on the metastore or help from an admin. If a storage path is required, ask the admin for a separate managed storage folder.
+
+</details>
+
 ## Exercise
 
 ### Step 1 — Partition the table
@@ -59,7 +72,7 @@ The data is 1 million orders across 4 cities.
 ```python
 from pyspark.sql import functions as F
 
-spark.sql("CREATE SCHEMA IF NOT EXISTS workspace.tg117_1102")
+spark.sql("CREATE SCHEMA IF NOT EXISTS lab_1002.tg117_1002")
 cities = F.array(F.lit("Pune"), F.lit("Delhi"), F.lit("Mumbai"), F.lit("Chennai"))
 
 orders = (spark.range(0, 1_000_000)
@@ -71,13 +84,13 @@ orders = (spark.range(0, 1_000_000)
 2. Run **Cell 02 · Write a partitioned table**
 
 ```python
-orders.write.mode("overwrite").partitionBy("city").saveAsTable("workspace.tg117_1102.orders_partitioned")
+orders.write.mode("overwrite").partitionBy("city").saveAsTable("lab_1002.tg117_1002.orders_partitioned")
 ```
 
 3. Run **Cell 03 · See partition pruning**
 
 ```sql
-EXPLAIN SELECT SUM(amount) FROM workspace.tg117_1102.orders_partitioned WHERE city = 'Pune';
+EXPLAIN SELECT SUM(amount) FROM lab_1002.tg117_1002.orders_partitioned WHERE city = 'Pune';
 ```
 
 **Expected:** a plan where the filter on `city` appears as a partition filter. Only the Pune partition is read. This is **partition pruning**.
@@ -93,7 +106,7 @@ With clustering you name the columns that queries filter on. There are no folder
 1. Run **Cell 04 · Create a clustered table**
 
 ```sql
-CREATE OR REPLACE TABLE workspace.tg117_1102.orders_clustered
+CREATE OR REPLACE TABLE lab_1002.tg117_1002.orders_clustered
 (order_id BIGINT, city STRING, amount INT)
 CLUSTER BY (city, order_id);
 ```
@@ -103,14 +116,14 @@ CLUSTER BY (city, order_id);
 **Cell 05 · Load and cluster the data**
 
 ```python
-orders.write.mode("append").saveAsTable("workspace.tg117_1102.orders_clustered")
-spark.sql("OPTIMIZE workspace.tg117_1102.orders_clustered")
+orders.write.mode("append").saveAsTable("lab_1002.tg117_1002.orders_clustered")
+spark.sql("OPTIMIZE lab_1002.tg117_1002.orders_clustered")
 ```
 
 3. Run **Cell 06 · Show the table layout**
 
 ```python
-display(spark.sql("DESCRIBE DETAIL workspace.tg117_1102.orders_clustered")
+display(spark.sql("DESCRIBE DETAIL lab_1002.tg117_1002.orders_clustered")
         .select("clusteringColumns", "partitionColumns", "numFiles", "sizeInBytes"))
 ```
 
@@ -120,7 +133,7 @@ display(spark.sql("DESCRIBE DETAIL workspace.tg117_1102.orders_clustered")
 
 ```sql
 SELECT COUNT(*) AS orders, SUM(amount) AS total
-FROM workspace.tg117_1102.orders_clustered
+FROM lab_1002.tg117_1002.orders_clustered
 WHERE city = 'Pune';
 ```
 
@@ -138,7 +151,7 @@ Queries now filter on `amount` instead of `city`. With partitioning you would re
 1. Run **Cell 08 · Change the clustering keys**
 
 ```sql
-ALTER TABLE workspace.tg117_1102.orders_clustered CLUSTER BY (amount);
+ALTER TABLE lab_1002.tg117_1002.orders_clustered CLUSTER BY (amount);
 ```
 
 **Expected:** the command succeeds. New data and later `OPTIMIZE` runs use the new key.
@@ -151,7 +164,7 @@ Run this cell, then start again at Step 1.
 **Cell 09 · Drop the lab schema**
 
 ```python
-spark.sql("DROP SCHEMA IF EXISTS workspace.tg117_1102 CASCADE")
+spark.sql("DROP SCHEMA IF EXISTS lab_1002.tg117_1002 CASCADE")
 ```
 
 </details>

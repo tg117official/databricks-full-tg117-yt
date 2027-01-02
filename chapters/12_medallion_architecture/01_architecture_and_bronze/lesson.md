@@ -34,7 +34,7 @@ flowchart TD
     S --> G["Gold · daily revenue"]
 ```
 
-Use a notebook to load each folder in the `source_files` volume into its own table in `workspace.cedarcart_bronze`.
+Use a notebook to load each folder in the `source_files` volume into its own table in `cedarcart.cedarcart_bronze`.
 
 | File → Bronze table | Rows | What one source row describes |
 |---|---:|---|
@@ -52,6 +52,19 @@ An order can have several lines. Keep every source value as text, including mist
 
 Free Edition has a daily usage quota. If compute stops, continue after the quota resets.
 
+Create `cedarcart` in Catalog Explorer before running the first cell. Keep this catalog for all three project lessons.
+
+<details>
+<summary><b>Create the cedarcart catalog in the web interface</b></summary>
+
+1. Open **Catalog** → **Quick access** → **Catalogs** → **Create catalog**.
+2. Choose **Standard**, enter `cedarcart` and check the managed storage setting.
+3. Click **Create**. Refresh **Catalog** and open `cedarcart`. Leave the workspace default unchanged.
+
+Use a private practice catalog. If the name already exists, reuse it only for this exercise. You need `CREATE CATALOG` on the metastore or help from an admin. If a storage path is required, ask the admin for a separate managed storage folder.
+
+</details>
+
 ## Exercise
 
 ### Step 1 — Set up the project
@@ -65,14 +78,14 @@ Each folder feeds one Bronze table. The first two cells match the [project setup
 
 ```python
 for schema in ["cedarcart_raw", "cedarcart_bronze", "cedarcart_silver", "cedarcart_gold"]:
-    spark.sql(f"CREATE SCHEMA IF NOT EXISTS workspace.{schema}")
-spark.sql("CREATE VOLUME IF NOT EXISTS workspace.cedarcart_raw.source_files")
+    spark.sql(f"CREATE SCHEMA IF NOT EXISTS cedarcart.{schema}")
+spark.sql("CREATE VOLUME IF NOT EXISTS cedarcart.cedarcart_raw.source_files")
 ```
 
 3. Run **Cell 02 · Create one folder for each source**
 
 ```python
-root = "/Volumes/workspace/cedarcart_raw/source_files"
+root = "/Volumes/cedarcart/cedarcart_raw/source_files"
 for source in ["customers", "products", "orders"]:
     dbutils.fs.mkdirs(f"{root}/{source}")
 ```
@@ -81,7 +94,7 @@ for source in ["customers", "products", "orders"]:
 
 4. In the left sidebar, click **New**, then **Add or upload data**.
 5. Click **Upload files to a volume**.
-6. Upload each file to its own folder under `/Volumes/workspace/cedarcart_raw/source_files`.
+6. Upload each file to its own folder under `/Volumes/cedarcart/cedarcart_raw/source_files`.
 
    | File | Destination folder | Expected rows |
    |---|---|---:|
@@ -115,9 +128,9 @@ The quick way is to ask Spark to infer the column types and save the result. You
 orders = (spark.read
           .option("header", True)
           .option("inferSchema", True)
-          .csv("/Volumes/workspace/cedarcart_raw/source_files/orders"))
+          .csv("/Volumes/cedarcart/cedarcart_raw/source_files/orders"))
 
-orders.write.mode("overwrite").saveAsTable("workspace.cedarcart_bronze.orders_inferred")
+orders.write.mode("overwrite").saveAsTable("cedarcart.cedarcart_bronze.orders_inferred")
 orders.printSchema()
 ```
 
@@ -134,7 +147,7 @@ Bronze keeps every value as a string, so a bad value can't change the schema or 
 1. Run **Cell 05 · Reset the append practice table**
 
 ```python
-spark.sql("DROP TABLE IF EXISTS workspace.cedarcart_bronze.orders_appended")
+spark.sql("DROP TABLE IF EXISTS cedarcart.cedarcart_bronze.orders_appended")
 ```
 
 2. Run **Cell 06 · Append orders with metadata**
@@ -145,12 +158,12 @@ from pyspark.sql import functions as F
 (spark.read
     .option("header", True)
     .schema("order_id STRING, order_line STRING, order_ts STRING, customer_id STRING, product_id STRING, quantity STRING, unit_price STRING, status STRING")
-    .csv("/Volumes/workspace/cedarcart_raw/source_files/orders")
+    .csv("/Volumes/cedarcart/cedarcart_raw/source_files/orders")
     .select("*",
             F.current_timestamp().alias("_ingest_ts"),
             F.col("_metadata.file_path").alias("_source_file"))
     .write.mode("append")
-    .saveAsTable("workspace.cedarcart_bronze.orders_appended"))
+    .saveAsTable("cedarcart.cedarcart_bronze.orders_appended"))
 ```
 
 3. Run **Cell 06** again with the same file.
@@ -158,7 +171,7 @@ from pyspark.sql import functions as F
 
 ```sql
 SELECT _ingest_ts, COUNT(*) AS rows
-FROM workspace.cedarcart_bronze.orders_appended
+FROM cedarcart.cedarcart_bronze.orders_appended
 GROUP BY _ingest_ts
 ORDER BY _ingest_ts;
 ```
@@ -174,7 +187,7 @@ ORDER BY _ingest_ts;
 1. Run **Cell 08 · Create the Bronze tables**
 
 ```sql
-CREATE TABLE IF NOT EXISTS workspace.cedarcart_bronze.customers (
+CREATE TABLE IF NOT EXISTS cedarcart.cedarcart_bronze.customers (
   customer_id STRING,
   first_name STRING,
   last_name STRING,
@@ -186,7 +199,7 @@ CREATE TABLE IF NOT EXISTS workspace.cedarcart_bronze.customers (
   _source_file STRING
 );
 
-CREATE TABLE IF NOT EXISTS workspace.cedarcart_bronze.products (
+CREATE TABLE IF NOT EXISTS cedarcart.cedarcart_bronze.products (
   product_id STRING,
   product_name STRING,
   category STRING,
@@ -196,7 +209,7 @@ CREATE TABLE IF NOT EXISTS workspace.cedarcart_bronze.products (
   _source_file STRING
 );
 
-CREATE TABLE IF NOT EXISTS workspace.cedarcart_bronze.orders (
+CREATE TABLE IF NOT EXISTS cedarcart.cedarcart_bronze.orders (
   order_id STRING,
   order_line STRING,
   order_ts STRING,
@@ -213,12 +226,12 @@ CREATE TABLE IF NOT EXISTS workspace.cedarcart_bronze.orders (
 2. Run **Cell 09 · Load customers**
 
 ```sql
-COPY INTO workspace.cedarcart_bronze.customers
+COPY INTO cedarcart.cedarcart_bronze.customers
 FROM (
   SELECT *,
          current_timestamp() AS _ingest_ts,
          _metadata.file_path AS _source_file
-  FROM '/Volumes/workspace/cedarcart_raw/source_files/customers'
+  FROM '/Volumes/cedarcart/cedarcart_raw/source_files/customers'
 )
 FILEFORMAT = CSV
 FORMAT_OPTIONS ('header' = 'true');
@@ -229,12 +242,12 @@ FORMAT_OPTIONS ('header' = 'true');
 3. Run **Cell 10 · Load products**
 
 ```sql
-COPY INTO workspace.cedarcart_bronze.products
+COPY INTO cedarcart.cedarcart_bronze.products
 FROM (
   SELECT *,
          current_timestamp() AS _ingest_ts,
          _metadata.file_path AS _source_file
-  FROM '/Volumes/workspace/cedarcart_raw/source_files/products'
+  FROM '/Volumes/cedarcart/cedarcart_raw/source_files/products'
 )
 FILEFORMAT = CSV
 FORMAT_OPTIONS ('header' = 'true');
@@ -245,12 +258,12 @@ FORMAT_OPTIONS ('header' = 'true');
 4. Run **Cell 11 · Load orders**
 
 ```sql
-COPY INTO workspace.cedarcart_bronze.orders
+COPY INTO cedarcart.cedarcart_bronze.orders
 FROM (
   SELECT *,
          current_timestamp() AS _ingest_ts,
          _metadata.file_path AS _source_file
-  FROM '/Volumes/workspace/cedarcart_raw/source_files/orders'
+  FROM '/Volumes/cedarcart/cedarcart_raw/source_files/orders'
 )
 FILEFORMAT = CSV
 FORMAT_OPTIONS ('header' = 'true');
@@ -261,11 +274,11 @@ FORMAT_OPTIONS ('header' = 'true');
 5. Run **Cell 12 · Check the Bronze counts**
 
 ```sql
-SELECT 'customers' AS table_name, COUNT(*) AS rows, COUNT(_source_file) AS rows_with_source FROM workspace.cedarcart_bronze.customers
+SELECT 'customers' AS table_name, COUNT(*) AS rows, COUNT(_source_file) AS rows_with_source FROM cedarcart.cedarcart_bronze.customers
 UNION ALL
-SELECT 'products', COUNT(*), COUNT(_source_file) FROM workspace.cedarcart_bronze.products
+SELECT 'products', COUNT(*), COUNT(_source_file) FROM cedarcart.cedarcart_bronze.products
 UNION ALL
-SELECT 'orders', COUNT(*), COUNT(_source_file) FROM workspace.cedarcart_bronze.orders;
+SELECT 'orders', COUNT(*), COUNT(_source_file) FROM cedarcart.cedarcart_bronze.orders;
 ```
 
 **Expected:** 105, 52, and 1,030 rows. `rows_with_source` matches `rows`, so every row can be traced to a file.
@@ -279,7 +292,7 @@ Run **Cell 12A** and find the row with an empty `customer_id` and the row with n
 
 ```sql
 SELECT customer_id, email, _source_file
-FROM workspace.cedarcart_bronze.customers
+FROM cedarcart.cedarcart_bronze.customers
 WHERE customer_id IS NULL OR email NOT LIKE '%@%';
 ```
 
@@ -296,12 +309,12 @@ This is the test that Approach 2 failed. No new file has arrived, so nothing sho
 1. Run **Cell 13 · Load orders again**
 
 ```sql
-COPY INTO workspace.cedarcart_bronze.orders
+COPY INTO cedarcart.cedarcart_bronze.orders
 FROM (
   SELECT *,
          current_timestamp() AS _ingest_ts,
          _metadata.file_path AS _source_file
-  FROM '/Volumes/workspace/cedarcart_raw/source_files/orders'
+  FROM '/Volumes/cedarcart/cedarcart_raw/source_files/orders'
 )
 FILEFORMAT = CSV
 FORMAT_OPTIONS ('header' = 'true');
@@ -312,7 +325,7 @@ FORMAT_OPTIONS ('header' = 'true');
 2. Run **Cell 14 · Count orders after the rerun**
 
 ```sql
-SELECT COUNT(*) AS rows FROM workspace.cedarcart_bronze.orders;
+SELECT COUNT(*) AS rows FROM cedarcart.cedarcart_bronze.orders;
 ```
 
 **Expected:** 1,030 rows, so the rerun added nothing.
@@ -338,7 +351,7 @@ Run this cell, then start again at Step 2. Dropping a table also clears its `COP
 
 ```python
 for table in ["orders_inferred", "orders_appended", "customers", "products", "orders"]:
-    spark.sql(f"DROP TABLE IF EXISTS workspace.cedarcart_bronze.{table}")
+    spark.sql(f"DROP TABLE IF EXISTS cedarcart.cedarcart_bronze.{table}")
 ```
 
 </details>

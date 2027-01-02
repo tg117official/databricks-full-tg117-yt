@@ -41,6 +41,19 @@ Use a full overwrite only when you have the complete replacement. For changes, c
 - A Databricks Free Edition workspace.
 - A new notebook. **Cell 01** creates the files.
 
+Create `lab_0502` in Catalog Explorer before running the first cell. Reserve `tg117_0502` inside it for this exercise.
+
+<details>
+<summary><b>Create the lab_0502 catalog in the web interface</b></summary>
+
+1. Open **Catalog** → **Quick access** → **Catalogs** → **Create catalog**.
+2. Choose **Standard**, enter `lab_0502` and check the managed storage setting.
+3. Click **Create**. Refresh **Catalog** and open `lab_0502`. Leave the workspace default unchanged.
+
+Use a private practice catalog. If the name already exists, reuse it only for this exercise. You need `CREATE CATALOG` on the metastore or help from an admin. If a storage path is required, ask the admin for a separate managed storage folder.
+
+</details>
+
 ## Exercise
 
 ### Step 1 — Let Spark infer the schema
@@ -52,9 +65,9 @@ Compare the type of `price` in the two files.
 1. Run **Cell 01 · Write two price files**
 
 ```python
-spark.sql("CREATE SCHEMA IF NOT EXISTS workspace.tg117_0502")
-spark.sql("CREATE VOLUME IF NOT EXISTS workspace.tg117_0502.landing")
-root = "/Volumes/workspace/tg117_0502/landing"
+spark.sql("CREATE SCHEMA IF NOT EXISTS lab_0502.tg117_0502")
+spark.sql("CREATE VOLUME IF NOT EXISTS lab_0502.tg117_0502.landing")
+root = "/Volumes/lab_0502/tg117_0502/landing"
 
 dbutils.fs.put(f"{root}/monday.csv", "product_id,price\nP1,1500\nP2,500\nP3,9000\n", True)
 dbutils.fs.put(f"{root}/tuesday.csv", "product_id,price\nP1,1500\nP2,500\nP3,unknown\n", True)
@@ -129,7 +142,7 @@ Monday's 3 rows go into a table. Then the same job runs again, as after a retry.
 1. Run **Cell 06 · Write Monday’s rows, then append the same rows once**
 
 ```python
-table = "workspace.tg117_0502.prices"
+table = "lab_0502.tg117_0502.prices"
 monday.write.mode("overwrite").saveAsTable(table)
 monday.write.mode("append").saveAsTable(table)
 print(spark.table(table).count())
@@ -174,7 +187,7 @@ Run this cell, then start again at Step 1.
 **Cell 09 · Drop the lab schema**
 
 ```python
-spark.sql("DROP SCHEMA IF EXISTS workspace.tg117_0502 CASCADE")
+spark.sql("DROP SCHEMA IF EXISTS lab_0502.tg117_0502 CASCADE")
 ```
 
 </details>

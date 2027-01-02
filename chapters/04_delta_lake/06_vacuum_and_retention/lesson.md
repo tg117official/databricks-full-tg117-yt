@@ -38,6 +38,19 @@ A history entry can outlast the files it describes. Reading an old version requi
 - A Databricks Free Edition workspace.
 - A new notebook. **Cell 01** creates the data. For a cell marked SQL, switch the cell language to **SQL**.
 
+Create `lab_0406` in Catalog Explorer before running the first cell. Reserve `tg117_0406` inside it for this exercise.
+
+<details>
+<summary><b>Create the lab_0406 catalog in the web interface</b></summary>
+
+1. Open **Catalog** → **Quick access** → **Catalogs** → **Create catalog**.
+2. Choose **Standard**, enter `lab_0406` and check the managed storage setting.
+3. Click **Create**. Refresh **Catalog** and open `lab_0406`. Leave the workspace default unchanged.
+
+Use a private practice catalog. If the name already exists, reuse it only for this exercise. You need `CREATE CATALOG` on the metastore or help from an admin. If a storage path is required, ask the admin for a separate managed storage folder.
+
+</details>
+
 ## Exercise
 
 ### Step 1 — Create obsolete data
@@ -49,20 +62,20 @@ You create 3 orders and delete 2 of them.
 1. Run **Cell 01 · Create and delete orders**
 
 ```sql
-CREATE SCHEMA IF NOT EXISTS workspace.tg117_0406;
+CREATE SCHEMA IF NOT EXISTS lab_0406.tg117_0406;
 
-CREATE OR REPLACE TABLE workspace.tg117_0406.orders AS
+CREATE OR REPLACE TABLE lab_0406.tg117_0406.orders AS
 SELECT * FROM VALUES ('O1', 1000), ('O2', 2000), ('O3', 3000) AS t(order_id, amount);
 
-DELETE FROM workspace.tg117_0406.orders WHERE order_id IN ('O1', 'O2');
+DELETE FROM lab_0406.tg117_0406.orders WHERE order_id IN ('O1', 'O2');
 ```
 
 2. Run **Cell 02 · Compare the two versions**
 
 ```sql
-SELECT 'current' AS version, COUNT(*) AS rows FROM workspace.tg117_0406.orders
+SELECT 'current' AS version, COUNT(*) AS rows FROM lab_0406.tg117_0406.orders
 UNION ALL
-SELECT 'version 0', COUNT(*) FROM workspace.tg117_0406.orders VERSION AS OF 0;
+SELECT 'version 0', COUNT(*) FROM lab_0406.tg117_0406.orders VERSION AS OF 0;
 ```
 
 **Expected:** 1 row now, 3 rows in version 0. The old data is still stored.
@@ -70,7 +83,7 @@ SELECT 'version 0', COUNT(*) FROM workspace.tg117_0406.orders VERSION AS OF 0;
 3. Run **Cell 03 · Show the history**
 
 ```sql
-DESCRIBE HISTORY workspace.tg117_0406.orders;
+DESCRIBE HISTORY lab_0406.tg117_0406.orders;
 ```
 
 **Expected:** the table creation and a `DELETE`.
@@ -86,7 +99,7 @@ A **dry run** lists what `VACUUM` would remove, and removes nothing. Predict: ho
 **Cell 04 · Preview the cleanup**
 
 ```sql
-VACUUM workspace.tg117_0406.orders DRY RUN;
+VACUUM lab_0406.tg117_0406.orders DRY RUN;
 ```
 
 **Expected:** no files listed. The obsolete data is only minutes old, and the retention period is 7 days.
@@ -109,10 +122,10 @@ To see the effect without waiting a week, you set the retention of this lab tabl
 1. Run **Cell 05 · Shorten retention and preview**
 
 ```sql
-ALTER TABLE workspace.tg117_0406.orders
+ALTER TABLE lab_0406.tg117_0406.orders
 SET TBLPROPERTIES ('delta.deletedFileRetentionDuration' = '0 hours');
 
-VACUUM workspace.tg117_0406.orders DRY RUN;
+VACUUM lab_0406.tg117_0406.orders DRY RUN;
 ```
 
 **Expected:** one or more rows, one for each file that would be removed. On serverless compute the `path` column can appear blank.
@@ -120,13 +133,13 @@ VACUUM workspace.tg117_0406.orders DRY RUN;
 2. Run **Cell 06 · Vacuum the lab table**
 
 ```sql
-VACUUM workspace.tg117_0406.orders;
+VACUUM lab_0406.tg117_0406.orders;
 ```
 
 3. Run **Cell 07 · Try to read the old version**
 
 ```sql
-SELECT SUM(amount) AS total FROM workspace.tg117_0406.orders VERSION AS OF 0;
+SELECT SUM(amount) AS total FROM lab_0406.tg117_0406.orders VERSION AS OF 0;
 ```
 
 **Expected:** an error that you can't time travel beyond `delta.deletedFileRetentionDuration`. Version 0 is still in the history, but it can't be read: it is older than the retention period, and `VACUUM` removed its files. The current version still returns 1 row.
@@ -151,7 +164,7 @@ Run this cell, then start again at Step 1.
 **Cell 08 · Drop the lab schema**
 
 ```python
-spark.sql("DROP SCHEMA IF EXISTS workspace.tg117_0406 CASCADE")
+spark.sql("DROP SCHEMA IF EXISTS lab_0406.tg117_0406 CASCADE")
 ```
 
 </details>

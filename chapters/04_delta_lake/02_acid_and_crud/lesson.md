@@ -41,6 +41,19 @@ In Delta, `NOT NULL` and `CHECK` constraints are enforced. Primary and foreign k
 - A Databricks Free Edition workspace.
 - A new notebook. **Cell 01** creates the data. For a cell marked SQL, switch the cell language to **SQL**.
 
+Create `lab_0402` in Catalog Explorer before running the first cell. Reserve `tg117_0402` inside it for this exercise.
+
+<details>
+<summary><b>Create the lab_0402 catalog in the web interface</b></summary>
+
+1. Open **Catalog** → **Quick access** → **Catalogs** → **Create catalog**.
+2. Choose **Standard**, enter `lab_0402` and check the managed storage setting.
+3. Click **Create**. Refresh **Catalog** and open `lab_0402`. Leave the workspace default unchanged.
+
+Use a private practice catalog. If the name already exists, reuse it only for this exercise. You need `CREATE CATALOG` on the metastore or help from an admin. If a storage path is required, ask the admin for a separate managed storage folder.
+
+</details>
+
 ## Exercise
 
 ### Step 1 — Create, insert, update, delete
@@ -58,16 +71,16 @@ Each change creates a Delta version. Follow the three orders through Cells 01–
 1. Run **Cell 01 · Create the orders table**
 
 ```sql
-CREATE SCHEMA IF NOT EXISTS workspace.tg117_0402;
+CREATE SCHEMA IF NOT EXISTS lab_0402.tg117_0402;
 
-CREATE OR REPLACE TABLE workspace.tg117_0402.orders (
+CREATE OR REPLACE TABLE lab_0402.tg117_0402.orders (
   order_id STRING NOT NULL,
   product STRING,
   quantity INT,
   status STRING
 );
 
-INSERT INTO workspace.tg117_0402.orders VALUES
+INSERT INTO lab_0402.tg117_0402.orders VALUES
   ('O1', 'Keyboard', 1, 'placed'),
   ('O2', 'Mouse', 2, 'placed'),
   ('O3', 'Monitor', 1, 'placed');
@@ -78,7 +91,7 @@ INSERT INTO workspace.tg117_0402.orders VALUES
 **Cell 02 · Update one order**
 
 ```sql
-UPDATE workspace.tg117_0402.orders SET status = 'shipped' WHERE order_id = 'O1';
+UPDATE lab_0402.tg117_0402.orders SET status = 'shipped' WHERE order_id = 'O1';
 ```
 
 **Expected:** `num_affected_rows` is 1.
@@ -88,7 +101,7 @@ UPDATE workspace.tg117_0402.orders SET status = 'shipped' WHERE order_id = 'O1';
 **Cell 03 · Delete one order**
 
 ```sql
-DELETE FROM workspace.tg117_0402.orders WHERE order_id = 'O2';
+DELETE FROM lab_0402.tg117_0402.orders WHERE order_id = 'O2';
 ```
 
 **Expected:** `num_affected_rows` is 1.
@@ -96,7 +109,7 @@ DELETE FROM workspace.tg117_0402.orders WHERE order_id = 'O2';
 4. Run **Cell 04 · Read the orders**
 
 ```sql
-SELECT * FROM workspace.tg117_0402.orders ORDER BY order_id;
+SELECT * FROM lab_0402.tg117_0402.orders ORDER BY order_id;
 ```
 
 **Expected:** 2 rows: `O1` shipped and `O3` placed.
@@ -107,7 +120,7 @@ SELECT * FROM workspace.tg117_0402.orders ORDER BY order_id;
 5. Run **Cell 05 · Show the history**
 
 ```sql
-DESCRIBE HISTORY workspace.tg117_0402.orders;
+DESCRIBE HISTORY lab_0402.tg117_0402.orders;
 ```
 
 **Expected:** an entry for the table creation, one `WRITE`, one `UPDATE`, and one `DELETE`.
@@ -121,13 +134,13 @@ The table has `NOT NULL` on `order_id`, but nothing about quantity. You load 3 n
 1. Run **Cell 06 · Insert a batch without a rule**
 
 ```sql
-INSERT INTO workspace.tg117_0402.orders VALUES
+INSERT INTO lab_0402.tg117_0402.orders VALUES
   ('O4', 'Webcam', 1, 'placed'),
   ('O5', 'Headset', 0, 'placed'),
   ('O6', 'Lamp', 3, 'placed');
 
 SELECT COUNT(*) AS rows, COUNT_IF(quantity <= 0) AS bad_rows
-FROM workspace.tg117_0402.orders;
+FROM lab_0402.tg117_0402.orders;
 ```
 
 **Expected:** 5 rows, 1 bad. The write succeeded, so nobody was told.
@@ -137,7 +150,7 @@ FROM workspace.tg117_0402.orders;
 **Cell 07 · Remove the batch**
 
 ```sql
-DELETE FROM workspace.tg117_0402.orders WHERE order_id IN ('O4', 'O5', 'O6');
+DELETE FROM lab_0402.tg117_0402.orders WHERE order_id IN ('O4', 'O5', 'O6');
 ```
 
 ### Step 3 — Let the table enforce the rule
@@ -149,7 +162,7 @@ A **constraint** is a rule stored on the table. It applies to every writer. Cell
 1. Run **Cell 08 · Add a CHECK constraint**
 
 ```sql
-ALTER TABLE workspace.tg117_0402.orders
+ALTER TABLE lab_0402.tg117_0402.orders
 ADD CONSTRAINT positive_quantity CHECK (quantity > 0);
 ```
 
@@ -158,7 +171,7 @@ ADD CONSTRAINT positive_quantity CHECK (quantity > 0);
 **Cell 09 · Send the batch again**
 
 ```sql
-INSERT INTO workspace.tg117_0402.orders VALUES
+INSERT INTO lab_0402.tg117_0402.orders VALUES
   ('O4', 'Webcam', 1, 'placed'),
   ('O5', 'Headset', 0, 'placed'),
   ('O6', 'Lamp', 3, 'placed');
@@ -169,7 +182,7 @@ INSERT INTO workspace.tg117_0402.orders VALUES
 3. Run **Cell 10 · Count after the rejected write**
 
 ```sql
-SELECT COUNT(*) AS rows FROM workspace.tg117_0402.orders;
+SELECT COUNT(*) AS rows FROM lab_0402.tg117_0402.orders;
 ```
 
 **Expected:** 2. The two good lines were not saved either. That is atomicity.
@@ -191,7 +204,7 @@ Run **Cell 01** again to start at Step 1. To remove everything, run this cell.
 **Cell 11 · Drop the lab schema**
 
 ```python
-spark.sql("DROP SCHEMA IF EXISTS workspace.tg117_0402 CASCADE")
+spark.sql("DROP SCHEMA IF EXISTS lab_0402.tg117_0402 CASCADE")
 ```
 
 </details>

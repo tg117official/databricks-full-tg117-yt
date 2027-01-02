@@ -24,7 +24,7 @@ Each order line needs a real date, a positive quantity and matching customer and
 
 ## What you need
 
-- A Databricks Free Edition workspace.
+- The same Free Edition workspace and `cedarcart` catalog used in 12.01.
 - The Bronze tables from [12.01](../01_architecture_and_bronze/lesson.md): `customers` with 105 rows, `products` with 52, and `orders` with 1,030. This is part of the CedarCart project, so run 12.01 first.
 - A new notebook. For a cell marked SQL below, switch the cell language to **SQL**.
 
@@ -42,7 +42,7 @@ Bronze keeps every value as a string, so Silver must give each column a type. Th
 
 ```sql
 SELECT order_id, CAST(order_ts AS TIMESTAMP) AS order_ts
-FROM workspace.cedarcart_bronze.orders;
+FROM cedarcart.cedarcart_bronze.orders;
 ```
 
 **Expected:** the cell fails with a cast error that shows the value `2026-13-45 10:00:00`. One impossible date stops all 1,030 lines.
@@ -62,9 +62,9 @@ Predict first: how many of the 1,030 lines will be left?
 ```sql
 SELECT COUNT(*) AS rows FROM (
   SELECT DISTINCT o.order_id, o.order_line, o.order_ts, o.customer_id, o.product_id, o.quantity, o.unit_price
-  FROM workspace.cedarcart_bronze.orders o
-  LEFT SEMI JOIN workspace.cedarcart_bronze.customers c ON o.customer_id = c.customer_id
-  LEFT SEMI JOIN workspace.cedarcart_bronze.products p ON o.product_id = p.product_id
+  FROM cedarcart.cedarcart_bronze.orders o
+  LEFT SEMI JOIN cedarcart.cedarcart_bronze.customers c ON o.customer_id = c.customer_id
+  LEFT SEMI JOIN cedarcart.cedarcart_bronze.products p ON o.product_id = p.product_id
   WHERE try_cast(o.order_ts AS TIMESTAMP) IS NOT NULL
     AND try_cast(o.quantity AS INT) > 0
 );
@@ -100,7 +100,7 @@ from pyspark.sql.window import Window
 
 country = F.upper(F.trim("country"))
 
-customers_checked = (spark.table("workspace.cedarcart_bronze.customers")
+customers_checked = (spark.table("cedarcart.cedarcart_bronze.customers")
     .withColumn("email", F.lower(F.trim("email")))
     .withColumn("country", F.when(country.isin("IN", "INDIA"), "India").otherwise(F.trim("country")))
     .withColumn("dq_reason",
@@ -115,7 +115,7 @@ customers_checked = (spark.table("workspace.cedarcart_bronze.customers")
 ```python
 (customers_checked.where("dq_reason IS NOT NULL")
     .write.mode("overwrite")
-    .saveAsTable("workspace.cedarcart_silver.customers_quarantine"))
+    .saveAsTable("cedarcart.cedarcart_silver.customers_quarantine"))
 ```
 
 3. Run **Cell 05**. It keeps the newest row for each customer and writes the Silver table.
@@ -131,10 +131,10 @@ latest = Window.partitionBy("customer_id").orderBy(F.col("updated_at").desc())
     .select("customer_id", "first_name", "last_name", "email", "city", "country",
             F.col("updated_at").cast("timestamp").alias("updated_at"))
     .write.mode("overwrite")
-    .saveAsTable("workspace.cedarcart_silver.customers"))
+    .saveAsTable("cedarcart.cedarcart_silver.customers"))
 
-print(spark.table("workspace.cedarcart_silver.customers").count(),
-      spark.table("workspace.cedarcart_silver.customers_quarantine").count())
+print(spark.table("cedarcart.cedarcart_silver.customers").count(),
+      spark.table("cedarcart.cedarcart_silver.customers_quarantine").count())
 ```
 
 **Expected:** `100 2`. The 105 Bronze rows are 100 customers, 2 rejected rows, and 3 older versions.
@@ -153,7 +153,7 @@ Standardize categories first. For example, `" ELECTRONICS"` becomes `Electronics
 1. Run **Cell 06 · Build Silver products**
 
 ```python
-products_checked = (spark.table("workspace.cedarcart_bronze.products")
+products_checked = (spark.table("cedarcart.cedarcart_bronze.products")
     .withColumn("category", F.initcap(F.trim("category")))
     .withColumn("dq_reason",
         F.when(F.col("product_name").isNull() | (F.trim("product_name") == ""), "missing_product_name")
@@ -161,17 +161,17 @@ products_checked = (spark.table("workspace.cedarcart_bronze.products")
 
 (products_checked.where("dq_reason IS NOT NULL")
     .write.mode("overwrite")
-    .saveAsTable("workspace.cedarcart_silver.products_quarantine"))
+    .saveAsTable("cedarcart.cedarcart_silver.products_quarantine"))
 
 (products_checked.where("dq_reason IS NULL")
     .select("product_id", "product_name", "category",
             F.col("unit_price").cast("decimal(10,2)").alias("unit_price"),
             F.col("updated_at").cast("timestamp").alias("updated_at"))
     .write.mode("overwrite")
-    .saveAsTable("workspace.cedarcart_silver.products"))
+    .saveAsTable("cedarcart.cedarcart_silver.products"))
 
-print(spark.table("workspace.cedarcart_silver.products").count(),
-      spark.table("workspace.cedarcart_silver.products_quarantine").count())
+print(spark.table("cedarcart.cedarcart_silver.products").count(),
+      spark.table("cedarcart.cedarcart_silver.products_quarantine").count())
 ```
 
 **Expected:** `50 2`.
@@ -197,10 +197,10 @@ The other rules reject a line. A reference check asks whether the customer or pr
 business_columns = ["order_id", "order_line", "order_ts", "customer_id",
                     "product_id", "quantity", "unit_price", "status"]
 
-known_customers = spark.table("workspace.cedarcart_silver.customers").select("customer_id", F.lit(True).alias("has_customer"))
-known_products = spark.table("workspace.cedarcart_silver.products").select("product_id", F.lit(True).alias("has_product"))
+known_customers = spark.table("cedarcart.cedarcart_silver.customers").select("customer_id", F.lit(True).alias("has_customer"))
+known_products = spark.table("cedarcart.cedarcart_silver.products").select("product_id", F.lit(True).alias("has_product"))
 
-orders_checked = (spark.table("workspace.cedarcart_bronze.orders")
+orders_checked = (spark.table("cedarcart.cedarcart_bronze.orders")
     .dropDuplicates(business_columns)
     .join(known_customers, "customer_id", "left")
     .join(known_products, "product_id", "left")
@@ -219,7 +219,7 @@ orders_checked = (spark.table("workspace.cedarcart_bronze.orders")
 ```python
 (orders_checked.where("dq_reason IS NOT NULL")
     .write.mode("overwrite")
-    .saveAsTable("workspace.cedarcart_silver.orders_quarantine"))
+    .saveAsTable("cedarcart.cedarcart_silver.orders_quarantine"))
 
 (orders_checked.where("dq_reason IS NULL")
     .select("order_id",
@@ -230,7 +230,7 @@ orders_checked = (spark.table("workspace.cedarcart_bronze.orders")
             F.col("unit_price").cast("decimal(10,2)").alias("unit_price"),
             F.lower(F.trim("status")).alias("status"))
     .write.mode("overwrite")
-    .saveAsTable("workspace.cedarcart_silver.orders"))
+    .saveAsTable("cedarcart.cedarcart_silver.orders"))
 ```
 
 3. Run **Cell 09**. It counts the rejected lines for each reason.
@@ -239,7 +239,7 @@ orders_checked = (spark.table("workspace.cedarcart_bronze.orders")
 
 ```sql
 SELECT dq_reason, COUNT(*) AS rows
-FROM workspace.cedarcart_silver.orders_quarantine
+FROM cedarcart.cedarcart_silver.orders_quarantine
 GROUP BY dq_reason
 ORDER BY dq_reason;
 ```
@@ -257,9 +257,9 @@ ORDER BY dq_reason;
 ```python
 rows = []
 for source in ["customers", "products", "orders"]:
-    bronze = spark.table(f"workspace.cedarcart_bronze.{source}").count()
-    silver = spark.table(f"workspace.cedarcart_silver.{source}").count()
-    quarantine = spark.table(f"workspace.cedarcart_silver.{source}_quarantine").count()
+    bronze = spark.table(f"cedarcart.cedarcart_bronze.{source}").count()
+    silver = spark.table(f"cedarcart.cedarcart_silver.{source}").count()
+    quarantine = spark.table(f"cedarcart.cedarcart_silver.{source}_quarantine").count()
     rows.append((source, bronze, silver, quarantine, bronze - silver - quarantine))
 
 display(spark.createDataFrame(rows, ["source", "bronze", "silver", "quarantine", "duplicates_or_older"]))
@@ -289,8 +289,8 @@ Every write uses `overwrite`, so you can run **Cell 03** onwards again at any ti
 
 ```python
 for table in ["customers", "products", "orders"]:
-    spark.sql(f"DROP TABLE IF EXISTS workspace.cedarcart_silver.{table}")
-    spark.sql(f"DROP TABLE IF EXISTS workspace.cedarcart_silver.{table}_quarantine")
+    spark.sql(f"DROP TABLE IF EXISTS cedarcart.cedarcart_silver.{table}")
+    spark.sql(f"DROP TABLE IF EXISTS cedarcart.cedarcart_silver.{table}_quarantine")
 ```
 
 </details>

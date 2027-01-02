@@ -1,7 +1,7 @@
 # Databricks notebook source
 # MAGIC %sql
 # MAGIC -- Cell 01 · Create the sales table
-# MAGIC CREATE OR REPLACE TABLE workspace.cedarcart_gold.sales AS
+# MAGIC CREATE OR REPLACE TABLE cedarcart.cedarcart_gold.sales AS
 # MAGIC SELECT o.order_id,
 # MAGIC        o.order_line,
 # MAGIC        CAST(o.order_ts AS DATE) AS order_date,
@@ -16,9 +16,9 @@
 # MAGIC        o.unit_price,
 # MAGIC        CAST(CASE WHEN o.status = 'cancelled' THEN 0
 # MAGIC                  ELSE o.quantity * o.unit_price END AS DECIMAL(12,2)) AS revenue
-# MAGIC FROM workspace.cedarcart_silver.orders o
-# MAGIC JOIN workspace.cedarcart_silver.customers c ON o.customer_id = c.customer_id
-# MAGIC JOIN workspace.cedarcart_silver.products p ON o.product_id = p.product_id;
+# MAGIC FROM cedarcart.cedarcart_silver.orders o
+# MAGIC JOIN cedarcart.cedarcart_silver.customers c ON o.customer_id = c.customer_id
+# MAGIC JOIN cedarcart.cedarcart_silver.products p ON o.product_id = p.product_id;
 
 # COMMAND ----------
 
@@ -27,19 +27,19 @@
 # MAGIC SELECT COUNT(*) AS rows,
 # MAGIC        COUNT(DISTINCT order_id, order_line) AS order_lines,
 # MAGIC        SUM(revenue) AS revenue
-# MAGIC FROM workspace.cedarcart_gold.sales;
+# MAGIC FROM cedarcart.cedarcart_gold.sales;
 
 # COMMAND ----------
 
 # MAGIC %sql
 # MAGIC -- Cell 03 · Create the daily sales table
-# MAGIC CREATE OR REPLACE TABLE workspace.cedarcart_gold.daily_sales AS
+# MAGIC CREATE OR REPLACE TABLE cedarcart.cedarcart_gold.daily_sales AS
 # MAGIC SELECT order_date,
 # MAGIC        COUNT(DISTINCT order_id) AS orders,
 # MAGIC        COUNT(*) AS order_lines,
 # MAGIC        SUM(quantity) AS units,
 # MAGIC        SUM(revenue) AS revenue
-# MAGIC FROM workspace.cedarcart_gold.sales
+# MAGIC FROM cedarcart.cedarcart_gold.sales
 # MAGIC WHERE status <> 'cancelled'
 # MAGIC GROUP BY order_date;
 
@@ -48,10 +48,10 @@
 # MAGIC %sql
 # MAGIC -- Cell 04 · Compare Silver with Gold
 # MAGIC SELECT 'silver' AS source, COUNT(*) AS order_lines, SUM(quantity * unit_price) AS revenue
-# MAGIC FROM workspace.cedarcart_silver.orders WHERE status <> 'cancelled'
+# MAGIC FROM cedarcart.cedarcart_silver.orders WHERE status <> 'cancelled'
 # MAGIC UNION ALL
 # MAGIC SELECT 'gold.sales', COUNT(*), SUM(revenue)
-# MAGIC FROM workspace.cedarcart_gold.sales WHERE status <> 'cancelled'
+# MAGIC FROM cedarcart.cedarcart_gold.sales WHERE status <> 'cancelled'
 # MAGIC UNION ALL
 # MAGIC SELECT 'gold.daily_sales', SUM(order_lines), SUM(revenue)
-# MAGIC FROM workspace.cedarcart_gold.daily_sales;
+# MAGIC FROM cedarcart.cedarcart_gold.daily_sales;

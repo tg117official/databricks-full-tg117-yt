@@ -24,6 +24,19 @@ The file counts are the expected layout for this lab. The exact number of files 
 - A Databricks Free Edition workspace.
 - A new notebook. **Cell 01** creates the table. **Cell 02** adds the orders. For a cell marked SQL, switch the cell language to **SQL**.
 
+Create `lab_1001` in Catalog Explorer before running the first cell. Reserve `tg117_1001` inside it for this exercise.
+
+<details>
+<summary><b>Create the lab_1001 catalog in the web interface</b></summary>
+
+1. Open **Catalog** → **Quick access** → **Catalogs** → **Create catalog**.
+2. Choose **Standard**, enter `lab_1001` and check the managed storage setting.
+3. Click **Create**. Refresh **Catalog** and open `lab_1001`. Leave the workspace default unchanged.
+
+Use a private practice catalog. If the name already exists, reuse it only for this exercise. You need `CREATE CATALOG` on the metastore or help from an admin. If a storage path is required, ask the admin for a separate managed storage folder.
+
+</details>
+
 ## Exercise
 
 ### Step 1 — Create small files
@@ -35,9 +48,9 @@ You insert 20 rows one at a time. The table turns off automatic compaction, so t
 1. Run **Cell 01 · Create the table**
 
 ```sql
-CREATE SCHEMA IF NOT EXISTS workspace.tg117_1101;
+CREATE SCHEMA IF NOT EXISTS lab_1001.tg117_1001;
 
-CREATE OR REPLACE TABLE workspace.tg117_1101.orders (order_id INT, amount INT)
+CREATE OR REPLACE TABLE lab_1001.tg117_1001.orders (order_id INT, amount INT)
 TBLPROPERTIES (delta.autoOptimize.autoCompact = false, delta.autoOptimize.optimizeWrite = false);
 ```
 
@@ -47,14 +60,14 @@ TBLPROPERTIES (delta.autoOptimize.autoCompact = false, delta.autoOptimize.optimi
 
 ```python
 for i in range(1, 21):
-    spark.sql(f"INSERT INTO workspace.tg117_1101.orders VALUES ({i}, {i * 100})")
+    spark.sql(f"INSERT INTO lab_1001.tg117_1001.orders VALUES ({i}, {i * 100})")
 ```
 
 3. Run **Cell 03 · Count the files**
 
 ```python
 def show_files():
-    display(spark.sql("DESCRIBE DETAIL workspace.tg117_1101.orders").select("numFiles", "sizeInBytes"))
+    display(spark.sql("DESCRIBE DETAIL lab_1001.tg117_1001.orders").select("numFiles", "sizeInBytes"))
 
 show_files()
 ```
@@ -70,7 +83,7 @@ Predict: will the row count change?
 1. Run **Cell 04 · Run OPTIMIZE**
 
 ```sql
-OPTIMIZE workspace.tg117_1101.orders;
+OPTIMIZE lab_1001.tg117_1001.orders;
 ```
 
 **Expected:** metrics showing 20 files removed and 1 added.
@@ -86,7 +99,7 @@ show_files()
 3. Run **Cell 06 · Check the rows**
 
 ```sql
-SELECT COUNT(*) AS rows, SUM(amount) AS total FROM workspace.tg117_1101.orders;
+SELECT COUNT(*) AS rows, SUM(amount) AS total FROM lab_1001.tg117_1001.orders;
 ```
 
 **Expected:** 20 rows, total 21000. The same orders now fit in fewer active files.
@@ -94,7 +107,7 @@ SELECT COUNT(*) AS rows, SUM(amount) AS total FROM workspace.tg117_1101.orders;
 4. Run **Cell 07 · Show the history**
 
 ```sql
-DESCRIBE HISTORY workspace.tg117_1101.orders;
+DESCRIBE HISTORY lab_1001.tg117_1001.orders;
 ```
 
 **Expected:** an `OPTIMIZE` version at the top.
@@ -117,7 +130,7 @@ Run this cell, then start again at Step 1.
 **Cell 08 · Drop the lab schema**
 
 ```python
-spark.sql("DROP SCHEMA IF EXISTS workspace.tg117_1101 CASCADE")
+spark.sql("DROP SCHEMA IF EXISTS lab_1001.tg117_1001 CASCADE")
 ```
 
 </details>

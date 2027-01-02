@@ -31,6 +31,19 @@ On Free Edition, `availableNow` processes the files waiting at the start of a ru
 - A Databricks Free Edition workspace.
 - A new notebook. **Cell 01** creates the folders and the first file.
 
+Create `lab_0702` in Catalog Explorer before running the first cell. Reserve `tg117_0702` inside it for this exercise.
+
+<details>
+<summary><b>Create the lab_0702 catalog in the web interface</b></summary>
+
+1. Open **Catalog** → **Quick access** → **Catalogs** → **Create catalog**.
+2. Choose **Standard**, enter `lab_0702` and check the managed storage setting.
+3. Click **Create**. Refresh **Catalog** and open `lab_0702`. Leave the workspace default unchanged.
+
+Use a private practice catalog. If the name already exists, reuse it only for this exercise. You need `CREATE CATALOG` on the metastore or help from an admin. If a storage path is required, ask the admin for a separate managed storage folder.
+
+</details>
+
 ## Exercise
 
 ### Step 1 — Create the first file
@@ -42,9 +55,9 @@ The first file holds 2 orders, one JSON object on each line.
 1. Run **Cell 01 · Create the landing folder and file 1**
 
 ```python
-spark.sql("CREATE SCHEMA IF NOT EXISTS workspace.tg117_0802")
-spark.sql("CREATE VOLUME IF NOT EXISTS workspace.tg117_0802.files")
-root = "/Volumes/workspace/tg117_0802/files"
+spark.sql("CREATE SCHEMA IF NOT EXISTS lab_0702.tg117_0702")
+spark.sql("CREATE VOLUME IF NOT EXISTS lab_0702.tg117_0702.files")
+root = "/Volumes/lab_0702/tg117_0702/files"
 
 dbutils.fs.put(f"{root}/landing/orders_01.json",
     '{"order_id":"O1","city":"Pune","amount":1500}\n{"order_id":"O2","city":"Delhi","amount":500}\n', True)
@@ -72,9 +85,9 @@ def load_orders():
         .writeStream
         .option("checkpointLocation", f"{root}/checkpoint")
         .trigger(availableNow=True)
-        .toTable("workspace.tg117_0802.orders_bronze")
+        .toTable("lab_0702.tg117_0702.orders_bronze")
         .awaitTermination())
-    print(spark.table("workspace.tg117_0802.orders_bronze").count())
+    print(spark.table("lab_0702.tg117_0702.orders_bronze").count())
 ```
 
 2. Run **Cell 03 · Run the first load**
@@ -88,7 +101,7 @@ load_orders()
 3. Run **Cell 04 · Look at the table**
 
 ```python
-display(spark.table("workspace.tg117_0802.orders_bronze").orderBy("order_id"))
+display(spark.table("lab_0702.tg117_0702.orders_bronze").orderBy("order_id"))
 ```
 
 **Expected:** `order_id`, `city`, `amount` as a number, `_source_file` ending in `orders_01.json`, and an extra column `_rescued_data` that is empty.
@@ -128,7 +141,7 @@ load_orders()
 **Cell 08 · Count rows by source file**
 
 ```python
-display(spark.table("workspace.tg117_0802.orders_bronze")
+display(spark.table("lab_0702.tg117_0702.orders_bronze")
     .groupBy(F.element_at(F.split("_source_file", "/"), -1).alias("file"))
     .count()
     .orderBy("file"))
@@ -147,7 +160,7 @@ Run this cell, then start again at Step 1. Removing the checkpoint and the table
 **Cell 09 · Drop the lab schema**
 
 ```python
-spark.sql("DROP SCHEMA IF EXISTS workspace.tg117_0802 CASCADE")
+spark.sql("DROP SCHEMA IF EXISTS lab_0702.tg117_0702 CASCADE")
 ```
 
 </details>

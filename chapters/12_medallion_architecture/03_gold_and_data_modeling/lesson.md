@@ -30,7 +30,7 @@ Some teams use a star to build wide tables. Here you build only the **OBT** and 
 
 ## What you need
 
-- A Databricks Free Edition workspace.
+- The same Free Edition workspace and `cedarcart` catalog used in 12.01.
 - The Silver tables from [12.02](../02_silver_and_data_quality/lesson.md): 100 customers, 50 products, and 1,000 order lines. Run 12.01 and 12.02 first.
 - A new notebook. For a cell marked SQL below, switch the cell language to **SQL**.
 - Access to a SQL warehouse and permission to import notebooks, create a Lakeflow job and build a dashboard.
@@ -56,7 +56,7 @@ Both queries below look reasonable. Compare their totals.
 
 ```sql
 SELECT SUM(quantity * unit_price) AS revenue
-FROM workspace.cedarcart_silver.orders;
+FROM cedarcart.cedarcart_silver.orders;
 ```
 
 **Expected:** 6,800,990.00.
@@ -65,7 +65,7 @@ FROM workspace.cedarcart_silver.orders;
 
 ```sql
 SELECT SUM(quantity * unit_price) AS revenue
-FROM workspace.cedarcart_silver.orders
+FROM cedarcart.cedarcart_silver.orders
 WHERE status <> 'cancelled';
 ```
 
@@ -82,7 +82,7 @@ Predict: will the joins change the number of rows?
 1. Run **Cell 03 · Create the sales table**
 
 ```sql
-CREATE OR REPLACE TABLE workspace.cedarcart_gold.sales AS
+CREATE OR REPLACE TABLE cedarcart.cedarcart_gold.sales AS
 SELECT o.order_id,
        o.order_line,
        CAST(o.order_ts AS DATE) AS order_date,
@@ -97,9 +97,9 @@ SELECT o.order_id,
        o.unit_price,
        CAST(CASE WHEN o.status = 'cancelled' THEN 0
                  ELSE o.quantity * o.unit_price END AS DECIMAL(12,2)) AS revenue
-FROM workspace.cedarcart_silver.orders o
-JOIN workspace.cedarcart_silver.customers c ON o.customer_id = c.customer_id
-JOIN workspace.cedarcart_silver.products p ON o.product_id = p.product_id;
+FROM cedarcart.cedarcart_silver.orders o
+JOIN cedarcart.cedarcart_silver.customers c ON o.customer_id = c.customer_id
+JOIN cedarcart.cedarcart_silver.products p ON o.product_id = p.product_id;
 ```
 
 2. Run **Cell 04 · Check one row per order line**
@@ -108,7 +108,7 @@ JOIN workspace.cedarcart_silver.products p ON o.product_id = p.product_id;
 SELECT COUNT(*) AS rows,
        COUNT(DISTINCT order_id, order_line) AS order_lines,
        SUM(revenue) AS revenue
-FROM workspace.cedarcart_gold.sales;
+FROM cedarcart.cedarcart_gold.sales;
 ```
 
 **Expected:** 1,000 rows, 1,000 order lines, and revenue of 6,109,390.00. The row count and distinct line count agree. Check for missing keys separately.
@@ -127,13 +127,13 @@ A dashboard asks for daily totals many times. `daily_sales` stores them, with on
 1. Run **Cell 05 · Create the daily sales table**
 
 ```sql
-CREATE OR REPLACE TABLE workspace.cedarcart_gold.daily_sales AS
+CREATE OR REPLACE TABLE cedarcart.cedarcart_gold.daily_sales AS
 SELECT order_date,
        COUNT(DISTINCT order_id) AS orders,
        COUNT(*) AS order_lines,
        SUM(quantity) AS units,
        SUM(revenue) AS revenue
-FROM workspace.cedarcart_gold.sales
+FROM cedarcart.cedarcart_gold.sales
 WHERE status <> 'cancelled'
 GROUP BY order_date;
 ```
@@ -141,7 +141,7 @@ GROUP BY order_date;
 2. Run **Cell 06 · Show the first two days**
 
 ```sql
-SELECT * FROM workspace.cedarcart_gold.daily_sales
+SELECT * FROM cedarcart.cedarcart_gold.daily_sales
 ORDER BY order_date
 LIMIT 2;
 ```
@@ -163,13 +163,13 @@ A summary is only useful if it agrees with its source. This query compares Silve
 
 ```sql
 SELECT 'silver' AS source, COUNT(*) AS order_lines, SUM(quantity * unit_price) AS revenue
-FROM workspace.cedarcart_silver.orders WHERE status <> 'cancelled'
+FROM cedarcart.cedarcart_silver.orders WHERE status <> 'cancelled'
 UNION ALL
 SELECT 'gold.sales', COUNT(*), SUM(revenue)
-FROM workspace.cedarcart_gold.sales WHERE status <> 'cancelled'
+FROM cedarcart.cedarcart_gold.sales WHERE status <> 'cancelled'
 UNION ALL
 SELECT 'gold.daily_sales', SUM(order_lines), SUM(revenue)
-FROM workspace.cedarcart_gold.daily_sales;
+FROM cedarcart.cedarcart_gold.daily_sales;
 ```
 
 **Expected:** all three rows show **902 lines** and **6,109,390.00**. This query compares totals. The daily table covers 30 days. Check one date against Silver as well. Matching grand totals alone can hide a value assigned to the wrong day.
@@ -219,7 +219,7 @@ Name the dashboard `CedarCart sales` and choose a SQL warehouse. Run this query 
 
 ```sql
 SELECT order_date, category, city, status, order_id, quantity, revenue
-FROM workspace.cedarcart_gold.sales
+FROM cedarcart.cedarcart_gold.sales
 WHERE status <> 'cancelled';
 ```
 
@@ -245,7 +245,7 @@ Add a **Multiple values** filter on `sold_lines.category`. Select **Books**. The
 ```python
 display(spark.sql("""
     SELECT dq_reason, COUNT(*) AS rows
-    FROM workspace.cedarcart_silver.orders_quarantine
+    FROM cedarcart.cedarcart_silver.orders_quarantine
     GROUP BY dq_reason ORDER BY dq_reason
 """))
 ```
@@ -265,13 +265,13 @@ display(spark.sql("""
 <details>
 <summary><b>Restart the lab</b></summary>
 
-`CREATE OR REPLACE` rebuilds each table, so you can run every cell again. Only remove the Gold tables after you finish using the dashboard and job. If you created the optional category view, run `DROP VIEW IF EXISTS workspace.cedarcart_gold.category_sales;` in SQL Editor first.
+`CREATE OR REPLACE` rebuilds each table, so you can run every cell again. Only remove the Gold tables after you finish using the dashboard and job. If you created the optional category view, run `DROP VIEW IF EXISTS cedarcart.cedarcart_gold.category_sales;` in SQL Editor first.
 
 **Cell 10 · Drop the Gold tables**
 
 ```python
 for table in ["sales", "daily_sales"]:
-    spark.sql(f"DROP TABLE IF EXISTS workspace.cedarcart_gold.{table}")
+    spark.sql(f"DROP TABLE IF EXISTS cedarcart.cedarcart_gold.{table}")
 ```
 
 </details>

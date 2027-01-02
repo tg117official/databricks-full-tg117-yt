@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="316" viewBox="0 0 880 316" role="img" aria-labelledby="title desc">
+<title id="title">How data platforms evolved</title><desc id="desc">Reporting, storage flexibility and reliable updates led to three different designs.</desc>
+<rect width="880" height="316" rx="16" fill="#f4f7fa"/>
+<g font-family="Arial, sans-serif">
+<text x="24" y="40" fill="#11324a" font-size="23" font-weight="700" text-anchor="start">The challenge</text>
+<text x="491" y="40" fill="#11324a" font-size="23" font-weight="700" text-anchor="start">How platforms responded</text>
+<rect x="17" y="56" width="400" height="75" rx="10" fill="#ffffff"/>
+<text x="31" y="86" fill="#11324a" font-size="21" font-weight="700" text-anchor="start">Reports compete with live updates</text>
+<text x="31" y="113" fill="#456178" font-size="19" font-weight="400" text-anchor="start">A long query scans years of records.</text>
+<path d="M428 94H454" stroke="#456178" stroke-width="3" fill="none" stroke-linejoin="round"/>
+<path d="M452 87l11 7 -11 7Z" fill="#456178"/>
+<rect x="475" y="56" width="388" height="75" rx="10" fill="#e2edfa"/>
+<text x="490" y="86" fill="#245485" font-size="22" font-weight="700" text-anchor="start">Data warehouse</text>
+<text x="490" y="113" fill="#12344b" font-size="19" font-weight="400" text-anchor="start">Separate reporting from daily activity.</text>
+<rect x="17" y="139" width="400" height="75" rx="10" fill="#ffffff"/>
+<text x="31" y="169" fill="#11324a" font-size="21" font-weight="700" text-anchor="start">New data keeps changing shape</text>
+<text x="31" y="196" fill="#456178" font-size="19" font-weight="400" text-anchor="start">Files arrive with unfamiliar fields.</text>
+<path d="M428 177H454" stroke="#456178" stroke-width="3" fill="none" stroke-linejoin="round"/>
+<path d="M452 170l11 7 -11 7Z" fill="#456178"/>
+<rect x="475" y="139" width="388" height="75" rx="10" fill="#d6f1e9"/>
+<text x="490" y="169" fill="#00685f" font-size="22" font-weight="700" text-anchor="start">Data lake</text>
+<text x="490" y="196" fill="#12344b" font-size="19" font-weight="400" text-anchor="start">Keep originals for future questions.</text>
+<rect x="17" y="222" width="400" height="75" rx="10" fill="#ffffff"/>
+<text x="31" y="252" fill="#11324a" font-size="21" font-weight="700" text-anchor="start">Several tools need consistent data</text>
+<text x="31" y="279" fill="#456178" font-size="19" font-weight="400" text-anchor="start">An update can change several files.</text>
+<path d="M428 260H454" stroke="#456178" stroke-width="3" fill="none" stroke-linejoin="round"/>
+<path d="M452 253l11 7 -11 7Z" fill="#456178"/>
+<rect x="475" y="222" width="388" height="75" rx="10" fill="#fff0cc"/>
+<text x="490" y="252" fill="#804900" font-size="22" font-weight="700" text-anchor="start">Lakehouse</text>
+<text x="490" y="279" fill="#12344b" font-size="19" font-weight="400" text-anchor="start">Update a table as one complete change.</text>
+</g></svg>

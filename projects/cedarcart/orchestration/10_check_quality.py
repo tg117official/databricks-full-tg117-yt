@@ -6,8 +6,8 @@ min_order_lines = int(dbutils.widgets.get("min_order_lines"))
 # COMMAND ----------
 
 # Cell 02 · Count Silver and quarantine, and pass the result to the job
-silver = spark.table("workspace.cedarcart_silver.orders").count()
-quarantine = spark.table("workspace.cedarcart_silver.orders_quarantine").count()
+silver = spark.table("cedarcart.cedarcart_silver.orders").count()
+quarantine = spark.table("cedarcart.cedarcart_silver.orders_quarantine").count()
 print("silver:", silver, "quarantine:", quarantine)
 dbutils.jobs.taskValues.set(key="quarantine_rows", value=quarantine)
 

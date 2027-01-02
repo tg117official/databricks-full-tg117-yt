@@ -29,6 +29,19 @@ A checkpoint tracks files. If two different files contain the same order, both c
 - A Databricks Free Edition workspace.
 - A new notebook. **Cell 01** creates the folders and the first file.
 
+Create `lab_0703` in Catalog Explorer before running the first cell. Reserve `tg117_0703` inside it for this exercise.
+
+<details>
+<summary><b>Create the lab_0703 catalog in the web interface</b></summary>
+
+1. Open **Catalog** → **Quick access** → **Catalogs** → **Create catalog**.
+2. Choose **Standard**, enter `lab_0703` and check the managed storage setting.
+3. Click **Create**. Refresh **Catalog** and open `lab_0703`. Leave the workspace default unchanged.
+
+Use a private practice catalog. If the name already exists, reuse it only for this exercise. You need `CREATE CATALOG` on the metastore or help from an admin. If a storage path is required, ask the admin for a separate managed storage folder.
+
+</details>
+
 ## Exercise
 
 ### Step 1 — Load the first file
@@ -40,9 +53,9 @@ The first file has 2 orders with 2 fields.
 1. Run **Cell 01 · Create file 1**
 
 ```python
-spark.sql("CREATE SCHEMA IF NOT EXISTS workspace.tg117_0803")
-spark.sql("CREATE VOLUME IF NOT EXISTS workspace.tg117_0803.files")
-root = "/Volumes/workspace/tg117_0803/files"
+spark.sql("CREATE SCHEMA IF NOT EXISTS lab_0703.tg117_0703")
+spark.sql("CREATE VOLUME IF NOT EXISTS lab_0703.tg117_0703.files")
+root = "/Volumes/lab_0703/tg117_0703/files"
 
 dbutils.fs.put(f"{root}/landing/orders_01.json",
     '{"order_id":"O1","amount":1500}\n{"order_id":"O2","amount":500}\n', True)
@@ -62,9 +75,9 @@ def load_orders():
         .option("checkpointLocation", f"{root}/checkpoint")
         .option("mergeSchema", "true")
         .trigger(availableNow=True)
-        .toTable("workspace.tg117_0803.orders")
+        .toTable("lab_0703.tg117_0703.orders")
         .awaitTermination())
-    print(spark.table("workspace.tg117_0803.orders").count())
+    print(spark.table("lab_0703.tg117_0703.orders").count())
 ```
 
 `mergeSchema` on the writer lets the Delta table gain the new column too.
@@ -148,7 +161,7 @@ load_orders()
 3. Run **Cell 10 · Look for the rescued value**
 
 ```python
-display(spark.table("workspace.tg117_0803.orders").orderBy("order_id"))
+display(spark.table("lab_0703.tg117_0703.orders").orderBy("order_id"))
 ```
 
 **Expected:**
@@ -171,7 +184,7 @@ Run this cell, then start again at Step 1.
 **Cell 11 · Drop the lab schema**
 
 ```python
-spark.sql("DROP SCHEMA IF EXISTS workspace.tg117_0803 CASCADE")
+spark.sql("DROP SCHEMA IF EXISTS lab_0703.tg117_0703 CASCADE")
 ```
 
 </details>

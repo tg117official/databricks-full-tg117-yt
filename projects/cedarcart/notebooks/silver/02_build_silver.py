@@ -5,7 +5,7 @@ from pyspark.sql.window import Window
 
 country = F.upper(F.trim("country"))
 
-customers_checked = (spark.table("workspace.cedarcart_bronze.customers")
+customers_checked = (spark.table("cedarcart.cedarcart_bronze.customers")
     .withColumn("email", F.lower(F.trim("email")))
     .withColumn("country", F.when(country.isin("IN", "INDIA"), "India").otherwise(F.trim("country")))
     .withColumn("dq_reason",
@@ -17,7 +17,7 @@ customers_checked = (spark.table("workspace.cedarcart_bronze.customers")
 # Cell 02 · Save rejected customers
 (customers_checked.where("dq_reason IS NOT NULL")
     .write.mode("overwrite")
-    .saveAsTable("workspace.cedarcart_silver.customers_quarantine"))
+    .saveAsTable("cedarcart.cedarcart_silver.customers_quarantine"))
 
 # COMMAND ----------
 
@@ -30,15 +30,15 @@ latest = Window.partitionBy("customer_id").orderBy(F.col("updated_at").desc())
     .select("customer_id", "first_name", "last_name", "email", "city", "country",
             F.col("updated_at").cast("timestamp").alias("updated_at"))
     .write.mode("overwrite")
-    .saveAsTable("workspace.cedarcart_silver.customers"))
+    .saveAsTable("cedarcart.cedarcart_silver.customers"))
 
-print(spark.table("workspace.cedarcart_silver.customers").count(),
-      spark.table("workspace.cedarcart_silver.customers_quarantine").count())
+print(spark.table("cedarcart.cedarcart_silver.customers").count(),
+      spark.table("cedarcart.cedarcart_silver.customers_quarantine").count())
 
 # COMMAND ----------
 
 # Cell 04 · Build Silver products
-products_checked = (spark.table("workspace.cedarcart_bronze.products")
+products_checked = (spark.table("cedarcart.cedarcart_bronze.products")
     .withColumn("category", F.initcap(F.trim("category")))
     .withColumn("dq_reason",
         F.when(F.col("product_name").isNull() | (F.trim("product_name") == ""), "missing_product_name")
@@ -46,17 +46,17 @@ products_checked = (spark.table("workspace.cedarcart_bronze.products")
 
 (products_checked.where("dq_reason IS NOT NULL")
     .write.mode("overwrite")
-    .saveAsTable("workspace.cedarcart_silver.products_quarantine"))
+    .saveAsTable("cedarcart.cedarcart_silver.products_quarantine"))
 
 (products_checked.where("dq_reason IS NULL")
     .select("product_id", "product_name", "category",
             F.col("unit_price").cast("decimal(10,2)").alias("unit_price"),
             F.col("updated_at").cast("timestamp").alias("updated_at"))
     .write.mode("overwrite")
-    .saveAsTable("workspace.cedarcart_silver.products"))
+    .saveAsTable("cedarcart.cedarcart_silver.products"))
 
-print(spark.table("workspace.cedarcart_silver.products").count(),
-      spark.table("workspace.cedarcart_silver.products_quarantine").count())
+print(spark.table("cedarcart.cedarcart_silver.products").count(),
+      spark.table("cedarcart.cedarcart_silver.products_quarantine").count())
 
 # COMMAND ----------
 
@@ -64,10 +64,10 @@ print(spark.table("workspace.cedarcart_silver.products").count(),
 business_columns = ["order_id", "order_line", "order_ts", "customer_id",
                     "product_id", "quantity", "unit_price", "status"]
 
-known_customers = spark.table("workspace.cedarcart_silver.customers").select("customer_id", F.lit(True).alias("has_customer"))
-known_products = spark.table("workspace.cedarcart_silver.products").select("product_id", F.lit(True).alias("has_product"))
+known_customers = spark.table("cedarcart.cedarcart_silver.customers").select("customer_id", F.lit(True).alias("has_customer"))
+known_products = spark.table("cedarcart.cedarcart_silver.products").select("product_id", F.lit(True).alias("has_product"))
 
-orders_checked = (spark.table("workspace.cedarcart_bronze.orders")
+orders_checked = (spark.table("cedarcart.cedarcart_bronze.orders")
     .dropDuplicates(business_columns)
     .join(known_customers, "customer_id", "left")
     .join(known_products, "product_id", "left")
@@ -83,7 +83,7 @@ orders_checked = (spark.table("workspace.cedarcart_bronze.orders")
 # Cell 06 · Save Silver orders and quarantine
 (orders_checked.where("dq_reason IS NOT NULL")
     .write.mode("overwrite")
-    .saveAsTable("workspace.cedarcart_silver.orders_quarantine"))
+    .saveAsTable("cedarcart.cedarcart_silver.orders_quarantine"))
 
 (orders_checked.where("dq_reason IS NULL")
     .select("order_id",
@@ -94,14 +94,14 @@ orders_checked = (spark.table("workspace.cedarcart_bronze.orders")
             F.col("unit_price").cast("decimal(10,2)").alias("unit_price"),
             F.lower(F.trim("status")).alias("status"))
     .write.mode("overwrite")
-    .saveAsTable("workspace.cedarcart_silver.orders"))
+    .saveAsTable("cedarcart.cedarcart_silver.orders"))
 
 # COMMAND ----------
 
 # MAGIC %sql
 # MAGIC -- Cell 07 · Count the rejected lines by reason
 # MAGIC SELECT dq_reason, COUNT(*) AS rows
-# MAGIC FROM workspace.cedarcart_silver.orders_quarantine
+# MAGIC FROM cedarcart.cedarcart_silver.orders_quarantine
 # MAGIC GROUP BY dq_reason
 # MAGIC ORDER BY dq_reason;
 
@@ -110,9 +110,9 @@ orders_checked = (spark.table("workspace.cedarcart_bronze.orders")
 # Cell 08 · Reconcile Bronze with Silver and quarantine
 rows = []
 for source in ["customers", "products", "orders"]:
-    bronze = spark.table(f"workspace.cedarcart_bronze.{source}").count()
-    silver = spark.table(f"workspace.cedarcart_silver.{source}").count()
-    quarantine = spark.table(f"workspace.cedarcart_silver.{source}_quarantine").count()
+    bronze = spark.table(f"cedarcart.cedarcart_bronze.{source}").count()
+    silver = spark.table(f"cedarcart.cedarcart_silver.{source}").count()
+    quarantine = spark.table(f"cedarcart.cedarcart_silver.{source}_quarantine").count()
     rows.append((source, bronze, silver, quarantine, bronze - silver - quarantine))
 
 display(spark.createDataFrame(rows, ["source", "bronze", "silver", "quarantine", "duplicates_or_older"]))

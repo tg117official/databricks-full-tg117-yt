@@ -38,6 +38,19 @@ A **batch** processes data together at a point in time. An **incremental** load 
 
 This lesson reads files. It does not connect to an outside database or API.
 
+Create `lab_0501` in Catalog Explorer before running the first cell. Reserve `tg117_0501` inside it for this exercise.
+
+<details>
+<summary><b>Create the lab_0501 catalog in the web interface</b></summary>
+
+1. Open **Catalog** → **Quick access** → **Catalogs** → **Create catalog**.
+2. Choose **Standard**, enter `lab_0501` and check the managed storage setting.
+3. Click **Create**. Refresh **Catalog** and open `lab_0501`. Leave the workspace default unchanged.
+
+Use a private practice catalog. If the name already exists, reuse it only for this exercise. You need `CREATE CATALOG` on the metastore or help from an admin. If a storage path is required, ask the admin for a separate managed storage folder.
+
+</details>
+
 ## Exercise
 
 ### Step 1 — Create a CSV and a JSON file
@@ -49,9 +62,9 @@ The CSV holds 3 products. The JSON file holds 2 orders, one on each line, and ea
 1. Run **Cell 01 · Write the sample files**
 
 ```python
-spark.sql("CREATE SCHEMA IF NOT EXISTS workspace.tg117_0501")
-spark.sql("CREATE VOLUME IF NOT EXISTS workspace.tg117_0501.landing")
-root = "/Volumes/workspace/tg117_0501/landing"
+spark.sql("CREATE SCHEMA IF NOT EXISTS lab_0501.tg117_0501")
+spark.sql("CREATE VOLUME IF NOT EXISTS lab_0501.tg117_0501.landing")
+root = "/Volumes/lab_0501/tg117_0501/landing"
 
 dbutils.fs.put(f"{root}/products.csv",
     "product_id,product_name,price\nP1,Keyboard,1500\nP2,Mouse,500\nP3,\"Monitor, 24 inch\",9000\n", True)
@@ -61,7 +74,7 @@ dbutils.fs.put(f"{root}/orders.json",
     '{"order_id":"O2","customer":{"id":"C2","city":"Delhi"},"items":[{"product_id":"P3","qty":1}]}\n', True)
 ```
 
-2. In the left sidebar, click **Catalog**, and open `workspace`, `tg117_0501`, **Volumes**, `landing`.
+2. In the left sidebar, click **Catalog**, and open `lab_0501`, `tg117_0501`, **Volumes**, `landing`.
 
 **Expected:** `products.csv` and `orders.json`.
 
@@ -139,8 +152,8 @@ Once loaded, everyone reads tables, not files. **Parquet** stores its own column
 1. Run **Cell 06 · Save Delta tables**
 
 ```python
-products.write.mode("overwrite").saveAsTable("workspace.tg117_0501.products")
-lines.write.mode("overwrite").saveAsTable("workspace.tg117_0501.order_lines")
+products.write.mode("overwrite").saveAsTable("lab_0501.tg117_0501.products")
+lines.write.mode("overwrite").saveAsTable("lab_0501.tg117_0501.order_lines")
 ```
 
 2. Run **Cell 07 · Write and read Parquet**
@@ -168,7 +181,7 @@ Run this cell, then start again at Step 1.
 **Cell 08 · Drop the lab schema**
 
 ```python
-spark.sql("DROP SCHEMA IF EXISTS workspace.tg117_0501 CASCADE")
+spark.sql("DROP SCHEMA IF EXISTS lab_0501.tg117_0501 CASCADE")
 ```
 
 </details>

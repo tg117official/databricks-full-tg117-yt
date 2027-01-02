@@ -18,7 +18,20 @@ flowchart TD
 
 ## What you need
 
-A Free Edition workspace, access to its SQL warehouse and permission to create a schema in `workspace`. Use a personal workspace where `tg117_sql_readings` is unused.
+Use a Free Edition workspace with access to its SQL warehouse.
+
+Create `lab_1101` in Catalog Explorer before running the first cell. Reserve `tg117_1101` inside it for this exercise.
+
+<details>
+<summary><b>Create the lab_1101 catalog in the web interface</b></summary>
+
+1. Open **Catalog** → **Quick access** → **Catalogs** → **Create catalog**.
+2. Choose **Standard**, enter `lab_1101` and check the managed storage setting.
+3. Click **Create**. Refresh **Catalog** and open `lab_1101`. Leave the workspace default unchanged.
+
+Use a private practice catalog. If the name already exists, reuse it only for this exercise. You need `CREATE CATALOG` on the metastore or help from an admin. If a storage path is required, ask the admin for a separate managed storage folder.
+
+</details>
 
 ### Step 1 — Save six readings as a view
 
@@ -29,20 +42,20 @@ Run each cell separately. The warehouse may take a moment to start.
 **Cell 01 · Create the practice schema**
 
 ```sql
-CREATE SCHEMA IF NOT EXISTS workspace.tg117_sql_readings;
+CREATE SCHEMA IF NOT EXISTS lab_1101.tg117_1101;
 ```
 
 **Cell 02 · Give the sample a name**
 
 ```sql
-CREATE OR REPLACE VIEW workspace.tg117_sql_readings.readings AS
+CREATE OR REPLACE VIEW lab_1101.tg117_1101.readings AS
 SELECT * FROM VALUES
   ('A', 1, 18), ('A', 2, 19), ('A', 3, 23),
   ('B', 1, 24), ('B', 2, 22), ('B', 3, 20)
 AS t(device, sample_no, temp_c);
 ```
 
-**Expected** · In **Catalog**, refresh `workspace` → `tg117_sql_readings`. The view `readings` has three columns. Higher sample numbers mean later readings.
+**Expected** · In **Catalog**, refresh `lab_1101` → `tg117_1101`. The view `readings` has three columns. Higher sample numbers mean later readings.
 
 ### Step 2 — Group rows
 
@@ -52,7 +65,7 @@ AS t(device, sample_no, temp_c);
 
 ```sql
 SELECT device, COUNT(*) AS samples, AVG(temp_c) AS mean_c
-FROM workspace.tg117_sql_readings.readings
+FROM lab_1101.tg117_1101.readings
 GROUP BY device
 ORDER BY device;
 ```
@@ -73,7 +86,7 @@ WITH ranked AS (
          ROW_NUMBER() OVER (
            PARTITION BY device ORDER BY sample_no DESC
          ) AS position_in_device
-  FROM workspace.tg117_sql_readings.readings
+  FROM lab_1101.tg117_1101.readings
 )
 SELECT device, sample_no, temp_c
 FROM ranked
@@ -98,13 +111,13 @@ Run these statements separately after checking that the schema belongs to this e
 **Cell 05 · Remove the view**
 
 ```sql
-DROP VIEW IF EXISTS workspace.tg117_sql_readings.readings;
+DROP VIEW IF EXISTS lab_1101.tg117_1101.readings;
 ```
 
 **Cell 06 · Remove the empty schema**
 
 ```sql
-DROP SCHEMA IF EXISTS workspace.tg117_sql_readings RESTRICT;
+DROP SCHEMA IF EXISTS lab_1101.tg117_1101 RESTRICT;
 ```
 
 </details>

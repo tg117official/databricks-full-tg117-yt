@@ -30,6 +30,19 @@ The **natural key** `customer_id` identifies the customer. A **surrogate key** c
 - A Databricks Free Edition workspace.
 - A new notebook. **Cell 01** creates the data. For a cell marked SQL, switch the cell language to **SQL**.
 
+Create `lab_0604` in Catalog Explorer before running the first cell. Reserve `tg117_0604` inside it for this exercise.
+
+<details>
+<summary><b>Create the lab_0604 catalog in the web interface</b></summary>
+
+1. Open **Catalog** → **Quick access** → **Catalogs** → **Create catalog**.
+2. Choose **Standard**, enter `lab_0604` and check the managed storage setting.
+3. Click **Create**. Refresh **Catalog** and open `lab_0604`. Leave the workspace default unchanged.
+
+Use a private practice catalog. If the name already exists, reuse it only for this exercise. You need `CREATE CATALOG` on the metastore or help from an admin. If a storage path is required, ask the admin for a separate managed storage folder.
+
+</details>
+
 ## Exercise
 
 ### Step 1 — Create the dimension and the sale
@@ -41,19 +54,19 @@ The **natural key** `customer_id` identifies the customer. A **surrogate key** c
 1. Run **Cell 01 · Create the lab tables**
 
 ```sql
-CREATE SCHEMA IF NOT EXISTS workspace.tg117_0704;
+CREATE SCHEMA IF NOT EXISTS lab_0604.tg117_0604;
 
-CREATE OR REPLACE TABLE workspace.tg117_0704.customer_type1 AS
+CREATE OR REPLACE TABLE lab_0604.tg117_0604.customer_type1 AS
 SELECT 'C1' AS customer_id, 'Pune' AS city;
 
-CREATE OR REPLACE TABLE workspace.tg117_0704.customer_type2 AS
+CREATE OR REPLACE TABLE lab_0604.tg117_0604.customer_type2 AS
 SELECT 'C1' AS customer_id, 'Pune' AS city,
        DATE'2026-01-01' AS start_date, CAST(NULL AS DATE) AS end_date, true AS is_current;
 
-CREATE OR REPLACE TABLE workspace.tg117_0704.sales AS
+CREATE OR REPLACE TABLE lab_0604.tg117_0604.sales AS
 SELECT 'C1' AS customer_id, DATE'2026-11-10' AS sale_date, 5000 AS amount;
 
-CREATE OR REPLACE TABLE workspace.tg117_0704.changes AS
+CREATE OR REPLACE TABLE lab_0604.tg117_0604.changes AS
 SELECT * FROM VALUES
   ('C1', 'Mumbai', DATE'2026-12-01'),
   ('C2', 'Delhi',  DATE'2026-12-01')
@@ -67,14 +80,14 @@ AS t(customer_id, city, change_date);
 1. Run **Cell 02 · Apply Type 1 and report**
 
 ```sql
-MERGE INTO workspace.tg117_0704.customer_type1 t
-USING workspace.tg117_0704.changes s ON t.customer_id = s.customer_id
+MERGE INTO lab_0604.tg117_0604.customer_type1 t
+USING lab_0604.tg117_0604.changes s ON t.customer_id = s.customer_id
 WHEN MATCHED THEN UPDATE SET t.city = s.city
 WHEN NOT MATCHED THEN INSERT (customer_id, city) VALUES (s.customer_id, s.city);
 
 SELECT c.city, SUM(s.amount) AS revenue
-FROM workspace.tg117_0704.sales s
-JOIN workspace.tg117_0704.customer_type1 c ON s.customer_id = c.customer_id
+FROM lab_0604.tg117_0604.sales s
+JOIN lab_0604.tg117_0604.customer_type1 c ON s.customer_id = c.customer_id
 GROUP BY c.city;
 ```
 
@@ -91,8 +104,8 @@ Type 2 needs two actions: close the current row of a changed customer, then add 
 1. Run **Cell 03 · Close the changed version**
 
 ```sql
-MERGE INTO workspace.tg117_0704.customer_type2 t
-USING workspace.tg117_0704.changes s
+MERGE INTO lab_0604.tg117_0604.customer_type2 t
+USING lab_0604.tg117_0604.changes s
 ON t.customer_id = s.customer_id AND t.is_current
 WHEN MATCHED AND t.city <> s.city THEN
   UPDATE SET t.end_date = s.change_date, t.is_current = false;
@@ -103,10 +116,10 @@ WHEN MATCHED AND t.city <> s.city THEN
 2. Run **Cell 04 · Add the new versions**
 
 ```sql
-INSERT INTO workspace.tg117_0704.customer_type2
+INSERT INTO lab_0604.tg117_0604.customer_type2
 SELECT s.customer_id, s.city, s.change_date, CAST(NULL AS DATE), true
-FROM workspace.tg117_0704.changes s
-LEFT ANTI JOIN workspace.tg117_0704.customer_type2 t
+FROM lab_0604.tg117_0604.changes s
+LEFT ANTI JOIN lab_0604.tg117_0604.customer_type2 t
   ON s.customer_id = t.customer_id AND t.is_current;
 ```
 
@@ -115,7 +128,7 @@ LEFT ANTI JOIN workspace.tg117_0704.customer_type2 t
 3. Run **Cell 05 · Read the versions**
 
 ```sql
-SELECT * FROM workspace.tg117_0704.customer_type2 ORDER BY customer_id, start_date;
+SELECT * FROM lab_0604.tg117_0604.customer_type2 ORDER BY customer_id, start_date;
 ```
 
 **Expected:**
@@ -140,8 +153,8 @@ The sale of 10 November falls between 1 January and 1 December, so it belongs to
 
 ```sql
 SELECT c.city, SUM(s.amount) AS revenue
-FROM workspace.tg117_0704.sales s
-JOIN workspace.tg117_0704.customer_type2 c
+FROM lab_0604.tg117_0604.sales s
+JOIN lab_0604.tg117_0604.customer_type2 c
   ON s.customer_id = c.customer_id
  AND s.sale_date >= c.start_date
  AND (c.end_date IS NULL OR s.sale_date < c.end_date)
@@ -160,7 +173,7 @@ Run **Cell 01** again. To remove everything, run this cell.
 **Cell 07 · Drop the lab schema**
 
 ```python
-spark.sql("DROP SCHEMA IF EXISTS workspace.tg117_0704 CASCADE")
+spark.sql("DROP SCHEMA IF EXISTS lab_0604.tg117_0604 CASCADE")
 ```
 
 </details>

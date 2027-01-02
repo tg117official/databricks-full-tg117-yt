@@ -32,6 +32,19 @@ That makes **four feed rows for three keys**. The net change is **+2,100**. A co
 - A Databricks Free Edition workspace.
 - A new notebook. **Cell 01** creates the data. For a cell marked SQL, switch the cell language to **SQL**.
 
+Create `lab_0603` in Catalog Explorer before running the first cell. Reserve `tg117_0603` inside it for this exercise.
+
+<details>
+<summary><b>Create the lab_0603 catalog in the web interface</b></summary>
+
+1. Open **Catalog** → **Quick access** → **Catalogs** → **Create catalog**.
+2. Choose **Standard**, enter `lab_0603` and check the managed storage setting.
+3. Click **Create**. Refresh **Catalog** and open `lab_0603`. Leave the workspace default unchanged.
+
+Use a private practice catalog. If the name already exists, reuse it only for this exercise. You need `CREATE CATALOG` on the metastore or help from an admin. If a storage path is required, ask the admin for a separate managed storage folder.
+
+</details>
+
 ## Exercise
 
 ### Step 1 — Turn on the feed and change the table
@@ -43,26 +56,26 @@ The table starts with 3 orders. The feed records changes only from the moment it
 1. Run **Cell 01 · Create orders with Change Data Feed**
 
 ```sql
-CREATE SCHEMA IF NOT EXISTS workspace.tg117_0703;
+CREATE SCHEMA IF NOT EXISTS lab_0603.tg117_0603;
 
-CREATE OR REPLACE TABLE workspace.tg117_0703.orders (order_id STRING, amount INT)
+CREATE OR REPLACE TABLE lab_0603.tg117_0603.orders (order_id STRING, amount INT)
 TBLPROPERTIES (delta.enableChangeDataFeed = true);
 
-INSERT INTO workspace.tg117_0703.orders VALUES ('O1', 1000), ('O2', 2000), ('O3', 3000);
+INSERT INTO lab_0603.tg117_0603.orders VALUES ('O1', 1000), ('O2', 2000), ('O3', 3000);
 ```
 
 2. Run **Cell 02 · Update, delete, and insert**
 
 ```sql
-UPDATE workspace.tg117_0703.orders SET amount = 1100 WHERE order_id = 'O1';
-DELETE FROM workspace.tg117_0703.orders WHERE order_id = 'O2';
-INSERT INTO workspace.tg117_0703.orders VALUES ('O4', 4000);
+UPDATE lab_0603.tg117_0603.orders SET amount = 1100 WHERE order_id = 'O1';
+DELETE FROM lab_0603.tg117_0603.orders WHERE order_id = 'O2';
+INSERT INTO lab_0603.tg117_0603.orders VALUES ('O4', 4000);
 ```
 
 3. Run **Cell 03 · Show the versions**
 
 ```sql
-DESCRIBE HISTORY workspace.tg117_0703.orders;
+DESCRIBE HISTORY lab_0603.tg117_0603.orders;
 ```
 
 **Expected:** the creation, the first insert, the update, the delete, and the last insert. The first insert is version 1. Databricks may add `OPTIMIZE` versions of its own between the others, so your later numbers can have gaps.
@@ -77,7 +90,7 @@ A consumer has already processed the first insert, version 1. It now needs every
 
 ```sql
 SELECT order_id, amount, _change_type, _commit_version
-FROM table_changes('workspace.tg117_0703.orders', 2)
+FROM table_changes('lab_0603.tg117_0603.orders', 2)
 ORDER BY _commit_version, _change_type;
 ```
 
@@ -96,7 +109,7 @@ ORDER BY _commit_version, _change_type;
 
 ```sql
 SELECT SUM(CASE WHEN _change_type IN ('insert', 'update_postimage') THEN amount ELSE -amount END) AS change
-FROM table_changes('workspace.tg117_0703.orders', 2);
+FROM table_changes('lab_0603.tg117_0603.orders', 2);
 ```
 
 **Expected:** 2100. The old total was 6000 and the new total is 8100.
@@ -113,19 +126,19 @@ Remembering version numbers by hand is error-prone. A **streaming read** keeps t
 1. Run **Cell 06 · Define a change consumer**
 
 ```python
-spark.sql("CREATE VOLUME IF NOT EXISTS workspace.tg117_0703.files")
+spark.sql("CREATE VOLUME IF NOT EXISTS lab_0603.tg117_0603.files")
 
 def read_changes():
     (spark.readStream
         .option("readChangeFeed", "true")
         .option("startingVersion", 0)
-        .table("workspace.tg117_0703.orders")
+        .table("lab_0603.tg117_0603.orders")
         .writeStream
-        .option("checkpointLocation", "/Volumes/workspace/tg117_0703/files/checkpoint")
+        .option("checkpointLocation", "/Volumes/lab_0603/tg117_0603/files/checkpoint")
         .trigger(availableNow=True)
-        .toTable("workspace.tg117_0703.order_changes")
+        .toTable("lab_0603.tg117_0603.order_changes")
         .awaitTermination())
-    print(spark.table("workspace.tg117_0703.order_changes").count())
+    print(spark.table("lab_0603.tg117_0603.order_changes").count())
 ```
 
 2. Run **Cell 07 · Consume the changes**
@@ -154,7 +167,7 @@ Run this cell, then start again at Step 1. Dropping the schema also removes the 
 **Cell 09 · Drop the lab schema**
 
 ```python
-spark.sql("DROP SCHEMA IF EXISTS workspace.tg117_0703 CASCADE")
+spark.sql("DROP SCHEMA IF EXISTS lab_0603.tg117_0603 CASCADE")
 ```
 
 </details>

@@ -34,6 +34,19 @@ A full refresh rebuilds from the original files. Keep them available.
 - A new notebook for the files and checks.
 - No other active ETL pipeline. Free Edition allows one of each type. Check **Jobs & Pipelines** for an existing ETL pipeline before creating one.
 
+Create `lab_0802` in Catalog Explorer before running the first cell. Reserve `tg117_0802` inside it for this exercise.
+
+<details>
+<summary><b>Create the lab_0802 catalog in the web interface</b></summary>
+
+1. Open **Catalog** → **Quick access** → **Catalogs** → **Create catalog**.
+2. Choose **Standard**, enter `lab_0802` and check the managed storage setting.
+3. Click **Create**. Refresh **Catalog** and open `lab_0802`. Leave the workspace default unchanged.
+
+Use a private practice catalog. If the name already exists, reuse it only for this exercise. You need `CREATE CATALOG` on the metastore or help from an admin. If a storage path is required, ask the admin for a separate managed storage folder.
+
+</details>
+
 ## Exercise
 
 ### Step 1 — Create the input files
@@ -45,9 +58,9 @@ The first file holds 2 orders.
 1. Run **Cell 01 · Create file 1**
 
 ```python
-spark.sql("CREATE SCHEMA IF NOT EXISTS workspace.tg117_0902")
-spark.sql("CREATE VOLUME IF NOT EXISTS workspace.tg117_0902.landing")
-root = "/Volumes/workspace/tg117_0902/landing"
+spark.sql("CREATE SCHEMA IF NOT EXISTS lab_0802.tg117_0802")
+spark.sql("CREATE VOLUME IF NOT EXISTS lab_0802.tg117_0802.landing")
+root = "/Volumes/lab_0802/tg117_0802/landing"
 
 dbutils.fs.put(f"{root}/orders/orders_01.json",
     '{"order_id":"O1","city":"Pune","amount":"1500"}\n{"order_id":"O2","city":"Delhi","amount":"500"}\n', True)
@@ -60,13 +73,13 @@ dbutils.fs.put(f"{root}/orders/orders_01.json",
 The `cloudFiles` source reads the first two orders. Follow the four definitions from the file reader to the city totals.
 
 1. In the left sidebar, click **New**, then **ETL pipeline**.
-2. Name it `tg117_0902_pipeline`.
+2. Name it `tg117_0802_pipeline`.
 3. Click the catalog and schema next to the name, and set:
 
    | Field | Value |
    |---|---|
-   | **Default catalog** | `workspace` |
-   | **Default schema** | `tg117_0902` |
+   | **Default catalog** | `lab_0802` |
+   | **Default schema** | `tg117_0802` |
 
 4. Paste **Cell 02** into the Python source file.
 
@@ -80,7 +93,7 @@ from pyspark.sql import functions as F
 def bronze_orders():
     return (spark.readStream.format("cloudFiles")
             .option("cloudFiles.format", "json")
-            .load("/Volumes/workspace/tg117_0902/landing/orders")
+            .load("/Volumes/lab_0802/tg117_0802/landing/orders")
             .withColumn("_source_file", F.col("_metadata.file_path")))
 
 @dp.temporary_view
@@ -126,7 +139,7 @@ dbutils.fs.put(f"{root}/orders/orders_02.json", '{"order_id":"O3","city":"Pune",
 3. In the notebook, run **Cell 04 · Read the city sales**
 
 ```python
-display(spark.table("workspace.tg117_0902.gold_city_sales").orderBy("city"))
+display(spark.table("lab_0802.tg117_0802.gold_city_sales").orderBy("city"))
 ```
 
 **Expected:**
@@ -144,13 +157,13 @@ The revenue adds up to 11,000.
 <details>
 <summary><b>Restart the lab</b></summary>
 
-1. In **Jobs & Pipelines**, delete `tg117_0902_pipeline`.
+1. In **Jobs & Pipelines**, delete `tg117_0802_pipeline`.
 2. Run this cell, then start again at Step 1.
 
 **Cell 05 · Drop the lab schema**
 
 ```python
-spark.sql("DROP SCHEMA IF EXISTS workspace.tg117_0902 CASCADE")
+spark.sql("DROP SCHEMA IF EXISTS lab_0802.tg117_0802 CASCADE")
 ```
 
 </details>
@@ -163,7 +176,7 @@ spark.sql("DROP SCHEMA IF EXISTS workspace.tg117_0902 CASCADE")
 ```text
 CREATE OR REFRESH STREAMING TABLE bronze_orders AS
 SELECT *, _metadata.file_path AS _source_file
-FROM STREAM read_files('/Volumes/workspace/tg117_0902/landing/orders', format => 'json');
+FROM STREAM read_files('/Volumes/lab_0802/tg117_0802/landing/orders', format => 'json');
 
 CREATE OR REFRESH MATERIALIZED VIEW gold_city_sales AS
 SELECT city, COUNT(*) AS orders, SUM(CAST(amount AS INT)) AS revenue

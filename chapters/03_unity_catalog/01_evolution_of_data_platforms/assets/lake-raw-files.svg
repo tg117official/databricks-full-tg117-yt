@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="307" viewBox="0 0 880 307" role="img" aria-labelledby="title desc">
+<title id="title">Data lake</title><desc id="desc">Keep the original JSON. A new humidity field is still available for later analysis even if the first report only needs temperature.</desc>
+<rect width="880" height="307" rx="16" fill="#f4f7fa"/>
+<g font-family="Arial, sans-serif">
+<rect x="16" y="15" width="848" height="51" rx="10" fill="#11324a"/>
+<text x="440" y="48" fill="#ffffff" font-size="23" font-weight="700" text-anchor="middle">Data lake   ·   Keep the original readings</text>
+<rect x="18" y="86" width="410" height="60" rx="10" fill="#ffffff"/>
+<path d="M35 98h20l10 10v26H35Z M55 98v10h10 M42 117h16 M42 124h16" stroke="#00685f" stroke-width="2" fill="none" stroke-linejoin="round"/>
+<text x="80" y="123" fill="#00685f" font-size="19" font-weight="700" text-anchor="start">0900.json</text>
+<text x="201" y="123" fill="#12344b" font-size="19" font-weight="400" text-anchor="start">21°C</text>
+<rect x="18" y="157" width="410" height="60" rx="10" fill="#ffffff"/>
+<path d="M35 169h20l10 10v26H35Z M55 169v10h10 M42 188h16 M42 195h16" stroke="#00685f" stroke-width="2" fill="none" stroke-linejoin="round"/>
+<text x="80" y="194" fill="#00685f" font-size="19" font-weight="700" text-anchor="start">1000.json</text>
+<text x="201" y="194" fill="#12344b" font-size="19" font-weight="400" text-anchor="start">26°C</text>
+<rect x="18" y="228" width="410" height="60" rx="10" fill="#ffffff"/>
+<path d="M35 240h20l10 10v26H35Z M55 240v10h10 M42 259h16 M42 266h16" stroke="#00685f" stroke-width="2" fill="none" stroke-linejoin="round"/>
+<text x="80" y="265" fill="#00685f" font-size="19" font-weight="700" text-anchor="start">1100.json</text>
+<text x="201" y="265" fill="#12344b" font-size="19" font-weight="400" text-anchor="start">23°C   +   humidity 60%</text>
+<path d="M437 116H485V258H437 M437 187H485" stroke="#456178" stroke-width="2" fill="none" stroke-linejoin="round"/>
+<path d="M485 139H524" stroke="#456178" stroke-width="3" fill="none" stroke-linejoin="round"/>
+<path d="M522 132l11 7 -11 7Z" fill="#456178"/>
+<path d="M485 233H524" stroke="#456178" stroke-width="3" fill="none" stroke-linejoin="round"/>
+<path d="M522 226l11 7 -11 7Z" fill="#456178"/>
+<rect x="542" y="86" width="320" height="96" rx="10" fill="#d6f1e9"/>
+<rect x="542" y="195" width="320" height="96" rx="10" fill="#e2edfa"/>
+<text x="702" y="118" fill="#00685f" font-size="21" font-weight="700" text-anchor="middle">Today’s question</text>
+<text x="702" y="152" fill="#12344b" font-size="20" font-weight="400" text-anchor="middle">Highest temperature?   26°C</text>
+<text x="702" y="229" fill="#245485" font-size="21" font-weight="700" text-anchor="middle">A later question</text>
+<text x="702" y="263" fill="#12344b" font-size="20" font-weight="400" text-anchor="middle">Humidity at 11 AM?   60%</text>
+</g></svg>

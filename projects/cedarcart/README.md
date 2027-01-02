@@ -6,7 +6,18 @@ Start here with a Free Edition workspace. Chapter 12 brings files, Delta tables,
 2. [12.02 · Silver](../../chapters/12_medallion_architecture/02_silver_and_data_quality/lesson.md) — remove ten repeats and investigate twenty rejected order lines.
 3. [12.03 · Gold, orchestration and reporting](../../chapters/12_medallion_architecture/03_gold_and_data_modeling/lesson.md) — build daily totals, run the job and check the dashboard.
 
-Use the lesson cells to work through each step or use the equivalent notebooks below. Run setup once.
+Use the lesson cells to work through each step or use the equivalent notebooks below. Create the `cedarcart` catalog once, then run setup.
+
+<details>
+<summary><b>Create the cedarcart catalog in the web interface</b></summary>
+
+1. Open **Catalog** → **Quick access** → **Catalogs** → **Create catalog**.
+2. Choose **Standard**, enter `cedarcart` and check the managed storage setting.
+3. Click **Create**. Refresh **Catalog** and open `cedarcart`. Leave the workspace default unchanged.
+
+Use a private practice catalog. If the name already exists, reuse it only for this exercise. You need `CREATE CATALOG` on the metastore or help from an admin. If a storage path is required, ask the admin for a separate managed storage folder.
+
+</details>
 
 ```mermaid
 flowchart TD
@@ -30,7 +41,7 @@ Three synthetic files in `datasets/`. Running `generate_datasets.py` again write
 
 1. Import `setup/00_setup.py` into your Free Edition workspace.
 2. Run **Cell 01** and **Cell 02**.
-3. In **Catalog**, open `workspace` > `cedarcart_raw` > `source_files`. Upload each CSV file into the folder with the same name.
+3. In **Catalog**, open `cedarcart` > `cedarcart_raw` > `source_files`. Upload each CSV file into the folder with the same name.
 4. Run **Cell 03**. Each source should show `OK`.
 
 ## Pipeline notebooks

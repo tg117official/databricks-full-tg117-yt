@@ -29,6 +29,19 @@ flowchart TD
 - A Databricks Free Edition workspace.
 - A new notebook. **Cell 01** creates the data. For a cell marked SQL, switch the cell language to **SQL**.
 
+Create `lab_0404` in Catalog Explorer before running the first cell. Reserve `tg117_0404` inside it for this exercise.
+
+<details>
+<summary><b>Create the lab_0404 catalog in the web interface</b></summary>
+
+1. Open **Catalog** → **Quick access** → **Catalogs** → **Create catalog**.
+2. Choose **Standard**, enter `lab_0404` and check the managed storage setting.
+3. Click **Create**. Refresh **Catalog** and open `lab_0404`. Leave the workspace default unchanged.
+
+Use a private practice catalog. If the name already exists, reuse it only for this exercise. You need `CREATE CATALOG` on the metastore or help from an admin. If a storage path is required, ask the admin for a separate managed storage folder.
+
+</details>
+
 ## Exercise
 
 ### Step 1 — Append whatever arrives
@@ -40,8 +53,8 @@ Monday's table has 2 orders and 4 columns. Tuesday's batch has 2 orders and a `c
 1. Run **Cell 01 · Create Monday's table**
 
 ```python
-spark.sql("CREATE SCHEMA IF NOT EXISTS workspace.tg117_0404")
-table = "workspace.tg117_0404.orders"
+spark.sql("CREATE SCHEMA IF NOT EXISTS lab_0404.tg117_0404")
+table = "lab_0404.tg117_0404.orders"
 
 monday = spark.createDataFrame(
     [("O1", "Keyboard", 1, 1500), ("O2", "Mouse", 2, 1000)],
@@ -65,7 +78,7 @@ tuesday.write.mode("append").saveAsTable(table)
 3. Run **Cell 03 · Count after the rejected write**
 
 ```sql
-SELECT COUNT(*) AS rows FROM workspace.tg117_0404.orders;
+SELECT COUNT(*) AS rows FROM lab_0404.tg117_0404.orders;
 ```
 
 **Expected:** 2. Enforcement kept the table as it was.
@@ -87,7 +100,7 @@ tuesday.write.mode("append").option("mergeSchema", "true").saveAsTable(table)
 2. Run **Cell 05 · Read the evolved table**
 
 ```sql
-SELECT * FROM workspace.tg117_0404.orders ORDER BY order_id;
+SELECT * FROM lab_0404.tg117_0404.orders ORDER BY order_id;
 ```
 
 **Expected:** 4 rows and 5 columns. Compare the new field.
@@ -112,7 +125,7 @@ Wednesday's batch has the amount `"free"` for one order. The column already exis
 **Cell 06 · Insert a value of the wrong type**
 
 ```sql
-INSERT INTO workspace.tg117_0404.orders VALUES ('O5', 'Lamp', 1, 'free', NULL);
+INSERT INTO lab_0404.tg117_0404.orders VALUES ('O5', 'Lamp', 1, 'free', NULL);
 ```
 
 **Expected:** a cast error for the value `free`. No row is saved.
@@ -120,7 +133,7 @@ INSERT INTO workspace.tg117_0404.orders VALUES ('O5', 'Lamp', 1, 'free', NULL);
 2. Run **Cell 07 · Insert the corrected value**
 
 ```sql
-INSERT INTO workspace.tg117_0404.orders VALUES ('O5', 'Lamp', 1, 700, NULL);
+INSERT INTO lab_0404.tg117_0404.orders VALUES ('O5', 'Lamp', 1, 700, NULL);
 ```
 
 **Expected:** 1 row inserted.
@@ -146,7 +159,7 @@ from pyspark.sql import functions as F
 2. Run **Cell 09 · Show the new schema**
 
 ```sql
-DESCRIBE TABLE workspace.tg117_0404.orders;
+DESCRIBE TABLE lab_0404.tg117_0404.orders;
 ```
 
 **Expected:** `amount` is `decimal(10,2)`, and the other 4 columns are unchanged.
@@ -162,7 +175,7 @@ Run **Cell 01** again to get Monday's table. To remove everything, run this cell
 **Cell 10 · Drop the lab schema**
 
 ```python
-spark.sql("DROP SCHEMA IF EXISTS workspace.tg117_0404 CASCADE")
+spark.sql("DROP SCHEMA IF EXISTS lab_0404.tg117_0404 CASCADE")
 ```
 
 </details>
@@ -175,8 +188,8 @@ spark.sql("DROP SCHEMA IF EXISTS workspace.tg117_0404 CASCADE")
 Renaming or dropping a column without rewriting data needs **column mapping**, which lets the table keep its own names apart from the names in the files.
 
 ```sql
-ALTER TABLE workspace.tg117_0404.orders SET TBLPROPERTIES ('delta.columnMapping.mode' = 'name');
-ALTER TABLE workspace.tg117_0404.orders RENAME COLUMN coupon TO coupon_code;
+ALTER TABLE lab_0404.tg117_0404.orders SET TBLPROPERTIES ('delta.columnMapping.mode' = 'name');
+ALTER TABLE lab_0404.tg117_0404.orders RENAME COLUMN coupon TO coupon_code;
 ```
 
 Older readers may not be able to read a table with column mapping.

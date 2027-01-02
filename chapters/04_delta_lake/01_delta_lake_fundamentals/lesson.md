@@ -36,6 +36,19 @@ You’ll inspect the folders first, then check the history of a managed table.
 - A Databricks Free Edition workspace.
 - A new notebook. **Cell 01** creates the schema and the volume. For a cell marked SQL, switch the cell language to **SQL**.
 
+Create `lab_0401` in Catalog Explorer before running the first cell. Reserve `tg117_0401` inside it for this exercise.
+
+<details>
+<summary><b>Create the lab_0401 catalog in the web interface</b></summary>
+
+1. Open **Catalog** → **Quick access** → **Catalogs** → **Create catalog**.
+2. Choose **Standard**, enter `lab_0401` and check the managed storage setting.
+3. Click **Create**. Refresh **Catalog** and open `lab_0401`. Leave the workspace default unchanged.
+
+Use a private practice catalog. If the name already exists, reuse it only for this exercise. You need `CREATE CATALOG` on the metastore or help from an admin. If a storage path is required, ask the admin for a separate managed storage folder.
+
+</details>
+
 ## Exercise
 
 ### Step 1 — Write plain Parquet
@@ -49,9 +62,9 @@ You keep the files in a **volume**, a governed folder in Unity Catalog, so that 
 **Cell 01 · Create the lab schema and volume**
 
 ```python
-spark.sql("CREATE SCHEMA IF NOT EXISTS workspace.tg117_0401")
-spark.sql("CREATE VOLUME IF NOT EXISTS workspace.tg117_0401.files")
-root = "/Volumes/workspace/tg117_0401/files"
+spark.sql("CREATE SCHEMA IF NOT EXISTS lab_0401.tg117_0401")
+spark.sql("CREATE VOLUME IF NOT EXISTS lab_0401.tg117_0401.files")
+root = "/Volumes/lab_0401/tg117_0401/files"
 for folder in ["parquet", "delta"]:
     dbutils.fs.rm(f"{root}/{folder}", True)
 ```
@@ -142,7 +155,7 @@ Cell 08 repeats the two writes on a managed table. Look for the four original ro
 1. Run **Cell 08 · Create a Delta table**
 
 ```python
-table = "workspace.tg117_0401.orders"
+table = "lab_0401.tg117_0401.orders"
 orders.write.mode("overwrite").saveAsTable(table)
 orders.write.mode("append").saveAsTable(table)
 ```
@@ -150,7 +163,7 @@ orders.write.mode("append").saveAsTable(table)
 2. Run **Cell 09 · Show the table format**
 
 ```python
-display(spark.sql("DESCRIBE DETAIL workspace.tg117_0401.orders").select("format", "numFiles", "sizeInBytes"))
+display(spark.sql("DESCRIBE DETAIL lab_0401.tg117_0401.orders").select("format", "numFiles", "sizeInBytes"))
 ```
 
 **Expected:** `format` is `delta`. The file count and size can differ between workspaces.
@@ -158,7 +171,7 @@ display(spark.sql("DESCRIBE DETAIL workspace.tg117_0401.orders").select("format"
 3. Run **Cell 10 · Show the table history**
 
 ```sql
-DESCRIBE HISTORY workspace.tg117_0401.orders;
+DESCRIBE HISTORY lab_0401.tg117_0401.orders;
 ```
 
 **Expected:** version 0 creates the table and version 1 is the append. The `operationMetrics` column shows 4 rows written by each. Databricks may add maintenance versions of its own later.
@@ -178,7 +191,7 @@ Run this cell, then start again at Step 1.
 **Cell 11 · Drop the lab schema**
 
 ```python
-spark.sql("DROP SCHEMA IF EXISTS workspace.tg117_0401 CASCADE")
+spark.sql("DROP SCHEMA IF EXISTS lab_0401.tg117_0401 CASCADE")
 ```
 
 </details>

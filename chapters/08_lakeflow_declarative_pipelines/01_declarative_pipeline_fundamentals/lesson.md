@@ -2,31 +2,113 @@
 
 **Free Edition**
 
-## Does the order of definitions control what runs first?
+## What is a declarative pipeline?
 
-A total depends on a filtered table. If you calculate it too early, you might read yesterday’s rows. A **declarative pipeline** uses the dependencies in your code to decide what to refresh first.
+A **data pipeline** connects steps that turn raw data into a useful result. For example, one step keeps only positive numbers. The next step adds them up.
 
-Today’s input has **5 orders**. One is negative. Both approaches should keep **4 orders** and return **3 city totals**.
+```mermaid
+flowchart LR
+    A["Input<br/>2, −1, 3"] --> B["Keep positive numbers<br/>2, 3"]
+    B --> C["Add them<br/>Total = 5"]
+    style A fill:#e2edfa,stroke:#37648a,color:#12344b
+    style B fill:#d6f1e9,stroke:#20776c,color:#12344b
+    style C fill:#fff0cc,stroke:#996819,color:#12344b
+```
 
-## Who decides what runs first?
+The total depends on the clean numbers. This link between steps is called a **dependency**.
 
-| Decision | Imperative notebook | Declarative pipeline |
+In a **declarative pipeline**, you describe what each table should contain. Databricks uses those descriptions to work out which table to update first.
+
+The Databricks tool that does this is called **Lakeflow Spark Declarative Pipelines**. You can write the rules in Python or SQL.
+
+## What can go wrong when you run each step yourself?
+
+A **notebook** lets you run code one block at a time. Each block is called a **cell**. Imagine one cell saves the clean numbers in a table and another adds them up.
+
+Now **4** arrives. What happens if you rerun only the cell that calculates the total?
+
+```mermaid
+flowchart TD
+    A["New input<br/>2, −1, 3, 4"] --> B["Skip the cleaning step"]
+    A --> C["Run the cleaning step"]
+    B --> D["Read the old table<br/>2, 3"]
+    C --> E["Read the updated table<br/>2, 3, 4"]
+    D --> F["Old total = 5"]
+    E --> G["New total = 9"]
+    style F fill:#fce3da,stroke:#b05a3a,color:#7d301a
+    style G fill:#d6f1e9,stroke:#20776c,color:#12344b
+```
+
+**Both calculations succeed.** The first still shows **5** because the saved table is out of date. Someone has to make sure the cleaning step runs before the total is calculated.
+
+## What do “imperative” and “declarative” mean?
+
+**Imperative** means you give the steps in order. In an ordinary notebook, you might say “Read the numbers, keep the positive ones, save them, then add them up.”
+
+**Declarative** means you describe the results you want. The same calculation needs two definitions.
+
+| Result | What it should contain |
+|---|---|
+| Clean numbers | All input values greater than zero |
+| Total | The sum of the clean numbers |
+
+The definition of the total refers to the clean numbers. Lakeflow finds that link in your code, even if you write the definition for the total first.
+
+### How does Lakeflow use those links?
+
+Suppose you also want a count. Lakeflow builds a **dependency graph**. Each arrow shows which result the next step needs.
+
+```mermaid
+flowchart TD
+    A["Input numbers"] --> B["Clean numbers<br/>2, 3, 4"]
+    B --> C["Sum = 9"]
+    B --> D["Count = 3"]
+    style B fill:#d6f1e9,stroke:#20776c,color:#12344b
+    style C fill:#e2edfa,stroke:#37648a,color:#12344b
+    style D fill:#e2edfa,stroke:#37648a,color:#12344b
+```
+
+The sum and count both need the clean numbers. Neither needs the other, so they can run in parallel once the clean numbers are ready.
+
+## Which work does Lakeflow handle?
+
+| When you need to… | With separate notebook steps | With a Lakeflow pipeline |
 |---|---|---|
-| What you write | Read, filter, write and group in order | Define the result of each dataset |
-| How order is chosen | You run the cells in sequence | Lakeflow follows the tables each definition reads |
-| What happens on a retry | You decide which cells to repeat | The pipeline manages execution and retries many failures |
+| Set the order | Run the cells in order or set up a job to do it | Lakeflow follows the links between tables |
+| Save a result | Write code to save each table | Define the result and Lakeflow manages the write |
+| Find a failure | Check the cells or task logs to find where work stopped | Inspect the graph and the error for the affected step |
+| Recover from a temporary problem | Decide what to rerun or configure retries | Lakeflow can retry temporary failures |
 
-![Both paths filter five orders down to four and return three totals. The pipeline defines city_sales first but builds orders_clean first.](assets/execution-order.svg)
+**You still choose the rules.** If the rule says “keep values above 10” when you meant “above 0,” Lakeflow will follow the rule you wrote. You need to correct it.
 
-**Lakeflow Spark Declarative Pipelines** can build `orders_clean` first even when the code defines `city_sales` first. The dependency comes from the read inside `city_sales`.
+## How does this look in a notebook and a pipeline?
 
-The older name is **Delta Live Tables (DLT)**. This lab uses `pyspark.pipelines`. A pipeline runs on its own compute and manages datasets. **Lakeflow Jobs** can coordinate a pipeline with other tasks, such as a notebook. Bad code and bad input still need a fix.
+The example below uses five orders. One amount is negative. Keeping only positive amounts leaves four orders across three cities.
+
+![The notebook runs the filter before the sum. The pipeline lists city_sales first but builds orders_clean first because the totals read the clean rows.](assets/execution-order.svg)
+
+Look for the line that reads `orders_clean` inside the definition of `city_sales`. That line tells Lakeflow which result to prepare first.
+
+Older examples use the name **Delta Live Tables (DLT)**. The Python code below uses `pyspark.pipelines`.
 
 ## What you need
 
 - A Databricks Free Edition workspace.
 - A new notebook for the imperative version.
 - Free Edition allows one active pipeline of each type, so delete this lab pipeline after checking its output and before creating another.
+
+Create `lab_0801` in Catalog Explorer before running the first cell. Reserve `tg117_0801` inside it for this exercise.
+
+<details>
+<summary><b>Create the lab_0801 catalog in the web interface</b></summary>
+
+1. Open **Catalog** → **Quick access** → **Catalogs** → **Create catalog**.
+2. Choose **Standard**, enter `lab_0801` and check the managed storage setting.
+3. Click **Create**. Refresh **Catalog** and open `lab_0801`. Leave the workspace default unchanged.
+
+Use a private practice catalog. If the name already exists, reuse it only for this exercise. You need `CREATE CATALOG` on the metastore or help from an admin. If a storage path is required, ask the admin for a separate managed storage folder.
+
+</details>
 
 ## Exercise
 
@@ -39,28 +121,28 @@ You build three tables: 5 raw orders, the valid ones, and a total by city. One o
 1. Run **Cell 01 · Create raw orders**
 
 ```python
-spark.sql("CREATE SCHEMA IF NOT EXISTS workspace.tg117_0901")
+spark.sql("CREATE SCHEMA IF NOT EXISTS lab_0801.tg117_0801")
 spark.createDataFrame(
     [("O1", "Pune", 1500), ("O2", "Delhi", 500), ("O3", "Pune", 9000), ("O4", "Delhi", -100), ("O5", "Mumbai", 2500)],
     "order_id STRING, city STRING, amount INT"
-).write.mode("overwrite").saveAsTable("workspace.tg117_0901.raw_orders")
+).write.mode("overwrite").saveAsTable("lab_0801.tg117_0801.raw_orders")
 ```
 
 2. Run **Cell 02 · Build the clean table**
 
 ```python
-(spark.table("workspace.tg117_0901.raw_orders")
+(spark.table("lab_0801.tg117_0801.raw_orders")
     .where("amount > 0")
-    .write.mode("overwrite").saveAsTable("workspace.tg117_0901.notebook_orders_clean"))
+    .write.mode("overwrite").saveAsTable("lab_0801.tg117_0801.notebook_orders_clean"))
 ```
 
 3. Run **Cell 03 · Build the city totals**
 
 ```python
-(spark.table("workspace.tg117_0901.notebook_orders_clean")
+(spark.table("lab_0801.tg117_0801.notebook_orders_clean")
     .groupBy("city").sum("amount").withColumnRenamed("sum(amount)", "revenue")
-    .write.mode("overwrite").saveAsTable("workspace.tg117_0901.notebook_city_sales"))
-display(spark.table("workspace.tg117_0901.notebook_city_sales").orderBy("city"))
+    .write.mode("overwrite").saveAsTable("lab_0801.tg117_0801.notebook_city_sales"))
+display(spark.table("lab_0801.tg117_0801.notebook_city_sales").orderBy("city"))
 ```
 
 **Expected:** Delhi 500, Mumbai 2500, Pune 10500. It works only because you ran Cell 02 before Cell 03.
@@ -72,13 +154,13 @@ display(spark.table("workspace.tg117_0901.notebook_city_sales").orderBy("city"))
 A pipeline has source files that define tables, and settings that say where to create them.
 
 1. In the left sidebar, click **New**, then **ETL pipeline**.
-2. Click the pipeline name at the top and type `tg117_0901_pipeline`.
+2. Click the pipeline name at the top and type `tg117_0801_pipeline`.
 3. Click the catalog and schema next to the name, and set:
 
    | Field | Value |
    |---|---|
-   | **Default catalog** | `workspace` |
-   | **Default schema** | `tg117_0901` |
+   | **Default catalog** | `lab_0801` |
+   | **Default schema** | `tg117_0801` |
 
 4. If the editor asks how to start, choose to start with an empty Python file.
 
@@ -118,7 +200,7 @@ def orders_clean():
 **Cell 05 · Read the pipeline result**
 
 ```python
-display(spark.table("workspace.tg117_0901.city_sales").orderBy("city"))
+display(spark.table("lab_0801.tg117_0801.city_sales").orderBy("city"))
 ```
 
 **Expected:** the three city totals match the notebook.
@@ -134,13 +216,13 @@ Both exclude `O4`. The difference is who works out the order of execution.
 <details>
 <summary><b>Restart the lab</b></summary>
 
-1. In **Jobs & Pipelines**, delete `tg117_0901_pipeline`.
+1. In **Jobs & Pipelines**, delete `tg117_0801_pipeline`.
 2. Run this cell.
 
 **Cell 06 · Drop the lab schema**
 
 ```python
-spark.sql("DROP SCHEMA IF EXISTS workspace.tg117_0901 CASCADE")
+spark.sql("DROP SCHEMA IF EXISTS lab_0801.tg117_0801 CASCADE")
 ```
 
 </details>
@@ -150,7 +232,7 @@ spark.sql("DROP SCHEMA IF EXISTS workspace.tg117_0901 CASCADE")
 <details>
 <summary><b>Where the dependency comes from</b></summary>
 
-`spark.read.table("orders_clean")` names a dataset that the same pipeline defines. The pipeline reads all definitions first, builds a graph, and then runs it. That is why you must not call actions such as `count` or `write` inside these functions.
+`spark.read.table("orders_clean")` names a dataset that the same pipeline defines. Lakeflow may read the definitions more than once while planning an update. Each function should return a DataFrame, which describes the rows you want. Leave actions such as `count()` and saving a table with `write` outside these functions.
 
 </details>
 
@@ -168,13 +250,14 @@ spark.sql("DROP SCHEMA IF EXISTS workspace.tg117_0901 CASCADE")
 <details>
 <summary><b>Do I have to choose between notebooks and pipelines?</b></summary>
 
-No. A job can run both. Pipelines suit table definitions; notebooks suit one-off actions and custom steps.
+No. A notebook is useful for exploring data one step at a time. A pipeline is useful for keeping related tables up to date. **Lakeflow Jobs** can schedule a pipeline update and run a notebook as another task. The pipeline uses its own compute.
 
 </details>
 
 ## References
 
 - [Lakeflow Spark Declarative Pipelines](https://docs.databricks.com/aws/en/ldp/)
+- [Pipeline concepts](https://docs.databricks.com/aws/en/ldp/concepts) · [Pipeline updates](https://docs.databricks.com/aws/en/ldp/updates)
 - [Python reference](https://docs.databricks.com/aws/en/ldp/developer/python-ref)
 - [Pipeline editor](https://docs.databricks.com/aws/en/ldp/multi-file-editor)
 

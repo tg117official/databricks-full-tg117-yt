@@ -30,6 +30,19 @@ The `watermark` table keeps one position per source table. This simple design as
 - A Databricks Free Edition workspace.
 - A new notebook. **Cell 01** creates the data. For a cell marked SQL, switch the cell language to **SQL**.
 
+Create `lab_0601` in Catalog Explorer before running the first cell. Reserve `tg117_0601` inside it for this exercise.
+
+<details>
+<summary><b>Create the lab_0601 catalog in the web interface</b></summary>
+
+1. Open **Catalog** → **Quick access** → **Catalogs** → **Create catalog**.
+2. Choose **Standard**, enter `lab_0601` and check the managed storage setting.
+3. Click **Create**. Refresh **Catalog** and open `lab_0601`. Leave the workspace default unchanged.
+
+Use a private practice catalog. If the name already exists, reuse it only for this exercise. You need `CREATE CATALOG` on the metastore or help from an admin. If a storage path is required, ask the admin for a separate managed storage folder.
+
+</details>
+
 ## Exercise
 
 ### Step 1 — Create the source and the target
@@ -41,18 +54,18 @@ The source on 1 December has 3 orders. The target is empty, and the watermark st
 1. Run **Cell 01 · Create the tables**
 
 ```sql
-CREATE SCHEMA IF NOT EXISTS workspace.tg117_0701;
+CREATE SCHEMA IF NOT EXISTS lab_0601.tg117_0601;
 
-CREATE OR REPLACE TABLE workspace.tg117_0701.source_orders AS
+CREATE OR REPLACE TABLE lab_0601.tg117_0601.source_orders AS
 SELECT * FROM VALUES
   ('O1', 1000, TIMESTAMP'2026-12-01 09:00:00'),
   ('O2', 2000, TIMESTAMP'2026-12-01 10:00:00'),
   ('O3', 3000, TIMESTAMP'2026-12-01 11:00:00')
 AS t(order_id, amount, updated_at);
 
-CREATE OR REPLACE TABLE workspace.tg117_0701.orders (order_id STRING, amount INT, updated_at TIMESTAMP);
+CREATE OR REPLACE TABLE lab_0601.tg117_0601.orders (order_id STRING, amount INT, updated_at TIMESTAMP);
 
-CREATE OR REPLACE TABLE workspace.tg117_0701.watermark AS
+CREATE OR REPLACE TABLE lab_0601.tg117_0601.watermark AS
 SELECT 'orders' AS table_name, TIMESTAMP'1900-01-01 00:00:00' AS last_value;
 ```
 
@@ -69,22 +82,22 @@ from pyspark.sql import functions as F
 
 def load_orders():
     spark.sql("""
-        CREATE OR REPLACE TABLE workspace.tg117_0701.batch AS
-        SELECT * FROM workspace.tg117_0701.source_orders
-        WHERE updated_at > (SELECT last_value FROM workspace.tg117_0701.watermark WHERE table_name = 'orders')
+        CREATE OR REPLACE TABLE lab_0601.tg117_0601.batch AS
+        SELECT * FROM lab_0601.tg117_0601.source_orders
+        WHERE updated_at > (SELECT last_value FROM lab_0601.tg117_0601.watermark WHERE table_name = 'orders')
     """)
-    batch = spark.table("workspace.tg117_0701.batch")
+    batch = spark.table("lab_0601.tg117_0601.batch")
     rows = batch.count()
     spark.sql("""
-        MERGE INTO workspace.tg117_0701.orders t
-        USING workspace.tg117_0701.batch s ON t.order_id = s.order_id
+        MERGE INTO lab_0601.tg117_0601.orders t
+        USING lab_0601.tg117_0601.batch s ON t.order_id = s.order_id
         WHEN MATCHED THEN UPDATE SET *
         WHEN NOT MATCHED THEN INSERT *
     """)
     if rows:
         high = batch.agg(F.max("updated_at").cast("string")).first()[0]
-        spark.sql(f"UPDATE workspace.tg117_0701.watermark SET last_value = TIMESTAMP'{high}' WHERE table_name = 'orders'")
-    print("rows read:", rows, "| target rows:", spark.table("workspace.tg117_0701.orders").count())
+        spark.sql(f"UPDATE lab_0601.tg117_0601.watermark SET last_value = TIMESTAMP'{high}' WHERE table_name = 'orders'")
+    print("rows read:", rows, "| target rows:", spark.table("lab_0601.tg117_0601.orders").count())
 ```
 
 The function saves the batch as a table first, so the merge and the new watermark use exactly the same rows even if the source changes during the run.
@@ -102,7 +115,7 @@ load_orders()
 3. Run **Cell 04 · Show the watermark**
 
 ```sql
-SELECT * FROM workspace.tg117_0701.watermark;
+SELECT * FROM lab_0601.tg117_0601.watermark;
 ```
 
 **Expected:** `last_value` is 1 December, 11:00.
@@ -116,10 +129,10 @@ On 2 December, `O2` changes to 2,500 and `O4` arrives. How many rows will the lo
 1. Run **Cell 05 · Change the source**
 
 ```sql
-UPDATE workspace.tg117_0701.source_orders
+UPDATE lab_0601.tg117_0601.source_orders
 SET amount = 2500, updated_at = TIMESTAMP'2026-12-02 09:00:00' WHERE order_id = 'O2';
 
-INSERT INTO workspace.tg117_0701.source_orders VALUES ('O4', 4000, TIMESTAMP'2026-12-02 10:00:00');
+INSERT INTO lab_0601.tg117_0601.source_orders VALUES ('O4', 4000, TIMESTAMP'2026-12-02 10:00:00');
 ```
 
 2. Run **Cell 06**. This is the 2 December load.
@@ -155,7 +168,7 @@ Run **Cell 01** again. To remove everything, run this cell.
 **Cell 08 · Drop the lab schema**
 
 ```python
-spark.sql("DROP SCHEMA IF EXISTS workspace.tg117_0701 CASCADE")
+spark.sql("DROP SCHEMA IF EXISTS lab_0601.tg117_0601 CASCADE")
 ```
 
 </details>

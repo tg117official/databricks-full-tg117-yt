@@ -2,7 +2,7 @@
 
 Learn one Databricks component at a time. Pick a topic below to see what it does, where to find it and how to check its behavior.
 
-**Start anywhere in Chapters 01–11.** Each lab supplies its own sample data. A concept lesson needs no account. For hands-on work, use a Databricks Free Edition workspace and a basic understanding of Python, SQL and PySpark.
+**Start anywhere in Chapters 01–11.** Each lab supplies its own sample data. A concept lesson needs no account. Most labs use Databricks Free Edition and assume basic Python, SQL and PySpark. The external storage exercise in 03.03 and the two-user lab in 03.04 use **paid Azure Databricks**.
 
 [Start with the platform](chapters/01_introduction_to_databricks/01_understanding_databricks/lesson.md) · [Set up Free Edition](chapters/02_workspace_compute_notebooks/01_workspace_setup/lesson.md) · [Open the final project](projects/cedarcart/README.md)
 
@@ -10,8 +10,8 @@ Learn one Databricks component at a time. Pick a topic below to see what it does
 
 - **Concept** explains an idea with a diagram or comparison. **UI tour** shows where to look in the workspace.
 - **POC** means proof of concept. Follow **Work in** to choose the right tool. In a notebook, select SQL for SQL blocks. Run the cells in order and compare the outputs with **Expected**.
-- Use the exact object names shown, including numeric suffixes. These are practice names. Use a personal workspace and check the names before running cleanup.
-- Chapter 12 is the one connected exercise. Start with its three CSV files and keep the project tables through the final dashboard.
+- When a lab saves data, create its named catalog in **Catalog** → **Quick access** → **Catalogs** → **Create catalog**. For example, 08.01 uses `lab_0801.tg117_0801`. Keep practice data separate and check the names before cleanup.
+- Chapter 12 shares one `cedarcart` catalog. Start with its three CSV files and keep the project tables through the final dashboard.
 
 ## Course map
 
@@ -36,8 +36,8 @@ Organize data, check access and trace dependencies.
 
 - [03.01 — Evolution of data platforms](chapters/03_unity_catalog/01_evolution_of_data_platforms/lesson.md) · Concept
 - [03.02 — Unity Catalog architecture](chapters/03_unity_catalog/02_unity_catalog_architecture/lesson.md) · Tour + POC
-- [03.03 — Data objects and storage](chapters/03_unity_catalog/03_data_objects_and_storage/lesson.md) · Tour + POC
-- [03.04 — Governance and lineage](chapters/03_unity_catalog/04_governance_and_lineage/lesson.md) · Tour + POC
+- [03.03 — Data objects and storage](chapters/03_unity_catalog/03_data_objects_and_storage/lesson.md) · Free Edition + Azure storage lab
+- [03.04 — Governance and lineage](chapters/03_unity_catalog/04_governance_and_lineage/lesson.md) · Azure lab with two users
 
 ### 04 · Delta Lake
 

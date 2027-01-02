@@ -38,6 +38,19 @@ A **trigger** determines when work runs. A regular batch ends when its work fini
 
 Free Edition uses serverless compute, where streams use the `availableNow` trigger: process everything that is waiting, then stop.
 
+Create `lab_0701` in Catalog Explorer before running the first cell. Reserve `tg117_0701` inside it for this exercise.
+
+<details>
+<summary><b>Create the lab_0701 catalog in the web interface</b></summary>
+
+1. Open **Catalog** → **Quick access** → **Catalogs** → **Create catalog**.
+2. Choose **Standard**, enter `lab_0701` and check the managed storage setting.
+3. Click **Create**. Refresh **Catalog** and open `lab_0701`. Leave the workspace default unchanged.
+
+Use a private practice catalog. If the name already exists, reuse it only for this exercise. You need `CREATE CATALOG` on the metastore or help from an admin. If a storage path is required, ask the admin for a separate managed storage folder.
+
+</details>
+
 ## Exercise
 
 ### Step 1 — Create a growing source
@@ -49,10 +62,10 @@ The source starts with 3 orders. You create a volume to hold checkpoints.
 1. Run **Cell 01 · Create the source**
 
 ```python
-spark.sql("CREATE SCHEMA IF NOT EXISTS workspace.tg117_0801")
-spark.sql("CREATE VOLUME IF NOT EXISTS workspace.tg117_0801.checkpoints")
-spark.sql("CREATE OR REPLACE TABLE workspace.tg117_0801.source (order_id STRING, city STRING, amount INT)")
-spark.sql("INSERT INTO workspace.tg117_0801.source VALUES ('O1','Pune',1500), ('O2','Delhi',500), ('O3','Pune',9000)")
+spark.sql("CREATE SCHEMA IF NOT EXISTS lab_0701.tg117_0701")
+spark.sql("CREATE VOLUME IF NOT EXISTS lab_0701.tg117_0701.checkpoints")
+spark.sql("CREATE OR REPLACE TABLE lab_0701.tg117_0701.source (order_id STRING, city STRING, amount INT)")
+spark.sql("INSERT INTO lab_0701.tg117_0701.source VALUES ('O1','Pune',1500), ('O2','Delhi',500), ('O3','Pune',9000)")
 ```
 
 ### Step 2 — Stream new rows into a target
@@ -65,15 +78,15 @@ spark.sql("INSERT INTO workspace.tg117_0801.source VALUES ('O1','Pune',1500), ('
 
 ```python
 def load_large_orders():
-    (spark.readStream.table("workspace.tg117_0801.source")
+    (spark.readStream.table("lab_0701.tg117_0701.source")
         .where("amount >= 1000")
         .writeStream
         .outputMode("append")
-        .option("checkpointLocation", "/Volumes/workspace/tg117_0801/checkpoints/large_orders")
+        .option("checkpointLocation", "/Volumes/lab_0701/tg117_0701/checkpoints/large_orders")
         .trigger(availableNow=True)
-        .toTable("workspace.tg117_0801.large_orders")
+        .toTable("lab_0701.tg117_0701.large_orders")
         .awaitTermination())
-    print(spark.table("workspace.tg117_0801.large_orders").count())
+    print(spark.table("lab_0701.tg117_0701.large_orders").count())
 ```
 
 2. Run **Cell 03 · Run the stream**
@@ -89,7 +102,7 @@ load_large_orders()
 **Cell 04 · Add new orders**
 
 ```sql
-INSERT INTO workspace.tg117_0801.source VALUES ('O4','Mumbai',2500), ('O5','Delhi',300);
+INSERT INTO lab_0701.tg117_0701.source VALUES ('O4','Mumbai',2500), ('O5','Delhi',300);
 ```
 
 4. Run **Cell 05 · Run the stream again**
@@ -118,16 +131,16 @@ The first stream only added rows. A total by city changes existing rows, so it n
 from pyspark.sql import functions as F
 
 def load_city_totals():
-    (spark.readStream.table("workspace.tg117_0801.source")
+    (spark.readStream.table("lab_0701.tg117_0701.source")
         .groupBy("city")
         .agg(F.sum("amount").alias("total"))
         .writeStream
         .outputMode("complete")
-        .option("checkpointLocation", "/Volumes/workspace/tg117_0801/checkpoints/city_totals")
+        .option("checkpointLocation", "/Volumes/lab_0701/tg117_0701/checkpoints/city_totals")
         .trigger(availableNow=True)
-        .toTable("workspace.tg117_0801.city_totals")
+        .toTable("lab_0701.tg117_0701.city_totals")
         .awaitTermination())
-    display(spark.table("workspace.tg117_0801.city_totals").orderBy("city"))
+    display(spark.table("lab_0701.tg117_0701.city_totals").orderBy("city"))
 ```
 
 2. Run **Cell 07 · Run the running total**
@@ -141,7 +154,7 @@ load_city_totals()
 3. Run **Cell 08 · Add an order and update the total**
 
 ```python
-spark.sql("INSERT INTO workspace.tg117_0801.source VALUES ('O6','Delhi',200)")
+spark.sql("INSERT INTO lab_0701.tg117_0701.source VALUES ('O6','Delhi',200)")
 load_city_totals()
 ```
 
@@ -155,7 +168,7 @@ Run this cell, then start again at Step 1. It removes the checkpoints too. A che
 **Cell 09 · Drop the lab schema**
 
 ```python
-spark.sql("DROP SCHEMA IF EXISTS workspace.tg117_0801 CASCADE")
+spark.sql("DROP SCHEMA IF EXISTS lab_0701.tg117_0701 CASCADE")
 ```
 
 </details>

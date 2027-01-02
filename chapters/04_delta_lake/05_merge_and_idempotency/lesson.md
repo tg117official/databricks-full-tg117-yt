@@ -29,6 +29,19 @@ A match can also trigger a delete. Here we keep one change per key and update on
 - A Databricks Free Edition workspace.
 - A new notebook. **Cell 01** creates the data. For a cell marked SQL, switch the cell language to **SQL**.
 
+Create `lab_0405` in Catalog Explorer before running the first cell. Reserve `tg117_0405` inside it for this exercise.
+
+<details>
+<summary><b>Create the lab_0405 catalog in the web interface</b></summary>
+
+1. Open **Catalog** → **Quick access** → **Catalogs** → **Create catalog**.
+2. Choose **Standard**, enter `lab_0405` and check the managed storage setting.
+3. Click **Create**. Refresh **Catalog** and open `lab_0405`. Leave the workspace default unchanged.
+
+Use a private practice catalog. If the name already exists, reuse it only for this exercise. You need `CREATE CATALOG` on the metastore or help from an admin. If a storage path is required, ask the admin for a separate managed storage folder.
+
+</details>
+
 ## Exercise
 
 ### Step 1 — Append the batch
@@ -45,16 +58,16 @@ The table has 3 orders. The batch says that `O2` is now shipped and that `O4` is
 1. Run **Cell 01 · Create the target and source tables**
 
 ```sql
-CREATE SCHEMA IF NOT EXISTS workspace.tg117_0405;
+CREATE SCHEMA IF NOT EXISTS lab_0405.tg117_0405;
 
-CREATE OR REPLACE TABLE workspace.tg117_0405.orders AS
+CREATE OR REPLACE TABLE lab_0405.tg117_0405.orders AS
 SELECT * FROM VALUES
   ('O1', 'shipped', DATE'2026-12-01'),
   ('O2', 'placed',  DATE'2026-12-01'),
   ('O3', 'placed',  DATE'2026-12-01')
 AS t(order_id, status, updated_at);
 
-CREATE OR REPLACE TABLE workspace.tg117_0405.updates AS
+CREATE OR REPLACE TABLE lab_0405.tg117_0405.updates AS
 SELECT * FROM VALUES
   ('O2', 'shipped', DATE'2026-12-02'),
   ('O4', 'placed',  DATE'2026-12-02')
@@ -66,14 +79,14 @@ AS t(order_id, status, updated_at);
 **Cell 02 · Append the batch twice**
 
 ```sql
-CREATE OR REPLACE TABLE workspace.tg117_0405.orders_appended AS
-SELECT * FROM workspace.tg117_0405.orders;
+CREATE OR REPLACE TABLE lab_0405.tg117_0405.orders_appended AS
+SELECT * FROM lab_0405.tg117_0405.orders;
 
-INSERT INTO workspace.tg117_0405.orders_appended SELECT * FROM workspace.tg117_0405.updates;
-INSERT INTO workspace.tg117_0405.orders_appended SELECT * FROM workspace.tg117_0405.updates;
+INSERT INTO lab_0405.tg117_0405.orders_appended SELECT * FROM lab_0405.tg117_0405.updates;
+INSERT INTO lab_0405.tg117_0405.orders_appended SELECT * FROM lab_0405.tg117_0405.updates;
 
 SELECT COUNT(*) AS rows, COUNT(DISTINCT order_id) AS orders
-FROM workspace.tg117_0405.orders_appended;
+FROM lab_0405.tg117_0405.orders_appended;
 ```
 
 **Expected:** 7 rows for 4 orders. `O2` now appears three times with two different statuses.
@@ -87,8 +100,8 @@ The merge matches on `order_id`. It updates only when the source row is newer, a
 1. Run **Cell 03 · Merge the batch**
 
 ```sql
-MERGE INTO workspace.tg117_0405.orders AS t
-USING workspace.tg117_0405.updates AS s
+MERGE INTO lab_0405.tg117_0405.orders AS t
+USING lab_0405.tg117_0405.updates AS s
 ON t.order_id = s.order_id
 WHEN MATCHED AND s.updated_at > t.updated_at THEN UPDATE SET *
 WHEN NOT MATCHED THEN INSERT *;
@@ -99,7 +112,7 @@ WHEN NOT MATCHED THEN INSERT *;
 2. Run **Cell 04 · Read the orders**
 
 ```sql
-SELECT * FROM workspace.tg117_0405.orders ORDER BY order_id;
+SELECT * FROM lab_0405.tg117_0405.orders ORDER BY order_id;
 ```
 
 **Expected:**
@@ -114,8 +127,8 @@ SELECT * FROM workspace.tg117_0405.orders ORDER BY order_id;
 3. Run **Cell 05 · Run the same merge again**
 
 ```sql
-MERGE INTO workspace.tg117_0405.orders AS t
-USING workspace.tg117_0405.updates AS s
+MERGE INTO lab_0405.tg117_0405.orders AS t
+USING lab_0405.tg117_0405.updates AS s
 ON t.order_id = s.order_id
 WHEN MATCHED AND s.updated_at > t.updated_at THEN UPDATE SET *
 WHEN NOT MATCHED THEN INSERT *;
@@ -132,12 +145,12 @@ WHEN NOT MATCHED THEN INSERT *;
 1. Run **Cell 06 · Merge a batch with a repeated key**
 
 ```sql
-INSERT OVERWRITE workspace.tg117_0405.updates VALUES
+INSERT OVERWRITE lab_0405.tg117_0405.updates VALUES
   ('O3', 'shipped',   DATE'2026-12-03'),
   ('O3', 'cancelled', DATE'2026-12-04');
 
-MERGE INTO workspace.tg117_0405.orders AS t
-USING workspace.tg117_0405.updates AS s
+MERGE INTO lab_0405.tg117_0405.orders AS t
+USING lab_0405.tg117_0405.updates AS s
 ON t.order_id = s.order_id
 WHEN MATCHED AND s.updated_at > t.updated_at THEN UPDATE SET *
 WHEN NOT MATCHED THEN INSERT *;
@@ -150,9 +163,9 @@ WHEN NOT MATCHED THEN INSERT *;
 **Cell 07 · Keep the latest change, then merge**
 
 ```sql
-MERGE INTO workspace.tg117_0405.orders AS t
+MERGE INTO lab_0405.tg117_0405.orders AS t
 USING (
-  SELECT * FROM workspace.tg117_0405.updates
+  SELECT * FROM lab_0405.tg117_0405.updates
   QUALIFY ROW_NUMBER() OVER (PARTITION BY order_id ORDER BY updated_at DESC) = 1
 ) AS s
 ON t.order_id = s.order_id
@@ -169,7 +182,7 @@ WHEN NOT MATCHED THEN INSERT *;
 ```sql
 SELECT COUNT(*) AS rows, COUNT(DISTINCT order_id) AS orders,
        MAX(CASE WHEN order_id = 'O3' THEN status END) AS o3_status
-FROM workspace.tg117_0405.orders;
+FROM lab_0405.tg117_0405.orders;
 ```
 
 **Expected:** 4 rows, 4 orders, `O3` is `cancelled`.
@@ -182,7 +195,7 @@ Run **Cell 01** again. To remove everything, run this cell.
 **Cell 09 · Drop the lab schema**
 
 ```python
-spark.sql("DROP SCHEMA IF EXISTS workspace.tg117_0405 CASCADE")
+spark.sql("DROP SCHEMA IF EXISTS lab_0405.tg117_0405 CASCADE")
 ```
 
 </details>

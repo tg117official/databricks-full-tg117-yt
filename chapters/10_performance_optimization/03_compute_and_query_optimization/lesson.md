@@ -33,6 +33,19 @@ A broadcast can avoid shuffling orders for the join. Grouping by product can sti
 
 The Spark UI is not available on serverless compute, so this lesson uses the query plan and query profile.
 
+Create `lab_1003` in Catalog Explorer before running the first cell. Reserve `tg117_1003` inside it for this exercise.
+
+<details>
+<summary><b>Create the lab_1003 catalog in the web interface</b></summary>
+
+1. Open **Catalog** → **Quick access** → **Catalogs** → **Create catalog**.
+2. Choose **Standard**, enter `lab_1003` and check the managed storage setting.
+3. Click **Create**. Refresh **Catalog** and open `lab_1003`. Leave the workspace default unchanged.
+
+Use a private practice catalog. If the name already exists, reuse it only for this exercise. You need `CREATE CATALOG` on the metastore or help from an admin. If a storage path is required, ask the admin for a separate managed storage folder.
+
+</details>
+
 ## Exercise
 
 ### Step 1 — Read the plan
@@ -44,16 +57,16 @@ The Spark UI is not available on serverless compute, so this lesson uses the que
 ```python
 from pyspark.sql import functions as F
 
-spark.sql("CREATE SCHEMA IF NOT EXISTS workspace.tg117_1103")
+spark.sql("CREATE SCHEMA IF NOT EXISTS lab_1003.tg117_1003")
 
 (spark.range(0, 1_000_000)
     .withColumn("product_id", F.col("id") % 10)
     .withColumn("amount", F.lit(10))
-    .write.mode("overwrite").saveAsTable("workspace.tg117_1103.orders"))
+    .write.mode("overwrite").saveAsTable("lab_1003.tg117_1003.orders"))
 
 (spark.range(0, 10)
     .select(F.col("id").alias("product_id"), F.concat(F.lit("P"), F.col("id")).alias("product_name"))
-    .write.mode("overwrite").saveAsTable("workspace.tg117_1103.products"))
+    .write.mode("overwrite").saveAsTable("lab_1003.tg117_1003.products"))
 ```
 
 2. Run **Cell 02**. It asks for a join that shuffles both sides, using a **hint**.
@@ -61,8 +74,8 @@ spark.sql("CREATE SCHEMA IF NOT EXISTS workspace.tg117_1103")
 **Cell 02 · Plan with a shuffle join**
 
 ```python
-orders = spark.table("workspace.tg117_1103.orders")
-products = spark.table("workspace.tg117_1103.products")
+orders = spark.table("lab_1003.tg117_1003.orders")
+products = spark.table("lab_1003.tg117_1003.products")
 
 slow = orders.join(products.hint("merge"), "product_id").groupBy("product_name").agg(F.sum("amount").alias("total"))
 slow.explain()
@@ -111,7 +124,7 @@ Keep just `product_id` and `amount`. Product 3 accounts for one in ten orders, s
 1. Run **Cell 05 · Filter and select early**
 
 ```python
-one = spark.table("workspace.tg117_1103.orders").where("product_id = 3").select("product_id", "amount")
+one = spark.table("lab_1003.tg117_1003.orders").where("product_id = 3").select("product_id", "amount")
 print(one.count())
 one.explain()
 ```
@@ -126,7 +139,7 @@ Run this cell, then start again at Step 1.
 **Cell 06 · Drop the lab schema**
 
 ```python
-spark.sql("DROP SCHEMA IF EXISTS workspace.tg117_1103 CASCADE")
+spark.sql("DROP SCHEMA IF EXISTS lab_1003.tg117_1003 CASCADE")
 ```
 
 </details>

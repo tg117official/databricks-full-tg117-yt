@@ -26,6 +26,19 @@ flowchart TD
 - A Databricks Free Edition workspace.
 - A new notebook. **Cell 01** creates the data. For a cell marked SQL, switch the cell language to **SQL**.
 
+Create `lab_0602` in Catalog Explorer before running the first cell. Reserve `tg117_0602` inside it for this exercise.
+
+<details>
+<summary><b>Create the lab_0602 catalog in the web interface</b></summary>
+
+1. Open **Catalog** → **Quick access** → **Catalogs** → **Create catalog**.
+2. Choose **Standard**, enter `lab_0602` and check the managed storage setting.
+3. Click **Create**. Refresh **Catalog** and open `lab_0602`. Leave the workspace default unchanged.
+
+Use a private practice catalog. If the name already exists, reuse it only for this exercise. You need `CREATE CATALOG` on the metastore or help from an admin. If a storage path is required, ask the admin for a separate managed storage folder.
+
+</details>
+
 ## Exercise
 
 ### Step 1 — Create the target and the events
@@ -45,12 +58,12 @@ The target has 3 customers. The batch has 5 events, and customer `C4` has two of
 1. Run **Cell 01 · Create customers and CDC events**
 
 ```sql
-CREATE SCHEMA IF NOT EXISTS workspace.tg117_0702;
+CREATE SCHEMA IF NOT EXISTS lab_0602.tg117_0602;
 
-CREATE OR REPLACE TABLE workspace.tg117_0702.customers AS
+CREATE OR REPLACE TABLE lab_0602.tg117_0602.customers AS
 SELECT * FROM VALUES ('C1', 'Pune'), ('C2', 'Delhi'), ('C3', 'Pune') AS t(customer_id, city);
 
-CREATE OR REPLACE TABLE workspace.tg117_0702.events AS
+CREATE OR REPLACE TABLE lab_0602.tg117_0602.events AS
 SELECT * FROM VALUES
   (1, 'U', 'C1', 'Mumbai'),
   (2, 'D', 'C2', CAST(NULL AS STRING)),
@@ -69,19 +82,19 @@ This ignores `op`. It works on a copy, so the real table stays unchanged.
 1. Run **Cell 02 · Upsert without reading the operation**
 
 ```sql
-CREATE OR REPLACE TABLE workspace.tg117_0702.customers_upsert_only AS
-SELECT * FROM workspace.tg117_0702.customers;
+CREATE OR REPLACE TABLE lab_0602.tg117_0602.customers_upsert_only AS
+SELECT * FROM lab_0602.tg117_0602.customers;
 
-MERGE INTO workspace.tg117_0702.customers_upsert_only t
+MERGE INTO lab_0602.tg117_0602.customers_upsert_only t
 USING (
-  SELECT * FROM workspace.tg117_0702.events
+  SELECT * FROM lab_0602.tg117_0602.events
   QUALIFY ROW_NUMBER() OVER (PARTITION BY customer_id ORDER BY seq DESC) = 1
 ) s
 ON t.customer_id = s.customer_id
 WHEN MATCHED THEN UPDATE SET t.city = s.city
 WHEN NOT MATCHED THEN INSERT (customer_id, city) VALUES (s.customer_id, s.city);
 
-SELECT * FROM workspace.tg117_0702.customers_upsert_only ORDER BY customer_id;
+SELECT * FROM lab_0602.tg117_0602.customers_upsert_only ORDER BY customer_id;
 ```
 
 **Expected:** 5 rows. `C2` is still there with an empty city, and `C9`, which never existed, was created.
@@ -95,9 +108,9 @@ The merge deletes on `D`, and does not insert a row for a delete of an unknown k
 1. Run **Cell 03 · Apply CDC with MERGE**
 
 ```sql
-MERGE INTO workspace.tg117_0702.customers t
+MERGE INTO lab_0602.tg117_0602.customers t
 USING (
-  SELECT * FROM workspace.tg117_0702.events
+  SELECT * FROM lab_0602.tg117_0602.events
   QUALIFY ROW_NUMBER() OVER (PARTITION BY customer_id ORDER BY seq DESC) = 1
 ) s
 ON t.customer_id = s.customer_id
@@ -111,7 +124,7 @@ WHEN NOT MATCHED AND s.op <> 'D' THEN INSERT (customer_id, city) VALUES (s.custo
 2. Run **Cell 04 · Read the customers**
 
 ```sql
-SELECT * FROM workspace.tg117_0702.customers ORDER BY customer_id;
+SELECT * FROM lab_0602.tg117_0602.customers ORDER BY customer_id;
 ```
 
 **Expected:**
@@ -134,9 +147,9 @@ SELECT * FROM workspace.tg117_0702.customers ORDER BY customer_id;
 4. Run **Cell 05 · Compare the two approaches**
 
 ```sql
-SELECT 'upsert only' AS approach, COUNT(*) AS rows FROM workspace.tg117_0702.customers_upsert_only
+SELECT 'upsert only' AS approach, COUNT(*) AS rows FROM lab_0602.tg117_0602.customers_upsert_only
 UNION ALL
-SELECT 'CDC merge', COUNT(*) FROM workspace.tg117_0702.customers;
+SELECT 'CDC merge', COUNT(*) FROM lab_0602.tg117_0602.customers;
 ```
 
 **Expected:** 5 and 3.
@@ -149,7 +162,7 @@ Run **Cell 01** again. To remove everything, run this cell.
 **Cell 06 · Drop the lab schema**
 
 ```python
-spark.sql("DROP SCHEMA IF EXISTS workspace.tg117_0702 CASCADE")
+spark.sql("DROP SCHEMA IF EXISTS lab_0602.tg117_0602 CASCADE")
 ```
 
 </details>

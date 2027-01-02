@@ -1,7 +1,7 @@
 # Databricks notebook source
 # MAGIC %sql
 # MAGIC -- Cell 01 · Create the Bronze tables
-# MAGIC CREATE TABLE IF NOT EXISTS workspace.cedarcart_bronze.customers (
+# MAGIC CREATE TABLE IF NOT EXISTS cedarcart.cedarcart_bronze.customers (
 # MAGIC   customer_id STRING,
 # MAGIC   first_name STRING,
 # MAGIC   last_name STRING,
@@ -13,7 +13,7 @@
 # MAGIC   _source_file STRING
 # MAGIC );
 # MAGIC
-# MAGIC CREATE TABLE IF NOT EXISTS workspace.cedarcart_bronze.products (
+# MAGIC CREATE TABLE IF NOT EXISTS cedarcart.cedarcart_bronze.products (
 # MAGIC   product_id STRING,
 # MAGIC   product_name STRING,
 # MAGIC   category STRING,
@@ -23,7 +23,7 @@
 # MAGIC   _source_file STRING
 # MAGIC );
 # MAGIC
-# MAGIC CREATE TABLE IF NOT EXISTS workspace.cedarcart_bronze.orders (
+# MAGIC CREATE TABLE IF NOT EXISTS cedarcart.cedarcart_bronze.orders (
 # MAGIC   order_id STRING,
 # MAGIC   order_line STRING,
 # MAGIC   order_ts STRING,
@@ -40,12 +40,12 @@
 
 # MAGIC %sql
 # MAGIC -- Cell 02 · Load customers
-# MAGIC COPY INTO workspace.cedarcart_bronze.customers
+# MAGIC COPY INTO cedarcart.cedarcart_bronze.customers
 # MAGIC FROM (
 # MAGIC   SELECT *,
 # MAGIC          current_timestamp() AS _ingest_ts,
 # MAGIC          _metadata.file_path AS _source_file
-# MAGIC   FROM '/Volumes/workspace/cedarcart_raw/source_files/customers'
+# MAGIC   FROM '/Volumes/cedarcart/cedarcart_raw/source_files/customers'
 # MAGIC )
 # MAGIC FILEFORMAT = CSV
 # MAGIC FORMAT_OPTIONS ('header' = 'true');
@@ -54,12 +54,12 @@
 
 # MAGIC %sql
 # MAGIC -- Cell 03 · Load products
-# MAGIC COPY INTO workspace.cedarcart_bronze.products
+# MAGIC COPY INTO cedarcart.cedarcart_bronze.products
 # MAGIC FROM (
 # MAGIC   SELECT *,
 # MAGIC          current_timestamp() AS _ingest_ts,
 # MAGIC          _metadata.file_path AS _source_file
-# MAGIC   FROM '/Volumes/workspace/cedarcart_raw/source_files/products'
+# MAGIC   FROM '/Volumes/cedarcart/cedarcart_raw/source_files/products'
 # MAGIC )
 # MAGIC FILEFORMAT = CSV
 # MAGIC FORMAT_OPTIONS ('header' = 'true');
@@ -68,12 +68,12 @@
 
 # MAGIC %sql
 # MAGIC -- Cell 04 · Load orders
-# MAGIC COPY INTO workspace.cedarcart_bronze.orders
+# MAGIC COPY INTO cedarcart.cedarcart_bronze.orders
 # MAGIC FROM (
 # MAGIC   SELECT *,
 # MAGIC          current_timestamp() AS _ingest_ts,
 # MAGIC          _metadata.file_path AS _source_file
-# MAGIC   FROM '/Volumes/workspace/cedarcart_raw/source_files/orders'
+# MAGIC   FROM '/Volumes/cedarcart/cedarcart_raw/source_files/orders'
 # MAGIC )
 # MAGIC FILEFORMAT = CSV
 # MAGIC FORMAT_OPTIONS ('header' = 'true');
@@ -82,8 +82,8 @@
 
 # MAGIC %sql
 # MAGIC -- Cell 05 · Check the Bronze counts
-# MAGIC SELECT 'customers' AS table_name, COUNT(*) AS rows, COUNT(_source_file) AS rows_with_source FROM workspace.cedarcart_bronze.customers
+# MAGIC SELECT 'customers' AS table_name, COUNT(*) AS rows, COUNT(_source_file) AS rows_with_source FROM cedarcart.cedarcart_bronze.customers
 # MAGIC UNION ALL
-# MAGIC SELECT 'products', COUNT(*), COUNT(_source_file) FROM workspace.cedarcart_bronze.products
+# MAGIC SELECT 'products', COUNT(*), COUNT(_source_file) FROM cedarcart.cedarcart_bronze.products
 # MAGIC UNION ALL
-# MAGIC SELECT 'orders', COUNT(*), COUNT(_source_file) FROM workspace.cedarcart_bronze.orders;
+# MAGIC SELECT 'orders', COUNT(*), COUNT(_source_file) FROM cedarcart.cedarcart_bronze.orders;

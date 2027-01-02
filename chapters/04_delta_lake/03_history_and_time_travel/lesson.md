@@ -32,6 +32,19 @@ Both V0 and V1 give the right total. Only **V1** also has the correct shipping u
 - A Databricks Free Edition workspace.
 - A new notebook. **Cell 01** creates the data. For a cell marked SQL, switch the cell language to **SQL**.
 
+Create `lab_0403` in Catalog Explorer before running the first cell. Reserve `tg117_0403` inside it for this exercise.
+
+<details>
+<summary><b>Create the lab_0403 catalog in the web interface</b></summary>
+
+1. Open **Catalog** → **Quick access** → **Catalogs** → **Create catalog**.
+2. Choose **Standard**, enter `lab_0403` and check the managed storage setting.
+3. Click **Create**. Refresh **Catalog** and open `lab_0403`. Leave the workspace default unchanged.
+
+Use a private practice catalog. If the name already exists, reuse it only for this exercise. You need `CREATE CATALOG` on the metastore or help from an admin. If a storage path is required, ask the admin for a separate managed storage folder.
+
+</details>
+
 ## Exercise
 
 ### Step 1 — Build some history
@@ -43,9 +56,9 @@ The table starts with 5 orders worth 15,000. One normal update follows, then the
 1. Run **Cell 01 · Create the orders table**
 
 ```sql
-CREATE SCHEMA IF NOT EXISTS workspace.tg117_0403;
+CREATE SCHEMA IF NOT EXISTS lab_0403.tg117_0403;
 
-CREATE OR REPLACE TABLE workspace.tg117_0403.orders AS
+CREATE OR REPLACE TABLE lab_0403.tg117_0403.orders AS
 SELECT * FROM VALUES
   ('O1', 1000, 'placed'),
   ('O2', 2000, 'placed'),
@@ -60,7 +73,7 @@ AS t(order_id, amount, status);
 **Cell 02 · Ship one order**
 
 ```sql
-UPDATE workspace.tg117_0403.orders SET status = 'shipped' WHERE order_id = 'O1';
+UPDATE lab_0403.tg117_0403.orders SET status = 'shipped' WHERE order_id = 'O1';
 ```
 
 > [!WARNING]
@@ -69,14 +82,14 @@ UPDATE workspace.tg117_0403.orders SET status = 'shipped' WHERE order_id = 'O1';
 3. Run **Cell 03 · Delete every order by mistake**
 
 ```sql
-DELETE FROM workspace.tg117_0403.orders;
+DELETE FROM lab_0403.tg117_0403.orders;
 ```
 
 4. Run **Cell 04 · Check the damage**
 
 ```sql
 SELECT COUNT(*) AS orders, COALESCE(SUM(amount), 0) AS total
-FROM workspace.tg117_0403.orders;
+FROM lab_0403.tg117_0403.orders;
 ```
 
 **Expected:** 0 orders, total 0.
@@ -90,7 +103,7 @@ The goal is the version just before the delete. It must include the shipped upda
 1. Run **Cell 05 · Show the history**
 
 ```sql
-DESCRIBE HISTORY workspace.tg117_0403.orders;
+DESCRIBE HISTORY lab_0403.tg117_0403.orders;
 ```
 
 **Expected:** the newest row is `DELETE`. Below it is `UPDATE`, and below that the table creation. The `userName` and `timestamp` columns show who did it and when.
@@ -100,12 +113,12 @@ DESCRIBE HISTORY workspace.tg117_0403.orders;
 **Cell 06 · Read the version before the delete**
 
 ```python
-history = spark.sql("DESCRIBE HISTORY workspace.tg117_0403.orders")
+history = spark.sql("DESCRIBE HISTORY lab_0403.tg117_0403.orders")
 delete_version = history.where("operation = 'DELETE'").agg({"version": "max"}).first()[0]
 good_version = delete_version - 1
 print("good version:", good_version)
 
-display(spark.sql(f"SELECT * FROM workspace.tg117_0403.orders VERSION AS OF {good_version} ORDER BY order_id"))
+display(spark.sql(f"SELECT * FROM lab_0403.tg117_0403.orders VERSION AS OF {good_version} ORDER BY order_id"))
 ```
 
 **Expected:** 5 orders, with `O1` shown as `shipped`. In a new table the good version is 1.
@@ -122,14 +135,14 @@ display(spark.sql(f"SELECT * FROM workspace.tg117_0403.orders VERSION AS OF {goo
 1. Run **Cell 07 · Restore the good version**
 
 ```python
-display(spark.sql(f"RESTORE TABLE workspace.tg117_0403.orders TO VERSION AS OF {good_version}"))
+display(spark.sql(f"RESTORE TABLE lab_0403.tg117_0403.orders TO VERSION AS OF {good_version}"))
 ```
 
 2. Run **Cell 08 · Check the restored data**
 
 ```sql
 SELECT COUNT(*) AS orders, SUM(amount) AS total
-FROM workspace.tg117_0403.orders;
+FROM lab_0403.tg117_0403.orders;
 ```
 
 **Expected:** 5 orders, total 15,000.
@@ -137,7 +150,7 @@ FROM workspace.tg117_0403.orders;
 3. Run **Cell 09 · Show the history after the restore**
 
 ```sql
-DESCRIBE HISTORY workspace.tg117_0403.orders;
+DESCRIBE HISTORY lab_0403.tg117_0403.orders;
 ```
 
 **Expected:** a new `RESTORE` row at the top. The `DELETE` is still listed: history is not rewritten.
@@ -154,7 +167,7 @@ People usually remember a time, not a version number. You can ask for the table 
 
 ```python
 good_time = history.where(f"version = {good_version}").selectExpr("CAST(timestamp AS STRING)").first()[0]
-display(spark.sql(f"SELECT COUNT(*) AS orders FROM workspace.tg117_0403.orders TIMESTAMP AS OF '{good_time}'"))
+display(spark.sql(f"SELECT COUNT(*) AS orders FROM lab_0403.tg117_0403.orders TIMESTAMP AS OF '{good_time}'"))
 ```
 
 **Expected:** 5.
@@ -170,7 +183,7 @@ Run **Cell 01** again. The new table content gets a new version, so the history 
 **Cell 11 · Drop the lab schema**
 
 ```python
-spark.sql("DROP SCHEMA IF EXISTS workspace.tg117_0403 CASCADE")
+spark.sql("DROP SCHEMA IF EXISTS lab_0403.tg117_0403 CASCADE")
 ```
 
 </details>
@@ -183,9 +196,9 @@ spark.sql("DROP SCHEMA IF EXISTS workspace.tg117_0403 CASCADE")
 `RESTORE` replaces the whole table, including correct changes made after the version you restore. If other writers have added good data since the mistake, insert only the lost rows from the old version:
 
 ```sql
-INSERT INTO workspace.tg117_0403.orders
-SELECT * FROM workspace.tg117_0403.orders VERSION AS OF 1
-WHERE order_id NOT IN (SELECT order_id FROM workspace.tg117_0403.orders);
+INSERT INTO lab_0403.tg117_0403.orders
+SELECT * FROM lab_0403.tg117_0403.orders VERSION AS OF 1
+WHERE order_id NOT IN (SELECT order_id FROM lab_0403.tg117_0403.orders);
 ```
 
 </details>

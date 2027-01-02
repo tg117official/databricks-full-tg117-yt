@@ -29,6 +29,19 @@ The lab runs the first two policies. The second run applies both drop rules toge
 - A new notebook for the data and checks.
 - No other active ETL pipeline.
 
+Create `lab_0803` in Catalog Explorer before running the first cell. Reserve `tg117_0803` inside it for this exercise.
+
+<details>
+<summary><b>Create the lab_0803 catalog in the web interface</b></summary>
+
+1. Open **Catalog** → **Quick access** → **Catalogs** → **Create catalog**.
+2. Choose **Standard**, enter `lab_0803` and check the managed storage setting.
+3. Click **Create**. Refresh **Catalog** and open `lab_0803`. Leave the workspace default unchanged.
+
+Use a private practice catalog. If the name already exists, reuse it only for this exercise. You need `CREATE CATALOG` on the metastore or help from an admin. If a storage path is required, ask the admin for a separate managed storage folder.
+
+</details>
+
 ## Exercise
 
 ### Step 1 — Create the data and the pipeline
@@ -47,16 +60,16 @@ The 4 orders are below. Predict how many reach `silver_orders` when a missing ID
 1. Run **Cell 01 · Create the source orders**
 
 ```python
-spark.sql("CREATE SCHEMA IF NOT EXISTS workspace.tg117_0903")
+spark.sql("CREATE SCHEMA IF NOT EXISTS lab_0803.tg117_0803")
 spark.createDataFrame(
     [("O1", 1500), ("O2", 500), ("O3", -100), (None, 700)],
     "order_id STRING, amount INT"
-).write.mode("overwrite").saveAsTable("workspace.tg117_0903.source_orders")
+).write.mode("overwrite").saveAsTable("lab_0803.tg117_0803.source_orders")
 ```
 
 2. In the left sidebar, click **New**, then **ETL pipeline**.
-3. Name it `tg117_0903_pipeline`.
-4. Set the default catalog to `workspace` and the default schema to `tg117_0903`.
+3. Name it `tg117_0803_pipeline`.
+4. Set the default catalog to `lab_0803` and the default schema to `tg117_0803`.
 5. Paste **Cell 02** into the Python source file.
 
 **Cell 02 · Define expectations**
@@ -82,7 +95,7 @@ def silver_orders():
 8. In the notebook, run **Cell 03 · Read the filtered rows**
 
 ```python
-display(spark.table("workspace.tg117_0903.silver_orders").orderBy("order_id"))
+display(spark.table("lab_0803.tg117_0803.silver_orders").orderBy("order_id"))
 ```
 
 **Expected:** `O1`, `O2` and `O3` remain. Their amounts add up to **1,500 + 500 − 100 = 1,900**. A warning keeps the row.
@@ -112,7 +125,7 @@ def silver_orders():
 3. In the notebook, run **Cell 05 · Count and total the filtered rows**
 
 ```python
-display(spark.sql("SELECT COUNT(*) AS rows, SUM(amount) AS revenue FROM workspace.tg117_0903.silver_orders"))
+display(spark.sql("SELECT COUNT(*) AS rows, SUM(amount) AS revenue FROM lab_0803.tg117_0803.silver_orders"))
 ```
 
 **Expected:** 2 rows and revenue 2000.
@@ -131,7 +144,7 @@ FROM (
   SELECT timestamp,
          explode(from_json(details:flow_progress.data_quality.expectations,
            'array<struct<name STRING, dataset STRING, passed_records INT, failed_records INT>>')) AS e
-  FROM event_log(TABLE(workspace.tg117_0903.silver_orders))
+  FROM event_log(TABLE(lab_0803.tg117_0803.silver_orders))
   WHERE event_type = 'flow_progress'
 )
 ORDER BY timestamp DESC, e.name;
@@ -145,13 +158,13 @@ ORDER BY timestamp DESC, e.name;
 <details>
 <summary><b>Restart the lab</b></summary>
 
-1. In **Jobs & Pipelines**, delete `tg117_0903_pipeline`.
+1. In **Jobs & Pipelines**, delete `tg117_0803_pipeline`.
 2. Run this cell.
 
 **Cell 07 · Drop the lab schema**
 
 ```python
-spark.sql("DROP SCHEMA IF EXISTS workspace.tg117_0903 CASCADE")
+spark.sql("DROP SCHEMA IF EXISTS lab_0803.tg117_0803 CASCADE")
 ```
 
 </details>
